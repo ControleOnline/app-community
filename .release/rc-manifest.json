@@ -1,11 +1,10 @@
 {
-  "version": "1.10.243",
+  "version": "1.10.244",
   "rc": 1,
-  "branch": "rc/1.10.243-rc.1",
-  "baseMaster": "be4cd9aec9c62a788f3889d051570610ba732d49",
+  "branch": "rc/1.10.244-rc.1",
+  "baseMaster": "65ca90ad5b1159380bc0b81193ea95f5344ea184",
   "tasks": [
-    171,
-    180
+    1771
   ],
   "additionalTasks": [],
   "taskRepository": "ControleOnline/ui-common",
@@ -15,7 +14,6 @@
     "ControleOnline/ui-common": "8bd557e5ca261a9518a263b6506f8c37cafb165a"
   },
   "validation": {
-    "scope": "ui-common#171 e #180: remove os menus embutidos (fallback) de MANAGER e ADMIN; aplicado via overlay patches/manager-menu-fallback.json sobre ui-common 1.2.134.",
-    "promotion": "Staging first; master apos validacao do solicitante."
+    "rc1": "ui-crm 1.0.95: Configurações gerais → Instruções da IA (app-community#1771). Inclui ui-crm 1.0.88-1.0.94 já liberados na master do ui-crm (propostas, marketing)."
   }
 }
