@@ -1,21 +1,20 @@
 {
-  "version": "1.10.237",
-  "rc": 4,
-  "branch": "rc/1.10.237-rc.4",
-  "baseMaster": "77d2bd433e0494e2f4c061c92230e81c7205b7e9",
+  "version": "1.10.242",
+  "rc": 1,
+  "branch": "rc/1.10.242-rc.1",
+  "baseMaster": "c22b5956a9c7812a825a5db0f85962d4c3ddad8b",
   "tasks": [
-    159,
-    1740
+    168
   ],
   "additionalTasks": [],
   "taskRepository": "ControleOnline/ui-common",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "9881a46b579add33167e3f820a89e87776c61c78",
-    "ControleOnline/ui-common": "6ca50f9716ba2ff370dce15669b68777271b7e99"
+    "ControleOnline/app-community": "5f494856804af33fd2ef43337b2be546b4b9bda5",
+    "ControleOnline/ui-common": "8571a3ddc00b6522b47e5fb7aad3bebaa2262017"
   },
   "validation": {
-    "scope": "Task 1740: header mobile nativo do appType MANAGER: topbar 79px, conteudo 20px do topo, logo e seletor de empresa 15% maiores. Task 159 ja presente no staging (rc.1).",
-    "promotion": "Staging first; master apos validacao do solicitante no emulador."
+    "scope": "ui-common#168: rodape com ticker continuo no mobile (nativo) e alternancia usuario/sistema a cada 4s na web. Aplicado via overlay patches/manager-package-reconciliation.json sobre ui-common 1.2.134 (o 1.2.135/136 contem a reconciliacao #1761, ainda sem overlays do app).",
+    "promotion": "Staging first; master apos validacao do solicitante."
   }
 }
