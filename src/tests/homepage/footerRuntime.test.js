@@ -36,6 +36,7 @@ const renderFooter = () => {
 it('alternates configured company text and version, then returns to company text', () => {
   const tree = renderFooter();
   const text = () => tree.root.findByType('FooterText').props.text;
+  expect(tree.root.findByType('FooterText').props.continuous).toBe(false);
   expect(text()).toBe('Empresa de teste — suporte');
   act(() => jest.advanceTimersByTime(4000));
   expect(text()).toContain('v1.10.56');
@@ -43,6 +44,24 @@ it('alternates configured company text and version, then returns to company text
   expect(text()).toBe('Empresa de teste — suporte');
   act(() => tree.unmount());
   expect(jest.getTimerCount()).toBe(0);
+});
+
+it('runs as a continuous ticker on mobile (native) without alternating texts', () => {
+  const {Platform} = require('react-native');
+  Platform.OS = 'android';
+  try {
+    const tree = renderFooter();
+    const footerText = () => tree.root.findByType('FooterText').props;
+    expect(footerText().continuous).toBe(true);
+    const first = footerText().text;
+    expect(first).toContain('Empresa de teste — suporte');
+    expect(first).toContain('v1.10.56');
+    act(() => jest.advanceTimersByTime(8000));
+    expect(footerText().text).toBe(first);
+    act(() => tree.unmount());
+  } finally {
+    Platform.OS = 'web';
+  }
 });
 
 it.each([['success', 'green'], ['warning', 'yellow'], ['error', 'red']])(
