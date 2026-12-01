@@ -11,7 +11,7 @@
   "frozen": true,
   "repositories": {
     "ControleOnline/app-community": "5f494856804af33fd2ef43337b2be546b4b9bda5",
-    "ControleOnline/ui-common": "1.2.136 (codigo; app mantem pin 1.2.134 + overlay)"
+    "ControleOnline/ui-common": "8571a3ddc00b6522b47e5fb7aad3bebaa2262017"
   },
   "validation": {
     "scope": "ui-common#168: rodape com ticker continuo no mobile (nativo) e alternancia usuario/sistema a cada 4s na web. Aplicado via overlay patches/manager-package-reconciliation.json sobre ui-common 1.2.134 (o 1.2.135/136 contem a reconciliacao #1761, ainda sem overlays do app).",
