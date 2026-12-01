@@ -1,20 +1,21 @@
 {
-  "version": "1.10.242",
+  "version": "1.10.243",
   "rc": 1,
-  "branch": "rc/1.10.242-rc.1",
-  "baseMaster": "c22b5956a9c7812a825a5db0f85962d4c3ddad8b",
+  "branch": "rc/1.10.243-rc.1",
+  "baseMaster": "be4cd9aec9c62a788f3889d051570610ba732d49",
   "tasks": [
-    168
+    171,
+    180
   ],
   "additionalTasks": [],
   "taskRepository": "ControleOnline/ui-common",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "5f494856804af33fd2ef43337b2be546b4b9bda5",
-    "ControleOnline/ui-common": "8571a3ddc00b6522b47e5fb7aad3bebaa2262017"
+    "ControleOnline/app-community": "c7ef04aff19e0bc4e2af740c061dd8ab1fe7f9b2",
+    "ControleOnline/ui-common": "8bd557e5ca261a9518a263b6506f8c37cafb165a"
   },
   "validation": {
-    "scope": "ui-common#168: rodape com ticker continuo no mobile (nativo) e alternancia usuario/sistema a cada 4s na web. Aplicado via overlay patches/manager-package-reconciliation.json sobre ui-common 1.2.134 (o 1.2.135/136 contem a reconciliacao #1761, ainda sem overlays do app).",
+    "scope": "ui-common#171 e #180: remove os menus embutidos (fallback) de MANAGER e ADMIN; aplicado via overlay patches/manager-menu-fallback.json sobre ui-common 1.2.134.",
     "promotion": "Staging first; master apos validacao do solicitante."
   }
 }
