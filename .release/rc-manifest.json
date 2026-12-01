@@ -1,18 +1,20 @@
 {
-  "version": "1.10.241",
+  "version": "1.10.242",
   "rc": 1,
-  "branch": "rc/1.10.241-rc.1",
-  "baseMaster": "3d535e8fc41852c9ac7a090aa0fa2c900c95a9fd",
+  "branch": "rc/1.10.242-rc.1",
+  "baseMaster": "c22b5956a9c7812a825a5db0f85962d4c3ddad8b",
   "tasks": [
-    96
+    168
   ],
-  "taskRepository": "ControleOnline/api-platform-integration",
+  "additionalTasks": [],
+  "taskRepository": "ControleOnline/ui-common",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "3d535e8fc41852c9ac7a090aa0fa2c900c95a9fd",
-    "ControleOnline/ui-common": "df0c24b1d672e11f3165f2da1c1e22737a4e8fa9"
+    "ControleOnline/app-community": "5f494856804af33fd2ef43337b2be546b4b9bda5",
+    "ControleOnline/ui-common": "1.2.136 (codigo; app mantem pin 1.2.134 + overlay)"
   },
   "validation": {
-    "rc1": "ui-common 1.2.131 -> 1.2.134 (s\u00f3 a tela de Conex\u00f5es: WhatsApp pelo Cadastro Incorporado do Meta). API 1.10.155 j\u00e1 em produ\u00e7\u00e3o."
+    "scope": "ui-common#168: rodape com ticker continuo no mobile (nativo) e alternancia usuario/sistema a cada 4s na web. Aplicado via overlay patches/manager-package-reconciliation.json sobre ui-common 1.2.134 (o 1.2.135/136 contem a reconciliacao #1761, ainda sem overlays do app).",
+    "promotion": "Staging first; master apos validacao do solicitante."
   }
 }
