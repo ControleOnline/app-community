@@ -1,10 +1,10 @@
 {
-  "version": "1.10.245",
+  "version": "1.10.246",
   "rc": 1,
-  "branch": "rc/1.10.245-rc.1",
-  "baseMaster": "d83b49e2582ac4f8576088283b487bf891179a98",
+  "branch": "rc/1.10.246-rc.1",
+  "baseMaster": "b5cfd53a89348c853f7761c93bad3632843d464b",
   "tasks": [
-    1774
+    1782
   ],
   "additionalTasks": [],
   "taskRepository": "ControleOnline/ui-common",
@@ -14,6 +14,6 @@
     "ControleOnline/ui-common": "8bd557e5ca261a9518a263b6506f8c37cafb165a"
   },
   "validation": {
-    "rc1": "ui-crm 1.0.99: uma tela de solicitações (Kanban/Lista) para oportunidades e suporte, um detalhe só, propostas e contratos no chamado comercial (app-community#1774). Testado na dev."
+    "rc1": "ui-crm 1.0.104: abas Conversa / Interno abaixo do status do chamado (app-community#1782). Testado na dev (/ticket/16)."
   }
 }
