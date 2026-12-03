@@ -1,11 +1,10 @@
 {
-  "version": "1.10.243",
+  "version": "1.10.246",
   "rc": 1,
-  "branch": "rc/1.10.243-rc.1",
-  "baseMaster": "be4cd9aec9c62a788f3889d051570610ba732d49",
+  "branch": "rc/1.10.246-rc.1",
+  "baseMaster": "b5cfd53a89348c853f7761c93bad3632843d464b",
   "tasks": [
-    171,
-    180
+    1782
   ],
   "additionalTasks": [],
   "taskRepository": "ControleOnline/ui-common",
@@ -15,7 +14,6 @@
     "ControleOnline/ui-common": "8bd557e5ca261a9518a263b6506f8c37cafb165a"
   },
   "validation": {
-    "scope": "ui-common#171 e #180: remove os menus embutidos (fallback) de MANAGER e ADMIN; aplicado via overlay patches/manager-menu-fallback.json sobre ui-common 1.2.134.",
-    "promotion": "Staging first; master apos validacao do solicitante."
+    "rc1": "ui-crm 1.0.104: abas Conversa / Interno abaixo do status do chamado (app-community#1782). Testado na dev (/ticket/16)."
   }
 }
