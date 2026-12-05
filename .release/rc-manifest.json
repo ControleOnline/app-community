@@ -1,18 +1,19 @@
 {
-  "version": "1.10.252",
+  "version": "1.10.253",
   "rc": 1,
-  "branch": "rc/1.10.252-rc.1",
-  "baseMaster": "301fa0f246e8aed92c25db5817dcb60a62f6db5a",
-  "baseTag": "v1.10.251",
+  "branch": "rc/1.10.253-rc.1",
+  "baseMaster": "f02b826e15299fe013f651c039cf55f81c18bf07",
+  "baseTag": "v1.10.252",
   "tasks": [
-    1828
+    1831
   ],
+  "additionalTasks": [],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "99e40747181492c045243172bfa3056d4cceae12"
+    "ControleOnline/app-community": "b344eb9a5cd1e90722ea19bf90db2305fa097ef7"
   },
   "validation": {
-    "rc1": "Link do grupo de developers do WhatsApp restaurado no README (app-community#1828). Só documentação."
+    "rc1": "ui-crm 1.0.111: selo \"IA atendendo\" só aparece em chamado aberto (app-community#1831). Sem overlays de ui-crm; ui-common inalterado (1.2.144)."
   }
 }
