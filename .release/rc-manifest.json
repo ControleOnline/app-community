@@ -1,18 +1,18 @@
 {
-  "version": "1.10.249",
+  "version": "1.10.250",
   "rc": 1,
-  "branch": "rc/1.10.249-rc.1",
-  "baseMaster": "4500512db71b50d31a65c7c2ba5c28e3a7807dcb",
+  "branch": "rc/1.10.250-rc.1",
+  "baseMaster": "d7aed5b1092ce2bfc002804b5d52c9f25a639c03",
   "tasks": [
-    1819
+    1810
   ],
   "additionalTasks": [],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "3a5db89a42cce19937990d0873f893d8b43007cc"
+    "ControleOnline/app-community": "856fe1399c3aca29f3469b46799e0d6f96e9f950"
   },
   "validation": {
-    "rc1": "ui-common 1.2.144: Gerenciador de chamados (IA) e telas de conexão do GitHub, Jira, Trello e Notion nas integrações (app-community#1819). Overlays: só versão; manager:prepare passa duas vezes."
+    "rc1": "ui-crm 1.0.108: Configurações → Atendimento → Identificação nas respostas (rótulo da IA e nome/apelido do analista, desligado por padrão) (app-community#1810). Sem overlays de ui-crm; manager:prepare sem alterações."
   }
 }
