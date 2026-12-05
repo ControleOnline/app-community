@@ -1,20 +1,18 @@
 {
-  "version": "1.10.247",
+  "version": "1.10.248",
   "rc": 1,
-  "branch": "rc/1.10.247-rc.1",
-  "baseMaster": "feadc5c4c68c2fd8815eef779ff2702356f1f014",
+  "branch": "rc/1.10.248-rc.1",
+  "baseMaster": "b10841ef50259c14898cd8541677b4d4925d50df",
   "tasks": [
-    1805
+    1814
   ],
   "additionalTasks": [],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "608de8b98f81a20cee67684020a21ef2b0c10308",
-    "ControleOnline/ui-common": "d800a7303f8f2f33ddf9e6cc1d5744f29250bde3",
-    "ControleOnline/ui-manager": "e0c9dbd8934d0070cb777a9fb90a769e934041e0"
+    "ControleOnline/app-community": "5810c5065c708d534fd3d6162220fd851fccea02"
   },
   "validation": {
-    "rc1": "ui-common 1.2.143 / ui-manager 1.0.34: tela de configuração das bases de conhecimento da IA (app-community#1805). Auditoria de overlays: npm run manager:prepare passa duas vezes."
+    "rc1": "Deploys da Lave-Go removidos daqui; agora ficam em ControleOnline/lave-go (app-community#1814)."
   }
 }
