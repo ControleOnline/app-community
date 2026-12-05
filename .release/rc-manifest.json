@@ -1,18 +1,18 @@
 {
-  "version": "1.10.250",
+  "version": "1.10.251",
   "rc": 1,
-  "branch": "rc/1.10.250-rc.1",
-  "baseMaster": "d7aed5b1092ce2bfc002804b5d52c9f25a639c03",
+  "branch": "rc/1.10.251-rc.1",
+  "baseMaster": "efcd7b9663c1b54aa81119a6eb23afb35ddd29bc",
   "tasks": [
-    1810
+    1813
   ],
   "additionalTasks": [],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "856fe1399c3aca29f3469b46799e0d6f96e9f950"
+    "ControleOnline/app-community": "1dcf6e3dcabc978864cf6eb776bbaf77b8851f0d"
   },
   "validation": {
-    "rc1": "ui-crm 1.0.108: Configurações → Atendimento → Identificação nas respostas (rótulo da IA e nome/apelido do analista, desligado por padrão) (app-community#1810). Sem overlays de ui-crm; manager:prepare sem alterações."
+    "rc1": "ui-crm 1.0.110: Configurações → Atendimento → Retomada de chamados (dias para reabrir, padrão 7) (app-community#1813). Sem overlays de ui-crm."
   }
 }
