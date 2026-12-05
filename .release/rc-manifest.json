@@ -1,18 +1,18 @@
 {
-  "version": "1.10.248",
+  "version": "1.10.249",
   "rc": 1,
-  "branch": "rc/1.10.248-rc.1",
-  "baseMaster": "b10841ef50259c14898cd8541677b4d4925d50df",
+  "branch": "rc/1.10.249-rc.1",
+  "baseMaster": "4500512db71b50d31a65c7c2ba5c28e3a7807dcb",
   "tasks": [
-    1814
+    1819
   ],
   "additionalTasks": [],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "5810c5065c708d534fd3d6162220fd851fccea02"
+    "ControleOnline/app-community": "3a5db89a42cce19937990d0873f893d8b43007cc"
   },
   "validation": {
-    "rc1": "Deploys da Lave-Go removidos daqui; agora ficam em ControleOnline/lave-go (app-community#1814)."
+    "rc1": "ui-common 1.2.144: Gerenciador de chamados (IA) e telas de conexão do GitHub, Jira, Trello e Notion nas integrações (app-community#1819). Overlays: só versão; manager:prepare passa duas vezes."
   }
 }
