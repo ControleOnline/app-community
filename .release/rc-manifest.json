@@ -1,19 +1,19 @@
 {
-  "version": "1.10.253",
+  "version": "1.10.254",
   "rc": 1,
-  "branch": "rc/1.10.253-rc.1",
-  "baseMaster": "f02b826e15299fe013f651c039cf55f81c18bf07",
-  "baseTag": "v1.10.252",
+  "branch": "rc/1.10.254-rc.1",
+  "baseMaster": "f74680cf4d3fa1d666af46b9098f4df9c1790967",
+  "baseTag": "v1.10.253",
   "tasks": [
-    1831
+    19
   ],
   "additionalTasks": [],
-  "taskRepository": "ControleOnline/app-community",
+  "taskRepository": "ControleOnline/api-whisper",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "b344eb9a5cd1e90722ea19bf90db2305fa097ef7"
+    "ControleOnline/app-community": "f74680cf4d3fa1d666af46b9098f4df9c1790967"
   },
   "validation": {
-    "rc1": "ui-crm 1.0.111: selo \"IA atendendo\" só aparece em chamado aberto (app-community#1831). Sem overlays de ui-crm; ui-common inalterado (1.2.144)."
+    "rc1": "ui-common 1.2.145 + ui-manager 1.0.35: tela Voz da IA em Integrações (ControleOnline/api-whisper#19). Overlays: 1.2.145 só muda integrationsCatalog.js, AiVoiceConfigPage.js (nova) e package.json; 1.0.35 só routes.js e package.json — nenhum overlay toca esses arquivos, só versão. npm run manager:prepare passa duas vezes."
   }
 }

@@ -1,6 +1,6 @@
 {
   "package": "@controleonline/ui-manager",
-  "version": "1.0.34",
+  "version": "1.0.35",
   "file": "src/react/components/CompanyFilter.js",
   "before": "b057fe3474c451146140d3c674d76b3a861ebcf3d3860d591b775459f695d16c",
   "after": "b057fe3474c451146140d3c674d76b3a861ebcf3d3860d591b775459f695d16c",
