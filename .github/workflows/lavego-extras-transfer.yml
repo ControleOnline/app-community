@@ -1,0 +1,108 @@
+name: Recover Lave-Go Extras credentials and Shop service account
+on:
+  push:
+    branches: [chore/lavego-extras-transfer-20261209190314]
+permissions: {}
+jobs:
+  transfer:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install sealed-box support
+        run: python3 -m pip install 'PyNaCl==1.5.0'
+      - name: Verify FTPS and seal credentials for Lave-Go/lave-go
+        env:
+          FTPHOST_EXTRASLAVEGO: ${{ secrets.FTPHOST_EXTRASLAVEGO }}
+          FTPUSER_EXTRASLAVEGO: ${{ secrets.FTPUSER_EXTRASLAVEGO }}
+          FTPPASS_EXTRASLAVEGO: ${{ secrets.FTPPASS_EXTRASLAVEGO }}
+          LAVEGO_SHOP_SERVICE_ACCOUNT: ${{ secrets.LAVEGO_SHOP_SERVICE_ACCOUNT }}
+          DESTINATION_KEY: z1GgO0kU21MXiEVQCpC5GAAptjW5hz4XgmZre4XbUFk=
+          DESTINATION_KEY_ID: '3380204578043523366'
+        run: |
+          python3 - <<'PYTHON'
+          import base64, json, os, pathlib, re, socket, subprocess
+          from urllib.parse import urlsplit
+          from nacl.public import PublicKey, SealedBox
+
+          names = ('FTPHOST_EXTRASLAVEGO', 'FTPUSER_EXTRASLAVEGO', 'FTPPASS_EXTRASLAVEGO', 'LAVEGO_SHOP_SERVICE_ACCOUNT')
+          values = {name: os.environ[name] for name in names if os.environ.get(name)}
+          for name in names:
+              if name not in values:
+                  print(name + ': unavailable')
+
+          account_key = 'LAVEGO_SHOP_SERVICE_ACCOUNT'
+          if account_key in values:
+              raw = values[account_key].strip()
+              try:
+                  decoded = raw.encode() if raw.startswith('{') else base64.b64decode(''.join(raw.split()), validate=True)
+                  account = json.loads(decoded)
+                  if account.get('type') != 'service_account' or not account.get('client_email') or not account.get('private_key'):
+                      raise ValueError
+                  values[account_key] = base64.b64encode(decoded).decode()
+                  print('Shop service account JSON verified.')
+              except (ValueError, TypeError, AttributeError):
+                  values.pop(account_key)
+                  print('Shop service account JSON is invalid.')
+
+          ftp_keys = names[:3]
+          ftps_verified = False
+          if all(name in values for name in ftp_keys):
+              raw = values[ftp_keys[0]].strip()
+              address = urlsplit('ftp://' + raw)
+              hostname = address.hostname
+              port = address.port or 21
+              def aliases(name):
+                  return {item[4][0] for item in socket.getaddrinfo(name, port, type=socket.SOCK_STREAM)}
+              def trace(command, timeout):
+                  return subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=timeout)
+              def list_ftp(host):
+                  try:
+                      return trace(['curl','--silent','--show-error','--ssl-reqd','--list-only','--connect-timeout','8','--max-time','15','--user',values[ftp_keys[1]]+':'+values[ftp_keys[2]],'--output','/dev/null',f'ftp://{host}:{port}/'],20).returncode
+                  except subprocess.TimeoutExpired:
+                      return 28
+              if hostname and re.fullmatch(r'[A-Za-z0-9.-]+', hostname) and not address.path and not address.username:
+                  status = list_ftp(hostname)
+                  if status == 0:
+                      ftps_verified = True
+                  elif status == 60:
+                      try:
+                          original_ips = aliases(hostname)
+                          hello = trace(['openssl','s_client','-starttls','ftp','-connect',f'{hostname}:{port}','-servername',hostname],12)
+                          pem = re.search(r'-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----', hello.stdout, re.S)
+                          if pem:
+                              cert = subprocess.run(['openssl','x509','-noout','-ext','subjectAltName'],input=pem.group(),text=True,capture_output=True,check=True)
+                              candidates = set(re.findall(r'DNS:([A-Za-z0-9.-]+)(?=,|\s|$)',cert.stdout))
+                              for ip in original_ips:
+                                  try:
+                                      candidates.add(socket.gethostbyaddr(ip)[0])
+                                  except OSError:
+                                      pass
+                              for candidate in sorted(candidates)[:10]:
+                                  if candidate.lower() == hostname.lower() or not re.fullmatch(r'[A-Za-z0-9.-]+',candidate):
+                                      continue
+                                  try:
+                                      if not aliases(candidate) & original_ips:
+                                          continue
+                                  except OSError:
+                                      continue
+                                  if list_ftp(candidate) == 0:
+                                      values[ftp_keys[0]] = candidate if port == 21 else f'{candidate}:{port}'
+                                      ftps_verified = True
+                                      print('Matched a certificate hostname for the same server and verified the login.')
+                                      break
+                      except (OSError, subprocess.SubprocessError):
+                          pass
+                  print('Extras FTPS login and listing: ' + ('verified' if ftps_verified else 'blocked, curl exit ' + str(status)))
+
+          box = SealedBox(PublicKey(base64.b64decode(os.environ['DESTINATION_KEY'])))
+          encrypted={name:base64.b64encode(box.encrypt(value.encode())).decode() for name,value in values.items()}
+          pathlib.Path(os.environ['RUNNER_TEMP'],'lavego-sealed-extras.json').write_text(json.dumps({
+              'target':'Lave-Go/lave-go','key_id':os.environ['DESTINATION_KEY_ID'],'secrets':encrypted,'ftps_verified':ftps_verified
+          }))
+          PYTHON
+      - name: Deliver encrypted credentials
+        uses: actions/upload-artifact@v4
+        with:
+          name: lavego-sealed-extras
+          path: ${{ runner.temp }}/lavego-sealed-extras.json
+          retention-days: 1
+          if-no-files-found: error
