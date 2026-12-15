@@ -24,6 +24,11 @@ on:
         required: false
         type: boolean
         default: false
+      skip_tests:
+        description: "Pular os testes de navegador de staging (não libera a produção)"
+        required: false
+        type: boolean
+        default: false
 
 concurrency:
   group: deploy-${{ github.event.inputs.environment || github.ref_name }}
@@ -131,15 +136,19 @@ jobs:
               --workflow deploy.yml \
               --branch staging \
               --limit 50 \
-              --json conclusion,headSha,status,url \
-              --jq '.[] | select(.status == "completed" and .conclusion == "success") | [.headSha, .url] | @tsv'
+              --json conclusion,databaseId,headSha,status,url \
+              --jq '.[] | select(.status == "completed" and .conclusion == "success") | [.headSha, .url, .databaseId] | @tsv'
           )
           ALLOW_URL=""
           ALLOW_REASON=""
           for row in "${DEPLOYS[@]:-}"; do
             [ -z "$row" ] && continue
-            CHECK_SHA="${row%%$'\t'*}"
-            CHECK_URL="${row#*$'\t'}"
+            IFS=$'\t' read -r CHECK_SHA CHECK_URL CHECK_ID <<<"$row"
+            # A staging run only approves production when its browser tests actually ran and passed (not skipped).
+            TESTS="$(
+              gh api "repos/$REPO/actions/runs/$CHECK_ID/jobs" --jq '[.jobs[] | select(.name == "3 · Staging browser tests") | .conclusion] | first // ""' 2>/dev/null || true
+            )"
+            [ "$TESTS" = "success" ] || continue
             if [ "$CHECK_SHA" = "$TARGET_SHA" ]; then
               ALLOW_URL="$CHECK_URL"
               ALLOW_REASON="staging deploy and tests exact SHA match ($CHECK_SHA)"
@@ -234,7 +243,7 @@ jobs:
     env:
       EXPO_PUBLIC_MANAGER_LAYOUT: modern
     needs: [configure, web]
-    if: needs.configure.outputs.env == 'staging'
+    if: needs.configure.outputs.env == 'staging' && !(github.event_name == 'workflow_dispatch' && inputs.skip_tests)
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:

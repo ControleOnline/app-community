@@ -19,6 +19,13 @@ Deploys e verificações do app-community. Pipelines **independentes** — sem t
 
 Sem trigger cruzado entre pipelines.
 
+### Disparo manual sem testes
+
+No disparo manual, `skip_tests` pula os testes de navegador de staging para
+publicar mais rápido. Um deploy de staging com os testes pulados **não** libera a
+produção: a trava de produção só aceita um deploy de staging em que os testes
+rodaram e passaram.
+
 ### Domínio e tema por app
 
 O deploy grava `DOMAIN` no `env.local.js` para que o runtime envie o `App-Domain`
