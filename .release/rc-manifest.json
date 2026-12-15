@@ -1,21 +1,34 @@
 {
-  "version": "1.10.243",
+  "version": "1.10.255",
   "rc": 1,
-  "branch": "rc/1.10.243-rc.1",
-  "baseMaster": "be4cd9aec9c62a788f3889d051570610ba732d49",
+  "branch": "rc/1.10.255-rc.1",
+  "baseMaster": "53838e8a945cf1435d8ba4dd3988873177b0c300",
+  "baseTag": "v1.10.254",
   "tasks": [
-    171,
-    180
+    1884
   ],
-  "additionalTasks": [],
-  "taskRepository": "ControleOnline/ui-common",
+  "additionalTasks": [
+    1403,
+    1392,
+    1411,
+    1444,
+    1447,
+    1453,
+    1456,
+    1460,
+    1463,
+    1488,
+    1491,
+    1496,
+    1506,
+    1509
+  ],
+  "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "c7ef04aff19e0bc4e2af740c061dd8ab1fe7f9b2",
-    "ControleOnline/ui-common": "8bd557e5ca261a9518a263b6506f8c37cafb165a"
+    "ControleOnline/app-community": "53838e8a945cf1435d8ba4dd3988873177b0c300"
   },
   "validation": {
-    "scope": "ui-common#171 e #180: remove os menus embutidos (fallback) de MANAGER e ADMIN; aplicado via overlay patches/manager-menu-fallback.json sobre ui-common 1.2.134.",
-    "promotion": "Staging first; master apos validacao do solicitante."
+    "rc1": "Base = master atual (inclui RCs 1.10.2xx já aprovados e nunca publicados: produção parada desde 08/11 porque nenhum deploy de staging passou os testes). Delta único: #1884 (front de dev usa a API e o WebSocket em d; só afeta o export de dev). additionalTasks = issues da coluna Deploy cujo código já está na base."
   }
 }

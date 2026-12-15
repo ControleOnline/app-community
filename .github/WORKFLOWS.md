@@ -5,7 +5,6 @@ Deploys e verificações do app-community. Pipelines **independentes** — sem t
 | Arquivo | Produto |
 |---------|---------|
 | `deploy.yml` | **Controle Online** |
-| `deploy-lave-go.yml` | **White-label Lave-Go** |
 | `pull-request-checks.yml` | CI de PR |
 
 ## `deploy.yml` (Controle Online)
@@ -24,7 +23,7 @@ Sem trigger cruzado entre pipelines.
 O deploy grava `DOMAIN` no `env.local.js` para que o runtime envie o `App-Domain`
 correto ao carregar `/themes-colors.css`.
 
-- `dev` usa `https://dd.controleonline.com`.
+- `dev` usa `https://d.controleonline.com`.
 - `staging` usa `https://staging.controleonline.com`.
 - `master` usa domínio por app, por exemplo `https://crm.controleonline.com`,
   `https://pos.controleonline.com`, `https://manager.controleonline.com`,
@@ -35,19 +34,6 @@ correto ao carregar `/themes-colors.css`.
 Os domínios de produção seguem os namespaces dos logos existentes em
 `src/assets/<app>/`, o que mantém a resolução de tema específica por produto.
 
-## `deploy-lave-go.yml` (White-label Lave-Go) — HOTFIX #420
+## Lave-Go
 
-Disparo: **somente** `workflow_dispatch` (não sobe em push de master/dev/staging do Controle Online).
-
-```
-1 · Configure (endpoints apinew.lave-go.com)
-2 · Web MANAGER → SFTP (FTPHOST_APPLAVEGO) em public_html/
-3 · Android POS (com.lavego.app):
-    · AAB + APK
-    · SFTP versionado: public_html/{version}/com.lavego.app/{apk|aab}/
-    · Google Play (track internal)
-```
-
-Input opcional `web_only=true` pula Android/Play.
-
-Secrets Lave-Go: `FTPHOST_APPLAVEGO`, `FTPUSER_APPLAVEGO`, `FTPPASS_APPLAVEGO` (+ `CERT`, keystore, `ANDROID_SERVICE_ACCOUNT_JSON` para Play).
+Os deploys da Lave-Go (web, Android e PDV Cielo) ficam no repositório `ControleOnline/lave-go` (app-community#1814).

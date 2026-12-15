@@ -13,7 +13,6 @@ O gate existe para impedir publicação em produção (`master`) sem evidência 
 | Arquivo | Papel |
 | --- | --- |
 | `.github/workflows/deploy.yml` | Pipeline principal (web + android + lg-webOS). Job `production-gate` (nome legível: **1.5 · Require staging checks**). |
-| `.github/workflows/android-deploy-lavego-shop-v2.yml` | Deploy Android do Shop Lave Go. Mesma lógica de gate no job `production-gate`. |
 
 ## Quando o gate roda
 
@@ -75,7 +74,7 @@ push master (ou workflow_dispatch master)
 
 - Issue: [app-community#566](https://github.com/ControleOnline/app-community/issues/566) — hotfix que relaxou o gate.
 - Commit de correção (exemplo): `3e3188f` em `master` (`fix(task-566): relax production deploy gate for staging checks`).
-- Workflows: `.github/workflows/deploy.yml`, `.github/workflows/android-deploy-lavego-shop-v2.yml`.
+- Workflows: `.github/workflows/deploy.yml`. Os deploys da Lave-Go (com o mesmo gate) ficam em `ControleOnline/lave-go` (app-community#1814).
 - Página relacionada nesta wiki: [CI e runtime Node](ci-node-runtime).
 - Home: [App-Home](Home).
 

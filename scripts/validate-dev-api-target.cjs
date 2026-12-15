@@ -1,8 +1,8 @@
 function validateDevApiTarget({domain, api, socket}) {
   if (String(domain || '').replace(/\/$/, '') !== 'https://dev.controleonline.com') return;
-  if (String(api || '').replace(/\/$/, '') !== 'https://dd.controleonline.com' ||
-      String(socket || '').replace(/\/$/, '') !== 'wss://dd.controleonline.com') {
-    throw new Error('Dev export requires dd.controleonline.com for API and WebSocket');
+  if (String(api || '').replace(/\/$/, '') !== 'https://d.controleonline.com' ||
+      String(socket || '').replace(/\/$/, '') !== 'wss://d.controleonline.com') {
+    throw new Error('Dev export requires d.controleonline.com for API and WebSocket');
   }
 }
 if (require.main === module) {
