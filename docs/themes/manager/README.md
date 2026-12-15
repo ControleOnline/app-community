@@ -9,7 +9,7 @@ exclusivamente da API selecionada pelo domínio.
 
 | Ambiente | Domínio | API | Tema |
 | --- | --- | --- | --- |
-| Dev | dev.controleonline.com | dd.controleonline.com | 10 |
+| Dev | dev.controleonline.com | d.controleonline.com | 10 |
 | Staging | staging.controleonline.com | s.controleonline.com | 11 |
 | Produção | manager.controleonline.com | api.controleonline.com | 12 |
 

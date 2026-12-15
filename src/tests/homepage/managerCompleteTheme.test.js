@@ -43,7 +43,7 @@ it.each([light,dark])('keeps readable foregrounds on the main surfaces',palette=
 });
 
 it('activates published profiles only for the assigned domain AND API',()=>{
- for (const [host,api,name] of [['dev.controleonline.com','dd.controleonline.com','manager'],['staging.controleonline.com','s.controleonline.com','manager'],['app.lave-go.com','apinew.lave-go.com','lave-go']]) {
+ for (const [host,api,name] of [['dev.controleonline.com','d.controleonline.com','manager'],['staging.controleonline.com','s.controleonline.com','manager'],['app.lave-go.com','apinew.lave-go.com','lave-go']]) {
    const config={DOMAIN:`https://${host}`,API_ENTRYPOINT:`https://${api}`};
    expect(domainProfile(config,{hostname:host}).theme).toBe(name);
    expect(domainProfile({...config,API_ENTRYPOINT:'https://api.other.test'},{hostname:host})).toBeNull();
