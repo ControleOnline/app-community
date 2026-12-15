@@ -53,6 +53,9 @@ runs:
         set -e
         ZOOM=$(node -p "process.env.BUILD_ZOOM || require('./config/env.local.sample').env.ZOOM || 100")
         MANAGER_APP=$(node -p "require('./config/env.local.sample').env.MANAGER_APP ?? ''")
+        # Public VAPID key of the Firebase Web Push certificate (vars.FIREBASE_WEB_VAPID_KEY); only
+        # base64url characters are kept. Empty: the web push uses the default FCM key.
+        VAPID_KEY=$(printf '%s' "${FIREBASE_WEB_VAPID_KEY:-}" | tr -cd 'A-Za-z0-9_-')
         DOMAIN_LINE=""
         MANAGER_APP_LINE=""
         if [ -n "${{ inputs.domain }}" ]; then
@@ -70,6 +73,7 @@ runs:
           ${MANAGER_APP_LINE}
           // APP_TYPE not written — runtime defaultCompany.appType
           ZOOM: ${ZOOM},
+          FIREBASE_WEB_VAPID_KEY: '${VAPID_KEY}',
           NEW_RELIC: {
             LICENSE_KEY: process.env.NEW_RELIC_LICENSE_KEY || '',
             APPLICATION_ID: process.env.NEW_RELIC_APPLICATION_ID || '',
