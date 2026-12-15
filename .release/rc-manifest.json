@@ -1,20 +1,19 @@
 {
-  "version": "1.10.258",
+  "version": "1.10.259",
   "rc": 1,
-  "branch": "rc/1.10.258-rc.1",
-  "baseMaster": "d5beb74197fb839ca73adea852f6f9a1230f1807",
-  "baseTag": "v1.10.257",
+  "branch": "rc/1.10.259-rc.1",
+  "baseMaster": "33934c2680c57485424c8af846b7a5ef92892654",
+  "baseTag": "v1.10.258",
   "tasks": [
-    1908
+    1916
   ],
   "additionalTasks": [],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "d5beb74197fb839ca73adea852f6f9a1230f1807",
-    "ControleOnline/ui-products": "cda845255c58fd672a2ed24b1a3c23a772e4734c"
+    "ControleOnline/app-community": "33934c2680c57485424c8af846b7a5ef92892654"
   },
   "validation": {
-    "rc1": "Base = master 1.10.257. Delta: #1908 (PR #1909): @controleonline/ui-products 1.0.45 -> 1.0.47 (1.0.46 = categorias de #1761; 1.0.47 = ControleOnline/ui-products#42: margem na lista do Manager, auto gestao de estoque/preco por deposito, deposito Full, sugestao de compra por periodo/fornecedor/lucro). API correspondente ja em producao (api-community 1.10.222/223, products 1.0.6)."
+    "rc1": "Base = master 1.10.258. Delta: #1916 (PR #1917, cherry-pick d4f3f9a4 do merge em dev): overlays do Manager revisados para @controleonline/ui-products 1.0.47 (manager-pdv/manager-products/manager-audit-fixes no-op, versao esperada 1.0.47; single-item-flow ganha variante 1.0.47 de Products.js e SingleItemProductCard.js). Corrige o build web da 1.10.258 (run 49651946945, 'ui-products version changed; review the PDV catalog overlay')."
   }
 }
