@@ -1,20 +1,20 @@
 {
-  "version": "1.10.260",
+  "version": "1.10.261",
   "rc": 1,
-  "branch": "rc/1.10.260-rc.1",
-  "baseMaster": "1ca1754a45d1a834a49c6eb295b59c7ad478d51d",
-  "baseTag": "v1.10.259",
+  "branch": "rc/1.10.261-rc.1",
+  "baseMaster": "9d3b3f68b54ffb849a516277c1c022c7e92bba47",
+  "baseTag": "v1.10.260",
   "tasks": [
-    1921
+    1924
   ],
   "additionalTasks": [],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "1ca1754a45d1a834a49c6eb295b59c7ad478d51d",
+    "ControleOnline/app-community": "9d3b3f68b54ffb849a516277c1c022c7e92bba47",
     "ControleOnline/ui-common": "eb2edca62353a0363ac9dbc3ca8dacc517d9740e"
   },
   "validation": {
-    "rc1": "Base = master 1.10.259. Delta: #1921 (PR para dev #1922): @controleonline/ui-common 1.2.145 -> 1.2.146 (ControleOnline/ui-common#197: secao Estoque inicial na integracao do Mercado Livre com vinculo de depositos, previa e sincronizacao em fila; painel comum de execucoes; iFood sincronizar catalogo/ler cardapio pela fila). Overlays em patches/*.json passam de 1.2.145 para 1.2.146 sem mudar hashes: nenhum arquivo sobreposto mudou entre v1.2.145 e v1.2.146 (so IFoodIntegrationPage, MercadoLivreIntegrationPage e arquivos novos). API correspondente ja em producao (controleonline/integration 1.0.40+)."
+    "rc1": "Base = master 1.10.260 (ui-common 1.2.146 com overlays reapontados). Delta: #1924 so versao; a 1.10.260 nao passou por staging e o deploy de dev do #1922 falhou porque dev ainda fixava overlays em ui-common 1.2.133. Este RC passa por staging (job '2 · Web admin (staging)') antes do master."
   }
 }
