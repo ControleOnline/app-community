@@ -91,4 +91,16 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   if (moduleName === '@experimental-avatar') return {type: 'sourceFile', filePath: avatarModule.entry};
   return resolveBeforeAvatar ? resolveBeforeAvatar(context, moduleName, platform) : context.resolveRequest(context, moduleName, platform);
 };
+// pdf-lib (ui-ppc) depends on tslib 1.x. Through the "import" condition Metro picks tslib/modules/index.js,
+// which destructures `tslib.default`; tslib.js marks itself __esModule, so that default is undefined and
+// the web bundle crashes on boot (app-community#1904). Use the package's own pure-ESM build instead.
+const resolveBeforeTslib = config.resolver.resolveRequest;
+config.resolver.resolveRequest = (context, moduleName, platform) => {
+  const resolved = resolveBeforeTslib ? resolveBeforeTslib(context, moduleName, platform) : context.resolveRequest(context, moduleName, platform);
+  if (moduleName === 'tslib' && resolved && resolved.type === 'sourceFile') {
+    const esm = path.join(path.dirname(resolved.filePath).replace(/[\\/]modules$/, ''), 'tslib.es6.js');
+    if (require('fs').existsSync(esm)) return {type: 'sourceFile', filePath: esm};
+  }
+  return resolved;
+};
 module.exports = config;
