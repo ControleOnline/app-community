@@ -10,6 +10,8 @@ export default function ManagerAdminHome({navigation}) {
   const {colors: c} = useManagerPreview();
   const {width} = useWindowDimensions();
   const {menus} = useStore('theme').getters;
+  // Re-render when translations load: global.t mutates outside React.
+  const translateMessages = useStore('translate')?.getters?.messages; // eslint-disable-line no-unused-vars
   const {user} = useStore('auth').getters;
   const groups = managerMenu(menus, navigation.getState().routeNames, global.t?.t);
   const toolbar = managerMenu(menus, navigation.getState().routeNames, global.t?.t, 'toolbar')
