@@ -41,6 +41,12 @@ export default function ManagerShell({navigation, route, options, children}) {
   const tableTheme = useMemo(() => managerTableTheme(c), [c]);
   const themeStore = useStore('theme');
   const {menus} = themeStore.getters;
+  // global.t is a mutable singleton: subscribe to the translate store so the
+  // sidebar re-renders (and re-resolves menu labels) when translations arrive.
+  const translateStore = useStore('translate');
+  const translateMessages = translateStore?.getters?.messages;
+  const pendingTranslateMessages = translateStore?.getters?.pendingMessages;
+  const routeNames = navigation.getState().routeNames;
   const auth = useStore('auth');
   const {user} = auth.getters;
   const peopleStore = useStore('people');
@@ -86,10 +92,14 @@ export default function ManagerShell({navigation, route, options, children}) {
     else setLocalRail(value => !value);
   };
   const compact = !mobile && (width <= 1060 || collapsed);
-  const groups = managerMenu(menus, navigation.getState().routeNames, global.t?.t);
-  const toolbar = managerMenu(menus, navigation.getState().routeNames, global.t?.t, 'toolbar')
-    .flatMap(group => group.items).filter(item => item.name !== 'HomePage' && !groups.some(group => group.items.some(home => home.name === item.name)));
-  if (toolbar.length) groups.push({id: 'toolbar', title: 'Mais acessos', items: toolbar});
+  const groups = useMemo(() => {
+    const t = global.t?.t;
+    const home = managerMenu(menus, routeNames, t);
+    const toolbar = managerMenu(menus, routeNames, t, 'toolbar')
+      .flatMap(group => group.items).filter(item => item.name !== 'HomePage' && !home.some(group => group.items.some(entry => entry.name === item.name)));
+    if (toolbar.length) home.push({id: 'toolbar', title: 'Mais acessos', items: toolbar});
+    return home;
+  }, [menus, routeNames, translateMessages, pendingTranslateMessages]);
   const items = groups.flatMap(group => group.items);
   const selected = selectedManagerMenuItem(items, route);
   const themeScreen=identifyThemeScreen(route,app_type,selected?.title || resolveManagementPageTitle(route,options));
