@@ -1,11 +1,12 @@
 {
   "version": "1.10.255",
-  "rc": 1,
-  "branch": "rc/1.10.255-rc.1",
+  "rc": 2,
+  "branch": "rc/1.10.255-rc.2",
   "baseMaster": "53838e8a945cf1435d8ba4dd3988873177b0c300",
   "baseTag": "v1.10.254",
   "tasks": [
-    1884
+    1884,
+    1887
   ],
   "additionalTasks": [
     1403,
@@ -29,6 +30,7 @@
     "ControleOnline/app-community": "53838e8a945cf1435d8ba4dd3988873177b0c300"
   },
   "validation": {
-    "rc1": "Base = master atual (inclui RCs 1.10.2xx já aprovados e nunca publicados: produção parada desde 08/11 porque nenhum deploy de staging passou os testes). Delta único: #1884 (front de dev usa a API e o WebSocket em d; só afeta o export de dev). additionalTasks = issues da coluna Deploy cujo código já está na base."
+    "rc1": "Base = master atual (inclui RCs 1.10.2xx já aprovados e nunca publicados: produção parada desde 08/11 porque nenhum deploy de staging passou os testes). Delta único: #1884 (front de dev usa a API e o WebSocket em d; só afeta o export de dev). additionalTasks = issues da coluna Deploy cujo código já está na base.",
+    "rc2": "rc.1 + #1887 (deploy: etapas desligáveis no disparo manual; a trava de produção exige testes de staging que rodaram e passaram). Só muda .github/workflows/deploy.yml e .github/WORKFLOWS.md."
   }
 }
