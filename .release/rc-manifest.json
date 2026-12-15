@@ -1,10 +1,11 @@
 {
   "version": "1.10.256",
-  "rc": 1,
-  "branch": "rc/1.10.256-rc.1",
+  "rc": 2,
+  "branch": "rc/1.10.256-rc.2",
   "baseMaster": "483e4aa3e8d9f8ac0fa0f0d6ad59194b5df81602",
   "baseTag": "v1.10.255",
   "tasks": [
+    1904,
     1899,
     1766
   ],
@@ -15,6 +16,7 @@
     "ControleOnline/app-community": "483e4aa3e8d9f8ac0fa0f0d6ad59194b5df81602"
   },
   "validation": {
-    "rc1": "Base = master 1.10.255. Delta: #1899 (PR #1900, PWA: manifesto por domínio via /pwa/manifest.webmanifest, <link rel=manifest>, metas de app instalável, service worker único /firebase-messaging-sw.js). Cherry-pick de 556f4df5; o service worker de #1766 nunca chegou a master, então public/firebase-messaging-sw.js entra na versão de #1899 (que já inclui o push de #1766). Arquivos do PWA idênticos aos de dev."
+    "rc1": "Base = master 1.10.255. Delta: #1899 (PR #1900, PWA: manifesto por domínio via /pwa/manifest.webmanifest, <link rel=manifest>, metas de app instalável, service worker único /firebase-messaging-sw.js). Cherry-pick de 556f4df5; o service worker de #1766 nunca chegou a master, então public/firebase-messaging-sw.js entra na versão de #1899 (que já inclui o push de #1766). Arquivos do PWA idênticos aos de dev.",
+    "rc2": "rc.1 + #1904 (PR #1905): metro.config.js resolve tslib → tslib.es6.js. Corrige o boot do bundle web quebrado desde a 1.10.255 (pdf-lib → tslib 1.x via modules/index.js: \"Cannot destructure property __extends of n.default\"), visto nos testes de staging do run 49622333636. Produção não recebeu a 1.10.255 (run 49632136021 cancelado antes do upload)."
   }
 }
