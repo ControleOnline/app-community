@@ -1,19 +1,20 @@
 {
-  "version": "1.10.259",
+  "version": "1.10.260",
   "rc": 1,
-  "branch": "rc/1.10.259-rc.1",
-  "baseMaster": "33934c2680c57485424c8af846b7a5ef92892654",
-  "baseTag": "v1.10.258",
+  "branch": "rc/1.10.260-rc.1",
+  "baseMaster": "1ca1754a45d1a834a49c6eb295b59c7ad478d51d",
+  "baseTag": "v1.10.259",
   "tasks": [
-    1916
+    1921
   ],
   "additionalTasks": [],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "33934c2680c57485424c8af846b7a5ef92892654"
+    "ControleOnline/app-community": "1ca1754a45d1a834a49c6eb295b59c7ad478d51d",
+    "ControleOnline/ui-common": "eb2edca62353a0363ac9dbc3ca8dacc517d9740e"
   },
   "validation": {
-    "rc1": "Base = master 1.10.258. Delta: #1916 (PR #1917, cherry-pick d4f3f9a4 do merge em dev): overlays do Manager revisados para @controleonline/ui-products 1.0.47 (manager-pdv/manager-products/manager-audit-fixes no-op, versao esperada 1.0.47; single-item-flow ganha variante 1.0.47 de Products.js e SingleItemProductCard.js). Corrige o build web da 1.10.258 (run 49651946945, 'ui-products version changed; review the PDV catalog overlay')."
+    "rc1": "Base = master 1.10.259. Delta: #1921 (PR para dev #1922): @controleonline/ui-common 1.2.145 -> 1.2.146 (ControleOnline/ui-common#197: secao Estoque inicial na integracao do Mercado Livre com vinculo de depositos, previa e sincronizacao em fila; painel comum de execucoes; iFood sincronizar catalogo/ler cardapio pela fila). Overlays em patches/*.json passam de 1.2.145 para 1.2.146 sem mudar hashes: nenhum arquivo sobreposto mudou entre v1.2.145 e v1.2.146 (so IFoodIntegrationPage, MercadoLivreIntegrationPage e arquivos novos). API correspondente ja em producao (controleonline/integration 1.0.40+)."
   }
 }
