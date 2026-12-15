@@ -33,7 +33,9 @@ jest.mock('../../components/manager-preview/ManagerPreviewProvider', () => ({
 }));
 let mockExtraMenus = [];
 let mockRouteAppearance={},mockCategoryAppearance={};
-jest.mock('@store', () => ({useStore: name => ({getters: name === 'theme'
+const mockStoreNames = new Set();
+let mockTranslateMessages = {};
+jest.mock('@store', () => ({useStore: name => (mockStoreNames.add(name), {getters: name === 'translate' ? {messages: mockTranslateMessages} : name === 'theme'
   ? {menus: [{id: 'settings', label: 'Configurações', color: '$primary', ...mockCategoryAppearance, menus: [{id: 'devices', label: 'Dispositivos', route: 'DevicesIndex', color:'#0284c7', ...mockRouteAppearance, menuType: 'home', icon: 'monitor', routeParams: {source: 'manager'}}, ...mockExtraMenus]}]}
   : {user: {name: 'Usuário local'}}, actions: {logOut: mockLogout}})}));
 const navigation = {navigate: mockGo, getState: () => ({routeNames: ['HomePage', 'DevicesIndex', 'ProfilePage']})};
@@ -324,5 +326,20 @@ it('applies route foregrounds and category caption color without changing glyphs
  mockRouteAppearance={};mockCategoryAppearance={};act(()=>tree.update(view()));
  expect(device().findByType('Icon').props.color).toBeNull();
  expect(device().findByType('Text').props.style.at(-1).color).toBeUndefined();
+ act(()=>tree.unmount());
+});
+
+it('re-resolves sidebar labels from the translate store when translations arrive (menuKey)',()=>{
+ mockRouteAppearance={menuKey:'devices',label:'Devices'};mockCategoryAppearance={label:'Configuracoes'};
+ delete global.t; mockStoreNames.clear(); mockTranslateMessages={};
+ let tree;act(()=>{tree=renderer.create(view());});
+ expect(mockStoreNames.has('translate')).toBe(true);
+ expect(labeled(tree,'Devices')).toHaveLength(1);
+ global.t={t:(store,type,key)=>store==='menu'&&type==='menu'?{devices:'Dispositivos',Configuracoes:'Configurações'}[key]:undefined};
+ mockTranslateMessages={'pt-br':{companies:{1:{menu:{menu:{devices:'Dispositivos'}}}}}};
+ act(()=>tree.update(view()));
+ expect(labeled(tree,'Dispositivos')).toHaveLength(1);
+ expect(labeled(tree,'Devices')).toHaveLength(0);
+ expect(tree.root.findAllByType('Text').some(n=>n.props.children==='Configurações')).toBe(true);
  act(()=>tree.unmount());
 });
