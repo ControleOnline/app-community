@@ -1,19 +1,20 @@
 {
-  "version": "1.10.259",
+  "version": "1.10.261",
   "rc": 1,
-  "branch": "rc/1.10.259-rc.1",
-  "baseMaster": "33934c2680c57485424c8af846b7a5ef92892654",
-  "baseTag": "v1.10.258",
+  "branch": "rc/1.10.261-rc.1",
+  "baseMaster": "9d3b3f68b54ffb849a516277c1c022c7e92bba47",
+  "baseTag": "v1.10.260",
   "tasks": [
-    1916
+    1924
   ],
   "additionalTasks": [],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "33934c2680c57485424c8af846b7a5ef92892654"
+    "ControleOnline/app-community": "9d3b3f68b54ffb849a516277c1c022c7e92bba47",
+    "ControleOnline/ui-common": "eb2edca62353a0363ac9dbc3ca8dacc517d9740e"
   },
   "validation": {
-    "rc1": "Base = master 1.10.258. Delta: #1916 (PR #1917, cherry-pick d4f3f9a4 do merge em dev): overlays do Manager revisados para @controleonline/ui-products 1.0.47 (manager-pdv/manager-products/manager-audit-fixes no-op, versao esperada 1.0.47; single-item-flow ganha variante 1.0.47 de Products.js e SingleItemProductCard.js). Corrige o build web da 1.10.258 (run 49651946945, 'ui-products version changed; review the PDV catalog overlay')."
+    "rc1": "Base = master 1.10.260 (ui-common 1.2.146 com overlays reapontados). Delta: #1924 so versao; a 1.10.260 nao passou por staging e o deploy de dev do #1922 falhou porque dev ainda fixava overlays em ui-common 1.2.133. Este RC passa por staging (job '2 · Web admin (staging)') antes do master."
   }
 }
