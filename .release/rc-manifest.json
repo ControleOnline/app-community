@@ -1,19 +1,20 @@
 {
-  "version": "1.10.257",
+  "version": "1.10.258",
   "rc": 1,
-  "branch": "rc/1.10.257-rc.1",
-  "baseMaster": "8a4017de87fb2ecc354e34c1d369ba6ca6c5e384",
-  "baseTag": "v1.10.256",
+  "branch": "rc/1.10.258-rc.1",
+  "baseMaster": "d5beb74197fb839ca73adea852f6f9a1230f1807",
+  "baseTag": "v1.10.257",
   "tasks": [
-    1910
+    1908
   ],
   "additionalTasks": [],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "8a4017de87fb2ecc354e34c1d369ba6ca6c5e384"
+    "ControleOnline/app-community": "d5beb74197fb839ca73adea852f6f9a1230f1807",
+    "ControleOnline/ui-products": "cda845255c58fd672a2ed24b1a3c23a772e4734c"
   },
   "validation": {
-    "rc1": "Base = master 1.10.256. Delta: #1910 (PR #1911, cherry-pick 61a76c5a): ManagerShell/ManagerAdminHome assinam o store translate e recalculam o menu lateral quando as traduções chegam (sidebar ficava com rótulos em inglês). Sem mudança de pacote npm."
+    "rc1": "Base = master 1.10.257. Delta: #1908 (PR #1909): @controleonline/ui-products 1.0.45 -> 1.0.47 (1.0.46 = categorias de #1761; 1.0.47 = ControleOnline/ui-products#42: margem na lista do Manager, auto gestao de estoque/preco por deposito, deposito Full, sugestao de compra por periodo/fornecedor/lucro). API correspondente ja em producao (api-community 1.10.222/223, products 1.0.6)."
   }
 }
