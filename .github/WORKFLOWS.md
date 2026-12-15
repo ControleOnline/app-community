@@ -18,12 +18,26 @@ Deploys e verificações do app-community. Pipelines **independentes** — sem t
 
 Sem trigger cruzado entre pipelines.
 
+### Disparo manual com etapas desligadas
+
+No disparo manual, cada etapa de publicação pode ser desligada para subir algo
+mais rápido:
+
+- `skip_web`: pula a publicação web (FTP); os testes de staging, que dependem
+  dela, também não rodam.
+- `skip_tests`: pula os testes de navegador de staging.
+- `skip_android` e `skip_webos`: pulam os builds nativos de master.
+
+Um deploy de staging sem os testes **não** libera a produção: a trava de produção
+só aceita um deploy de staging em que os testes rodaram e passaram. Publicar em
+produção sem staging continua exigindo `force_deploy`.
+
 ### Domínio e tema por app
 
 O deploy grava `DOMAIN` no `env.local.js` para que o runtime envie o `App-Domain`
 correto ao carregar `/themes-colors.css`.
 
-- `dev` usa `https://dd.controleonline.com`.
+- `dev` usa `https://d.controleonline.com`.
 - `staging` usa `https://staging.controleonline.com`.
 - `master` usa domínio por app, por exemplo `https://crm.controleonline.com`,
   `https://pos.controleonline.com`, `https://manager.controleonline.com`,

@@ -2,7 +2,7 @@
   "profiles": [
     {
       "domain": "dev.controleonline.com",
-      "api": "dd.controleonline.com",
+      "api": "d.controleonline.com",
       "theme": "manager"
     },
     {

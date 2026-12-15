@@ -1,19 +1,40 @@
 {
-  "version": "1.10.254",
-  "rc": 1,
-  "branch": "rc/1.10.254-rc.1",
-  "baseMaster": "f74680cf4d3fa1d666af46b9098f4df9c1790967",
-  "baseTag": "v1.10.253",
+  "version": "1.10.255",
+  "rc": 4,
+  "branch": "rc/1.10.255-rc.4",
+  "baseMaster": "53838e8a945cf1435d8ba4dd3988873177b0c300",
+  "baseTag": "v1.10.254",
   "tasks": [
-    19
+    1884,
+    1887,
+    1890,
+    1896
   ],
-  "additionalTasks": [],
-  "taskRepository": "ControleOnline/api-whisper",
+  "additionalTasks": [
+    1403,
+    1392,
+    1411,
+    1444,
+    1447,
+    1453,
+    1456,
+    1460,
+    1463,
+    1488,
+    1491,
+    1496,
+    1506,
+    1509
+  ],
+  "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "f74680cf4d3fa1d666af46b9098f4df9c1790967"
+    "ControleOnline/app-community": "53838e8a945cf1435d8ba4dd3988873177b0c300"
   },
   "validation": {
-    "rc1": "ui-common 1.2.145 + ui-manager 1.0.35: tela Voz da IA em Integrações (ControleOnline/api-whisper#19). Overlays: 1.2.145 só muda integrationsCatalog.js, AiVoiceConfigPage.js (nova) e package.json; 1.0.35 só routes.js e package.json — nenhum overlay toca esses arquivos, só versão. npm run manager:prepare passa duas vezes."
+    "rc1": "Base = master atual (inclui RCs 1.10.2xx já aprovados e nunca publicados: produção parada desde 08/11 porque nenhum deploy de staging passou os testes). Delta único: #1884 (front de dev usa a API e o WebSocket em d; só afeta o export de dev). additionalTasks = issues da coluna Deploy cujo código já está na base.",
+    "rc2": "rc.1 + #1887 (deploy: etapas desligáveis no disparo manual; a trava de produção exige testes de staging que rodaram e passaram). Só muda .github/workflows/deploy.yml e .github/WORKFLOWS.md.",
+    "rc3": "rc.2 + #1890 (fronts de dev e staging usam o WebSocket em wss.d / wss.s; a API de staging e dev foi para hospedagem web sem WebSocket). Só muda o deploy, o guard de exportação de dev e os testes dele.",
+    "rc4": "rc.3 + #1896: pdf-lib ^1.17.1 declarado e @controleonline/ui-ppc 1.0.56 → 1.0.59 (etiquetas do dia do Mercado Livre e bipagem no display de conferência, ControleOnline/ui-ppc#19; backend já em produção na api-community 1.10.214). Só muda package.json (cherry-pick dos commits não-merge de #1897 e #1898 em dev)."
   }
 }
