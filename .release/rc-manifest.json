@@ -1,18 +1,18 @@
 {
-  "version": "1.10.274",
+  "version": "1.10.275",
   "rc": 1,
-  "branch": "rc/1.10.274-rc.1",
-  "baseMaster": "a68f6c32fc2da831e0723e3d001b64d06a7a0de2",
-  "baseTag": "v1.10.273",
+  "branch": "rc/1.10.275-rc.1",
+  "baseMaster": "af0aeba559ce1b79f7c9d32d153a91c1dfae0339",
+  "baseTag": "v1.10.274",
   "tasks": [
-    2012
+    2016
   ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "add8f8fb4484081378da95d51ea7b8470e2d36d0"
+    "ControleOnline/app-community": "4a41bbaac546e51c19ad7dd3559fa6fd261c3d59"
   },
   "validation": {
-    "rc1": "Base = master 1.10.273. Delta: #2012 @controleonline/ui-orders 1.3.56 → 1.3.59 (ui-orders#83, estado da NF-e automática do ML na tela de NF do pedido; inclui 1.3.57 e 1.3.58 já publicadas). A API (accounting 1.0.8, integration 1.0.72, api-community v1.10.275) já está em produção."
+    "rc1": "Base = master 1.10.274. Delta: #2016 (PR #2017): ui-common 1.2.156 → 1.2.157 (card do cache de etiquetas do ML, ui-common#236) e ui-ppc 1.0.69 → 1.0.71 (✓ das etiquetas guardadas e selo Separado, ui-ppc#46); overlays de patches/ na versão nova, incluindo manager-menu-fallback.json (só no master). API: integration 1.0.74 (com o cache #294) já em produção (api v1.10.277)."
   }
 }
