@@ -1,7 +1,7 @@
 {
   "version": "1.10.267",
-  "rc": 1,
-  "branch": "rc/1.10.267-rc.1",
+  "rc": 2,
+  "branch": "rc/1.10.267-rc.2",
   "baseMaster": "da6bc3994d03e1d34da49623cba25c198b3339ba",
   "baseTag": "v1.10.266",
   "tasks": [
@@ -13,6 +13,10 @@
     "ControleOnline/app-community": "7aa2ec208c2b7c0f519a1a6d464f4dd738365cd2"
   },
   "validation": {
-    "rc1": "Base = master 1.10.266. Delta: #1957 (PR #1958): @controleonline/ui-products 1.0.48 (margem da lista de produtos e custo da sugestão de compra indicam custo estimado). Só bump de pacote."
-  }
+    "rc1": "Base = master 1.10.266. Delta: #1957 (PR #1958): @controleonline/ui-products 1.0.48 (margem da lista de produtos e custo da sugestão de compra indicam custo estimado). Só bump de pacote.",
+    "rc2": "rc.1 em staging: job 2 Web falhou em scripts/apply-manager-pdv-patch.cjs (patches fixados em ui-products 1.0.47). #1965 (PR #1966) atualiza a versão fixada para 1.0.48; os arquivos dos patches não mudaram entre 1.0.47 e 1.0.48."
+  },
+  "additionalTasks": [
+    1965
+  ]
 }
