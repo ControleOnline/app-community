@@ -1,18 +1,18 @@
 {
-  "version": "1.10.270",
+  "version": "1.10.271",
   "rc": 1,
-  "branch": "rc/1.10.270-rc.1",
-  "baseMaster": "f8d05f36dc7701ce8febe28f12b94b302ae684b2",
-  "baseTag": "v1.10.269",
+  "branch": "rc/1.10.271-rc.1",
+  "baseMaster": "c8878a976d6466836e44bee9765fa8fe8580a3af",
+  "baseTag": "v1.10.270",
   "tasks": [
-    1979
+    1986
   ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "14849aa211e3bb5abf1f4c1c074efc1c577a7890"
+    "ControleOnline/app-community": "117089f68a5309870ded1a324a4338da5aa596d7"
   },
   "validation": {
-    "rc1": "Base = master 1.10.269. Delta: #1979 (PR #1980): @controleonline/ui-common 1.2.154 (inclui 1.2.153; botão \"Testar certificado\" na aba Gerais da Receita Federal, ui-common#219). patches/*.json passam a esperar ui-common 1.2.154; nenhum arquivo coberto por overlay mudou entre 1.2.152 e 1.2.154."
+    "rc1": "Base = master 1.10.270. Delta: #1986 (PR #1987): o upload no Play repete uma vez com changesNotSentForReview oposto quando o commit da edição é recusado. No deploy da 1.10.268, o Service falhou com 'Changes are sent for review automatically'. Só CI (action android-build e PR checks), sem mudança de app."
   }
 }
