@@ -1,7 +1,7 @@
 {
   "version": "1.10.266",
   "rc": 2,
-  "branch": "rc/1.10.266-rc.1",
+  "branch": "rc/1.10.266-rc.2",
   "baseMaster": "c23715b98c284e3ba2ba6016876c0d936d166cfe",
   "baseTag": "v1.10.265",
   "tasks": [
