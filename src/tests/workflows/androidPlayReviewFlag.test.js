@@ -28,4 +28,17 @@ describe('Play upload: changesNotSentForReview (#1491)', () => {
     expect(expression).toContain("env.APP_TYPE == 'SERVICE'");
     expect(expression).not.toContain('inputs.app_type');
   });
+
+  test('a refused commit retries once with the opposite flag (#1986)', () => {
+    const uploads = action.runs.steps.filter(step => String(step.uses || '').startsWith('r0adkll/upload-google-play'));
+    expect(uploads).toHaveLength(2);
+    const [first, retry] = uploads;
+    expect(first.id).toBe('play_upload');
+    expect(first['continue-on-error']).toBe(true);
+    expect(retry.if).toContain("steps.play_upload.outcome == 'failure'");
+    expect(retry['continue-on-error']).toBeUndefined();
+    const inner = first.with.changesNotSentForReview.replace(/^\$\{\{\s*|\s*\}\}$/g, '');
+    expect(retry.with.changesNotSentForReview).toBe(`\${{ !(${inner}) }}`);
+    expect({...retry.with, changesNotSentForReview: null}).toEqual({...first.with, changesNotSentForReview: null});
+  });
 });

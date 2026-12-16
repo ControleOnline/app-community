@@ -322,8 +322,13 @@ runs:
         set -e
         echo "$ANDROID_SERVICE_ACCOUNT_JSON" | base64 -d > /tmp/service_account.json
 
+    # Play flips between demanding and refusing changesNotSentForReview depending on the app's
+    # review state (app-community#1491 vs. "Changes are sent for review automatically").
+    # Try the configured value first; if the commit fails, retry once with the opposite value.
     - name: Upload to Play
+      id: play_upload
       if: inputs.publish_play == 'true'
+      continue-on-error: true
       uses: r0adkll/upload-google-play@v1
       with:
         serviceAccountJson: /tmp/service_account.json
@@ -333,6 +338,18 @@ runs:
         status: ${{ inputs.play_status }}
         # env.APP_TYPE is derived from the domain in "Resolve package / slug / name" (inputs.app_type is empty in deploy.yml).
         changesNotSentForReview: ${{ inputs.play_changes_not_sent_for_review == 'true' || (inputs.play_changes_not_sent_for_review != 'false' && env.APP_TYPE == 'SERVICE') }}
+
+    - name: Upload to Play (retry with the opposite changesNotSentForReview)
+      if: inputs.publish_play == 'true' && steps.play_upload.outcome == 'failure'
+      uses: r0adkll/upload-google-play@v1
+      with:
+        serviceAccountJson: /tmp/service_account.json
+        packageName: ${{ env.PACKAGE_NAME }}
+        releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
+        track: ${{ inputs.play_track }}
+        status: ${{ inputs.play_status }}
+        # env.APP_TYPE is derived from the domain in "Resolve package / slug / name" (inputs.app_type is empty in deploy.yml).
+        changesNotSentForReview: ${{ !(inputs.play_changes_not_sent_for_review == 'true' || (inputs.play_changes_not_sent_for_review != 'false' && env.APP_TYPE == 'SERVICE')) }}
 
     - name: Restore app.json
       if: always()
