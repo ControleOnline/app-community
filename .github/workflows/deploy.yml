@@ -156,6 +156,7 @@ jobs:
           )
           ALLOW_URL=""
           ALLOW_REASON=""
+          TARGET_TREE=""
           for row in "${DEPLOYS[@]:-}"; do
             [ -z "$row" ] && continue
             IFS=$'\t' read -r CHECK_SHA CHECK_URL CHECK_ID <<<"$row"
@@ -175,6 +176,15 @@ jobs:
             if [ "$STATUS" = "ahead" ] || [ "$STATUS" = "identical" ]; then
               ALLOW_URL="$CHECK_URL"
               ALLOW_REASON="staging deploy and tests $CHECK_SHA is ancestor of $TARGET_SHA (compare=$STATUS)"
+              break
+            fi
+            # The same rc/* branch is merged into staging and master with different merge commits
+            # (compare=diverged). Identical trees mean production gets exactly the tested content.
+            [ -n "$TARGET_TREE" ] || TARGET_TREE="$(gh api "repos/$REPO/commits/$TARGET_SHA" --jq '.commit.tree.sha' 2>/dev/null || true)"
+            CHECK_TREE="$(gh api "repos/$REPO/commits/$CHECK_SHA" --jq '.commit.tree.sha' 2>/dev/null || true)"
+            if [ -n "$TARGET_TREE" ] && [ "$CHECK_TREE" = "$TARGET_TREE" ]; then
+              ALLOW_URL="$CHECK_URL"
+              ALLOW_REASON="staging deploy and tests $CHECK_SHA has the same tree as $TARGET_SHA ($TARGET_TREE)"
               break
             fi
           done
