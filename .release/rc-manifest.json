@@ -10,7 +10,7 @@
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "2715c129de1e132ed33f7be16e211d14d2c777f3"
+    "ControleOnline/app-community": "5476a5cbc7bd2a9cf4a2128ec9d1842794aa3621"
   },
   "validation": {
     "rc1": "Base = master 1.10.272. Delta: #2001 (PR #2002): @controleonline/ui-common 1.2.155 → 1.2.156 (tokens de push preservados no registro do aparelho; push web no ADMIN, ui-common#233) e overlays de patches/ na versão nova, incluindo manager-menu-fallback.json (só no master).",
