@@ -1,22 +1,18 @@
 {
-  "version": "1.10.267",
-  "rc": 2,
-  "branch": "rc/1.10.267-rc.2",
-  "baseMaster": "da6bc3994d03e1d34da49623cba25c198b3339ba",
-  "baseTag": "v1.10.266",
+  "version": "1.10.268",
+  "rc": 1,
+  "branch": "rc/1.10.268-rc.1",
+  "baseMaster": "03814c87149cd67a529a5f100b49513cbe2bf511",
+  "baseTag": "v1.10.267",
   "tasks": [
-    1957
+    1959
   ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "7aa2ec208c2b7c0f519a1a6d464f4dd738365cd2"
+    "ControleOnline/app-community": "a08bd06100f7040afde3c23ee6a4c2c3ed8c5856"
   },
   "validation": {
-    "rc1": "Base = master 1.10.266. Delta: #1957 (PR #1958): @controleonline/ui-products 1.0.48 (margem da lista de produtos e custo da sugestão de compra indicam custo estimado). Só bump de pacote.",
-    "rc2": "rc.1 em staging: job 2 Web falhou em scripts/apply-manager-pdv-patch.cjs (patches fixados em ui-products 1.0.47). #1965 (PR #1966) atualiza a versão fixada para 1.0.48; os arquivos dos patches não mudaram entre 1.0.47 e 1.0.48."
-  },
-  "additionalTasks": [
-    1965
-  ]
+    "rc1": "Base = master 1.10.267. Delta: #1959 (PR #1960): @controleonline/ui-ppc 1.0.63 (conferência ML: pack com vários pedidos, alertas de cancelado/enviado/já conferido, vendas aguardando NF-e/liberação, display sem layout errado ao carregar, etiqueta sem DANFE conforme a empresa) e @controleonline/ui-common 1.2.149 (opção \"Imprimir DANFE junto com a etiqueta\" na tela do Mercado Livre). Só bump de pacotes. #1961 (ui-common 1.2.150) fica para a RC do outro agente."
+  }
 }
