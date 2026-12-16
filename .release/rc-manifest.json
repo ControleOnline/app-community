@@ -1,18 +1,18 @@
 {
-  "version": "1.10.269",
+  "version": "1.10.270",
   "rc": 1,
-  "branch": "rc/1.10.269-rc.1",
-  "baseMaster": "5b3ff0bda7d70fe5c925bb6f947e88843bc7070d",
-  "baseTag": "v1.10.268",
+  "branch": "rc/1.10.270-rc.1",
+  "baseMaster": "f8d05f36dc7701ce8febe28f12b94b302ae684b2",
+  "baseTag": "v1.10.269",
   "tasks": [
-    1971
+    1979
   ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "72901c2dc6c480399b1fac6d381c0e1a638cec5f"
+    "ControleOnline/app-community": "14849aa211e3bb5abf1f4c1c074efc1c577a7890"
   },
   "validation": {
-    "rc1": "Base = master 1.10.268. Delta: #1971 (PR #1972): @controleonline/ui-products 1.0.49 (aba Custos e margem do produto) e patches do Manager acompanhando a versão (arquivos dos overlays inalterados entre 1.0.48 e 1.0.49). Só bump de pacote."
+    "rc1": "Base = master 1.10.269. Delta: #1979 (PR #1980): @controleonline/ui-common 1.2.154 (inclui 1.2.153; botão \"Testar certificado\" na aba Gerais da Receita Federal, ui-common#219). patches/*.json passam a esperar ui-common 1.2.154; nenhum arquivo coberto por overlay mudou entre 1.2.152 e 1.2.154."
   }
 }
