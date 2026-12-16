@@ -1,7 +1,7 @@
 {
   "version": "1.10.276",
-  "rc": 1,
-  "branch": "rc/1.10.276-rc.1",
+  "rc": 2,
+  "branch": "rc/1.10.276-rc.2",
   "baseMaster": "11dc2ae925552e740e2b274eeae2814699b257b9",
   "baseTag": "v1.10.275",
   "tasks": [
@@ -13,6 +13,10 @@
     "ControleOnline/app-community": "aaad81ddb6343824e8e385d466cc875cc7136b5a"
   },
   "validation": {
-    "rc1": "Base = master 1.10.275. Delta: #2025 (PR #2026): @controleonline/ui-common 1.2.157 → 1.2.158 (token web de push gravado no aparelho com id na API, ui-common#239) e overlays de patches/ na versão nova (inclui manager-menu-fallback.json)."
-  }
+    "rc1": "Base = master 1.10.275. Delta: #2025 (PR #2026): @controleonline/ui-common 1.2.157 → 1.2.158 (token web de push gravado no aparelho com id na API, ui-common#239) e overlays de patches/ na versão nova (inclui manager-menu-fallback.json).",
+    "rc2": "rc.1 + #2029: o build Android grava o google-services.json do secret FIREBASE_GOOGLE_SERVICES_JSON e o leva ao expo prebuild (f2ca3f22, #1766, estava só no dev), aceitando JSON ou base64; sem isso os APK/AAB saem sem Firebase e não geram token FCM."
+  },
+  "additionalTasks": [
+    2029
+  ]
 }
