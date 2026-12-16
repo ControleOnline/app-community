@@ -350,6 +350,9 @@ jobs:
             app_domain: https://service.controleonline.com
             track: internal
             release_status: completed
+            # Play refuses to auto-send this app's edits for review (app-community#1491):
+            # the version stays pending and someone sends it for review in the Play Console.
+            play_changes_not_sent_for_review: "true"
           - display_name: Marketing
             app_domain: https://mkt.controleonline.com
             track: internal
@@ -372,6 +375,7 @@ jobs:
           bump_version_code_from_package: "true"
           play_track: ${{ matrix.track }}
           play_status: ${{ matrix.release_status }}
+          play_changes_not_sent_for_review: ${{ matrix.play_changes_not_sent_for_review || 'false' }}
         env:
           CERT: ${{ secrets.CERT }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
