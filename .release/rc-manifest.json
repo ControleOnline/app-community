@@ -1,22 +1,22 @@
 {
-  "version": "1.10.272",
+  "version": "1.10.273",
   "rc": 2,
-  "branch": "rc/1.10.272-rc.2",
-  "baseMaster": "023e5866241544a424a0941bdf6c52570f9e6b3d",
-  "baseTag": "v1.10.271",
+  "branch": "rc/1.10.273-rc.2",
+  "baseMaster": "f7b93b26d695b3a0af42bb016481c1abfb1bbee7",
+  "baseTag": "v1.10.272",
   "tasks": [
-    1998
+    2001
   ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "43e367b355e33a64e11dbea68167ee341e2ac65a"
+    "ControleOnline/app-community": "5476a5cbc7bd2a9cf4a2128ec9d1842794aa3621"
   },
   "validation": {
-    "rc1": "Base = master 1.10.271. Delta: #1998 (PR #1999): @controleonline/ui-common 1.2.154 → 1.2.155 (tela do Mercado Livre em abas, ui-common#230) e overlays de patches/ na versão nova.",
-    "rc2": "rc.1 parou no deploy de staging: patches/manager-menu-fallback.json (só no master) ainda fixava o ui-common 1.2.154. O arquivo coberto não mudou na 1.2.155; só a versão do overlay sobe (#2003)."
+    "rc1": "Base = master 1.10.272. Delta: #2001 (PR #2002): @controleonline/ui-common 1.2.155 → 1.2.156 (tokens de push preservados no registro do aparelho; push web no ADMIN, ui-common#233) e overlays de patches/ na versão nova, incluindo manager-menu-fallback.json (só no master).",
+    "rc2": "rc.1 + #2005 (PR #2006): @controleonline/ui-ppc 1.0.67 → 1.0.69 (ui-ppc#43 conferência por produtos na TV, #39 opção de impressão por dispositivo, #41 display de Separação). A API com a migração que mantém a impressão (integration 1.0.69, api-community v1.10.269/v1.10.273) já está em produção."
   },
   "additionalTasks": [
-    2003
+    2005
   ]
 }
