@@ -1,7 +1,7 @@
 {
   "version": "1.10.275",
-  "rc": 1,
-  "branch": "rc/1.10.275-rc.1",
+  "rc": 2,
+  "branch": "rc/1.10.275-rc.2",
   "baseMaster": "af0aeba559ce1b79f7c9d32d153a91c1dfae0339",
   "baseTag": "v1.10.274",
   "tasks": [
@@ -13,6 +13,7 @@
     "ControleOnline/app-community": "4a41bbaac546e51c19ad7dd3559fa6fd261c3d59"
   },
   "validation": {
-    "rc1": "Base = master 1.10.274. Delta: #2016 (PR #2017): ui-common 1.2.156 → 1.2.157 (card do cache de etiquetas do ML, ui-common#236) e ui-ppc 1.0.69 → 1.0.71 (✓ das etiquetas guardadas e selo Separado, ui-ppc#46); overlays de patches/ na versão nova, incluindo manager-menu-fallback.json (só no master). API: integration 1.0.74 (com o cache #294) já em produção (api v1.10.277)."
+    "rc1": "Base = master 1.10.274. Delta: #2016 (PR #2017): ui-common 1.2.156 → 1.2.157 (card do cache de etiquetas do ML, ui-common#236) e ui-ppc 1.0.69 → 1.0.71 (✓ das etiquetas guardadas e selo Separado, ui-ppc#46); overlays de patches/ na versão nova, incluindo manager-menu-fallback.json (só no master). API: integration 1.0.74 (com o cache #294) já em produção (api v1.10.277).",
+    "rc2": "rc.1 parou no build web de staging: 'PDV cache dependency changed' (a 1.10.274 subiu o ui-orders para 1.3.59 sem mover os overlays). Os overlays do ui-orders vão para 1.3.59; os 8 arquivos cobertos têm o mesmo hash da 1.3.56."
   }
 }
