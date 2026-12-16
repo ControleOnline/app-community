@@ -1,20 +1,20 @@
 {
-  "version": "1.10.263",
+  "version": "1.10.264",
   "rc": 1,
-  "branch": "rc/1.10.263-rc.1",
-  "baseMaster": "f3d5b708c9489a3ea336ceb0955433f9b603b144",
-  "baseTag": "v1.10.262",
+  "branch": "rc/1.10.264-rc.1",
+  "baseMaster": "6e6025e98f13da911317ba262d6f71982ef069ff",
+  "baseTag": "v1.10.263",
   "tasks": [
-    1934
+    1930
   ],
   "additionalTasks": [],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "f3d5b708c9489a3ea336ceb0955433f9b603b144",
-    "ControleOnline/ui-common": "eb2edca62353a0363ac9dbc3ca8dacc517d9740e"
+    "ControleOnline/app-community": "be2bb0e90d9314b899c67a00ca5a2617304b36ac",
+    "ControleOnline/ui-common": "22b758bc9f37e0813a2e3a0557a7a80f9fe979ae"
   },
   "validation": {
-    "rc1": "Base = master 1.10.262. Delta: #1934 (production-gate aceita Deploy de staging com a mesma arvore do master). Sem mudanca de pacote nem de tela. Passa por staging (jobs 2 e 3) antes do master."
+    "rc1": "Base = master 1.10.263. Delta: #1930 = ui-common 1.2.148 (tela de integração do Mercado Livre conforme o protótipo aprovado, ControleOnline/ui-common#200); overlays de ui-common só mudam a versão (nenhum toca os arquivos alterados). Smoke em dev com Playwright + usuário de teste. Passa por staging (job '2 · Web admin (staging)') antes do master."
   }
 }
