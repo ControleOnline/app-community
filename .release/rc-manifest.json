@@ -1,22 +1,18 @@
 {
-  "version": "1.10.268",
-  "rc": 2,
-  "branch": "rc/1.10.268-rc.2",
-  "baseMaster": "03814c87149cd67a529a5f100b49513cbe2bf511",
-  "baseTag": "v1.10.267",
+  "version": "1.10.269",
+  "rc": 1,
+  "branch": "rc/1.10.269-rc.1",
+  "baseMaster": "5b3ff0bda7d70fe5c925bb6f947e88843bc7070d",
+  "baseTag": "v1.10.268",
   "tasks": [
-    1959
+    1971
   ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "a08bd06100f7040afde3c23ee6a4c2c3ed8c5856"
+    "ControleOnline/app-community": "72901c2dc6c480399b1fac6d381c0e1a638cec5f"
   },
   "validation": {
-    "rc1": "Base = master 1.10.267. Delta: #1959 (PR #1960): @controleonline/ui-ppc 1.0.63 (conferência ML: pack com vários pedidos, alertas de cancelado/enviado/já conferido, vendas aguardando NF-e/liberação, display sem layout errado ao carregar, etiqueta sem DANFE conforme a empresa) e @controleonline/ui-common 1.2.149 (opção \"Imprimir DANFE junto com a etiqueta\" na tela do Mercado Livre). Só bump de pacotes. #1961 (ui-common 1.2.150) fica para a RC do outro agente.",
-    "rc2": "Carona do P0 #1961 (PRs #1964, #1970): @controleonline/ui-default 1.0.303 (upload com App-Domain do host do navegador: certificado da Receita Federal) e @controleonline/ui-common 1.2.152 (substitui a 1.2.149 do rc.1; inclui 1.2.150 avatar/acentos, 1.2.151 taxas do ML, 1.2.152 próximo número da NF-e/NFC-e). patches/*.json passam a esperar ui-common 1.2.152 e ui-default 1.0.303; no rc.1 eles ainda esperavam 1.2.148 e o manager:prepare abortaria. test:cards-layout roda também o teste do App-Domain do upload."
-  },
-  "additionalTasks": [
-    1961
-  ]
+    "rc1": "Base = master 1.10.268. Delta: #1971 (PR #1972): @controleonline/ui-products 1.0.49 (aba Custos e margem do produto) e patches do Manager acompanhando a versão (arquivos dos overlays inalterados entre 1.0.48 e 1.0.49). Só bump de pacote."
+  }
 }
