@@ -1,20 +1,21 @@
 {
-  "version": "1.10.265",
+  "version": "1.10.266",
   "rc": 1,
-  "branch": "rc/1.10.265-rc.1",
-  "baseMaster": "abc6ef8b0f798958cfba82a8bea1b9ed3ed309c4",
-  "baseTag": "v1.10.264",
+  "branch": "rc/1.10.266-rc.1",
+  "baseMaster": "c23715b98c284e3ba2ba6016876c0d936d166cfe",
+  "baseTag": "v1.10.265",
   "tasks": [
-    1491
+    1944,
+    1945
   ],
   "additionalTasks": [],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "abc6ef8b0f798958cfba82a8bea1b9ed3ed309c4",
+    "ControleOnline/app-community": "c23715b98c284e3ba2ba6016876c0d936d166cfe",
     "ControleOnline/ui-common": "22b758bc9f37e0813a2e3a0557a7a80f9fe979ae"
   },
   "validation": {
-    "rc1": "Base = master 1.10.264. Delta: #1491 (PR #1941): upload do Play usa changesNotSentForReview para o app service via input play_changes_not_sent_for_review na matriz do deploy.yml (a condição antiga lia inputs.app_type vazio). Os outros apps continuam com false. Sem mudança de pacote nem de tela. Passa por staging (job '2 · Web admin (staging)') antes do master. Depois do deploy, a versão do service fica pendente no Play Console e precisa ser enviada para revisão manualmente."
+    "rc1": "Base = master 1.10.265. Delta: #1944 (PR #1946): logo oficial (paleta do site, azul + verde-azulado) no ícone, favicon e splash do app padrão (raiz, manager, service) e vetor oficial em src/assets/brand/. #1945 (PR #1947): remove o job browser-smoke legado dos checks de PR (redundante com os smokes por tela). Sem mudança de código de tela nem de pacote. Passa por staging (job 2 Web e job 3 smokes por tela) antes do master."
   }
 }
