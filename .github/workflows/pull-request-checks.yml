@@ -37,7 +37,7 @@ jobs:
         run: find src -name '*.js' -print0 | xargs -0 -r -n1 node --check
 
       - name: Test npm module validation and browser fixture resolution
-        run: node --test scripts/validate-company-contract.test.cjs scripts/browser-module-paths.test.cjs scripts/browser-env.test.cjs scripts/validate-smoke-flow-catalog.test.cjs scripts/validate-dev-api-target.test.cjs
+        run: node --test smoke/support/text-checks.test.cjs scripts/validate-company-contract.test.cjs scripts/browser-module-paths.test.cjs scripts/browser-env.test.cjs scripts/validate-smoke-flow-catalog.test.cjs scripts/validate-dev-api-target.test.cjs
 
       - name: Verify deployment domain and API endpoints
         run: node node_modules/jest/bin/jest.js --config='{"testEnvironment":"node","transform":{},"testPathIgnorePatterns":["/node_modules/"]}' src/tests/scripts/resolveAppDomain.test.js src/tests/workflows/webDeployDomains.test.js src/tests/workflows/webExportDeployConfig.test.js src/tests/web/pwaManifest.test.js --runInBand
