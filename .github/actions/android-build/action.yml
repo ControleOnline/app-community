@@ -51,6 +51,13 @@ inputs:
   play_status:
     required: false
     default: "completed"
+  play_changes_not_sent_for_review:
+    description: >-
+      Commit the Play edit without sending it for review (Play then waits for a manual
+      "Send for review" in the Console). "true" / "false" set it explicitly; "auto" (default)
+      enables it only for the SERVICE app type derived from the domain (app-community#1491).
+    required: false
+    default: "auto"
   bump_version_code_from_package:
     required: false
     default: "false"
@@ -324,7 +331,8 @@ runs:
         releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
         track: ${{ inputs.play_track }}
         status: ${{ inputs.play_status }}
-        changesNotSentForReview: ${{ inputs.app_type == 'SERVICE' }}
+        # env.APP_TYPE is derived from the domain in "Resolve package / slug / name" (inputs.app_type is empty in deploy.yml).
+        changesNotSentForReview: ${{ inputs.play_changes_not_sent_for_review == 'true' || (inputs.play_changes_not_sent_for_review != 'false' && env.APP_TYPE == 'SERVICE') }}
 
     - name: Restore app.json
       if: always()
