@@ -1,7 +1,7 @@
 {
   "version": "1.10.273",
-  "rc": 1,
-  "branch": "rc/1.10.273-rc.1",
+  "rc": 2,
+  "branch": "rc/1.10.273-rc.2",
   "baseMaster": "f7b93b26d695b3a0af42bb016481c1abfb1bbee7",
   "baseTag": "v1.10.272",
   "tasks": [
@@ -10,9 +10,13 @@
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "7f186caeb721a794beb918ee772924113433fd2b"
+    "ControleOnline/app-community": "2715c129de1e132ed33f7be16e211d14d2c777f3"
   },
   "validation": {
-    "rc1": "Base = master 1.10.272. Delta: #2001 (PR #2002): @controleonline/ui-common 1.2.155 → 1.2.156 (tokens de push preservados no registro do aparelho; push web no ADMIN, ui-common#233) e overlays de patches/ na versão nova, incluindo manager-menu-fallback.json (só no master)."
-  }
+    "rc1": "Base = master 1.10.272. Delta: #2001 (PR #2002): @controleonline/ui-common 1.2.155 → 1.2.156 (tokens de push preservados no registro do aparelho; push web no ADMIN, ui-common#233) e overlays de patches/ na versão nova, incluindo manager-menu-fallback.json (só no master).",
+    "rc2": "rc.1 + #2005 (PR #2006): @controleonline/ui-ppc 1.0.67 → 1.0.69 (ui-ppc#43 conferência por produtos na TV, #39 opção de impressão por dispositivo, #41 display de Separação). A API com a migração que mantém a impressão (integration 1.0.69, api-community v1.10.269/v1.10.273) já está em produção."
+  },
+  "additionalTasks": [
+    2005
+  ]
 }
