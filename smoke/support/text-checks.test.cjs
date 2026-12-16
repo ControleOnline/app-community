@@ -15,7 +15,7 @@ test('flags raw keys, English labels and unaccented pt-BR words', () => {
 
 test('keeps correct pt-BR texts, domains and ambiguous words quiet', () => {
   assert.deepEqual(
-    terms('Você não tem pedidos no período\nwww.controleonline.com • Suporte\nStatus\nWebhook\nEstoque inicial'),
+    terms('Você não tem pedidos no período\nwww.exemplo.com.br • Suporte\nStatus\nWebhook\nEstoque inicial'),
     [],
   );
 });

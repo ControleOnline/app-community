@@ -2,7 +2,7 @@
 // Runs screen smokes against a published URL (dev or staging) and writes a pt-BR summary.
 //   node smoke/run.cjs                      -> every screen, desktop and mobile
 //   node smoke/run.cjs marketplace-integration-mercadolivre --project=desktop
-//   BASE_URL=https://dev.controleonline.com node smoke/run.cjs home
+//   BASE_URL=<dev or staging address> node smoke/run.cjs home
 // Playwright comes from the repository node_modules (CI) or from a tools folder outside the
 // repository (CO_SMOKE_TOOLS, default ~/.local/share/co-smoke-tools), installed on first use.
 const fs = require('fs');
