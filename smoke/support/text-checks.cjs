@@ -2,7 +2,7 @@
 // QA and Design/UX read the list next to the capture. Keep the lists short and unambiguous.
 
 // Raw translation keys: snake_case tokens or dotted keys (store.type.key).
-// Domains (www.controleonline.com) look like dotted keys and are skipped.
+// Domains (www.example.com) look like dotted keys and are skipped.
 const DOMAIN_LIKE = /\.(com|br|net|org|io|app)$/i;
 const RAW_KEY = /\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b|\b[a-z]+\.[a-z_]+\.[a-z_]+\b/g;
 

@@ -1,7 +1,7 @@
 // Screen smokes: one spec per Manager screen, run against a published URL (dev or staging).
 // No mocks, no build: the browser opens BASE_URL and logs in with the test user.
 // Run one screen: `node smoke/run.cjs marketplace-integration --project=desktop`.
-// Usage and rules: https://github.com/ControleOnline/app-community/wiki/Smokes-por-tela
+// Usage and rules: page "Smokes por tela" in this repository wiki.
 const path = require('path');
 const {defineConfig, devices} = require('playwright/test');
 const {resolveBaseUrl, resultsDir, authStatePath} = require('./support/env.cjs');
