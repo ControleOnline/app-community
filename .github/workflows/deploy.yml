@@ -258,27 +258,50 @@ jobs:
 
   tests:
     name: "3 · Staging browser tests"
-    env:
-      EXPO_PUBLIC_MANAGER_LAYOUT: modern
     needs: [configure, web]
     if: needs.configure.outputs.env == 'staging' && !(github.event_name == 'workflow_dispatch' && inputs.skip_tests)
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 30
+    # Screen smokes (smoke/screens) against the staging bundle the "2 · Web" job just published:
+    # real API, test user from secrets, desktop and mobile captures. The production gate reads
+    # this job by name, so keep "3 · Staging browser tests".
+    env:
+      CO_SMOKE_TOOLS: ${{ github.workspace }}/../co-smoke-tools
+      SMOKE_RESULTS_DIR: ${{ github.workspace }}/smoke-results
     steps:
       - uses: actions/checkout@v5
-        with:
-          submodules: recursive
       - uses: actions/setup-node@v5
         with:
           node-version: 20
-      - name: Install dependencies
+      - name: Install Playwright (tools folder, outside the repository)
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "const p=require('./package.json');(p.devDependencies||{}).playwright||(p.dependencies||{}).playwright")
+          mkdir -p "$CO_SMOKE_TOOLS"
+          npm install --prefix "$CO_SMOKE_TOOLS" --no-audit --no-fund "playwright@$VERSION"
+          "$CO_SMOKE_TOOLS/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Run staging screen smokes
         env:
-          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
-        run: npm install --legacy-peer-deps --ignore-scripts --no-package-lock --no-audit --no-fund
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-      - name: Run staging browser tests
-        run: npm run test:browser -- all
+          BASE_URL: ${{ needs.configure.outputs.domain }}
+          SMOKE_ADMIN_USERNAME: ${{ secrets.SMOKE_ADMIN_USERNAME }}
+          SMOKE_ADMIN_PASSWORD: ${{ secrets.SMOKE_ADMIN_PASSWORD }}
+          PLAYWRIGHT_SESSION_JSON: ${{ secrets.PLAYWRIGHT_SESSION_JSON }}
+        run: node smoke/run.cjs
+      - name: Job summary
+        if: always()
+        run: |
+          [ -f "$SMOKE_RESULTS_DIR/summary.md" ] && cat "$SMOKE_RESULTS_DIR/summary.md" >> "$GITHUB_STEP_SUMMARY" || true
+      # Traces stay out of the artifact: they carry the session token of the test user.
+      - name: Upload screen captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: staging-screen-smokes
+          path: |
+            smoke-results/screens/
+            smoke-results/summary.md
+          retention-days: 14
+          if-no-files-found: ignore
 
   android:
     name: "3 · Android ${{ matrix.app_domain }}"
