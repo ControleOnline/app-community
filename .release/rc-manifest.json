@@ -1,20 +1,20 @@
 {
-  "version": "1.10.264",
+  "version": "1.10.265",
   "rc": 1,
-  "branch": "rc/1.10.264-rc.1",
-  "baseMaster": "6e6025e98f13da911317ba262d6f71982ef069ff",
-  "baseTag": "v1.10.263",
+  "branch": "rc/1.10.265-rc.1",
+  "baseMaster": "abc6ef8b0f798958cfba82a8bea1b9ed3ed309c4",
+  "baseTag": "v1.10.264",
   "tasks": [
-    1930
+    1491
   ],
   "additionalTasks": [],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "be2bb0e90d9314b899c67a00ca5a2617304b36ac",
+    "ControleOnline/app-community": "abc6ef8b0f798958cfba82a8bea1b9ed3ed309c4",
     "ControleOnline/ui-common": "22b758bc9f37e0813a2e3a0557a7a80f9fe979ae"
   },
   "validation": {
-    "rc1": "Base = master 1.10.263. Delta: #1930 = ui-common 1.2.148 (tela de integração do Mercado Livre conforme o protótipo aprovado, ControleOnline/ui-common#200); overlays de ui-common só mudam a versão (nenhum toca os arquivos alterados). Smoke em dev com Playwright + usuário de teste. Passa por staging (job '2 · Web admin (staging)') antes do master."
+    "rc1": "Base = master 1.10.264. Delta: #1491 (PR #1941): upload do Play usa changesNotSentForReview para o app service via input play_changes_not_sent_for_review na matriz do deploy.yml (a condição antiga lia inputs.app_type vazio). Os outros apps continuam com false. Sem mudança de pacote nem de tela. Passa por staging (job '2 · Web admin (staging)') antes do master. Depois do deploy, a versão do service fica pendente no Play Console e precisa ser enviada para revisão manualmente."
   }
 }
