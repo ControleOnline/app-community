@@ -1,22 +1,18 @@
 {
-  "version": "1.10.273",
-  "rc": 2,
-  "branch": "rc/1.10.273-rc.2",
-  "baseMaster": "f7b93b26d695b3a0af42bb016481c1abfb1bbee7",
-  "baseTag": "v1.10.272",
+  "version": "1.10.274",
+  "rc": 1,
+  "branch": "rc/1.10.274-rc.1",
+  "baseMaster": "a68f6c32fc2da831e0723e3d001b64d06a7a0de2",
+  "baseTag": "v1.10.273",
   "tasks": [
-    2001
+    2012
   ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "5476a5cbc7bd2a9cf4a2128ec9d1842794aa3621"
+    "ControleOnline/app-community": "add8f8fb4484081378da95d51ea7b8470e2d36d0"
   },
   "validation": {
-    "rc1": "Base = master 1.10.272. Delta: #2001 (PR #2002): @controleonline/ui-common 1.2.155 → 1.2.156 (tokens de push preservados no registro do aparelho; push web no ADMIN, ui-common#233) e overlays de patches/ na versão nova, incluindo manager-menu-fallback.json (só no master).",
-    "rc2": "rc.1 + #2005 (PR #2006): @controleonline/ui-ppc 1.0.67 → 1.0.69 (ui-ppc#43 conferência por produtos na TV, #39 opção de impressão por dispositivo, #41 display de Separação). A API com a migração que mantém a impressão (integration 1.0.69, api-community v1.10.269/v1.10.273) já está em produção."
-  },
-  "additionalTasks": [
-    2005
-  ]
+    "rc1": "Base = master 1.10.273. Delta: #2012 @controleonline/ui-orders 1.3.56 → 1.3.59 (ui-orders#83, estado da NF-e automática do ML na tela de NF do pedido; inclui 1.3.57 e 1.3.58 já publicadas). A API (accounting 1.0.8, integration 1.0.72, api-community v1.10.275) já está em produção."
+  }
 }
