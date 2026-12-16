@@ -1,23 +1,22 @@
 {
-  "version": "1.10.271",
+  "version": "1.10.272",
   "rc": 2,
-  "branch": "rc/1.10.271-rc.2",
-  "baseMaster": "c8878a976d6466836e44bee9765fa8fe8580a3af",
-  "baseTag": "v1.10.270",
+  "branch": "rc/1.10.272-rc.2",
+  "baseMaster": "023e5866241544a424a0941bdf6c52570f9e6b3d",
+  "baseTag": "v1.10.271",
   "tasks": [
-    1986
+    1998
   ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "49e2f7d2d1f07703a5771a95d116db87c77e5538"
+    "ControleOnline/app-community": "43e367b355e33a64e11dbea68167ee341e2ac65a"
   },
   "validation": {
-    "rc1": "Base = master 1.10.270. Delta: #1986 (PR #1987): o upload no Play repete uma vez com changesNotSentForReview oposto quando o commit da edição é recusado. No deploy da 1.10.268, o Service falhou com 'Changes are sent for review automatically'. Só CI (action android-build e PR checks), sem mudança de app.",
-    "rc2": "rc.1 passou na staging (#1988) e ficou parado no PR do master (#1989). Carona do hotfix do display de expedição: @controleonline/ui-ppc 1.0.63 → 1.0.67 (#1992 PR #1993: o iframe de impressão prendia o foco e o leitor USB parava; Full fora do display de conferência; câmera no app. #1994 PR #1995: avisos e conferência fecham sozinhos, foco ao voltar do descanso). Só bump de pacote."
+    "rc1": "Base = master 1.10.271. Delta: #1998 (PR #1999): @controleonline/ui-common 1.2.154 → 1.2.155 (tela do Mercado Livre em abas, ui-common#230) e overlays de patches/ na versão nova.",
+    "rc2": "rc.1 parou no deploy de staging: patches/manager-menu-fallback.json (só no master) ainda fixava o ui-common 1.2.154. O arquivo coberto não mudou na 1.2.155; só a versão do overlay sobe (#2003)."
   },
   "additionalTasks": [
-    1992,
-    1994
+    2003
   ]
 }
