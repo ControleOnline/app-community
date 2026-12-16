@@ -52,6 +52,7 @@ push master (ou workflow_dispatch master)
        ├─ env != master → skip
        ├─ exact SHA match → allow
        ├─ staging check is ancestor of master SHA → allow
+       ├─ staging check has the same tree as master SHA (RC merged into both) → allow
        ├─ green staging PR Checks + green staging Deploy → allow (WARNING)
        └─ senão → fail (bloqueia web/android)
   → web / build / demais jobs
@@ -83,3 +84,4 @@ push master (ou workflow_dispatch master)
 | Data | Evento |
 | --- | --- |
 | 2026-08-25 | Gate atualizado (#566): aceite de ancestral + fallback fail-open; documentado nesta página. |
+| 2026-12-16 | #1934: o gate do `deploy.yml` (que exige o job `3 · Staging browser tests` verde) também aceita o Deploy de staging com a mesma árvore do commit de produção. O mesmo `rc/*` é mergeado em staging e em master com merge commits diferentes (compare `diverged`). |
