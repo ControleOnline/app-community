@@ -45,9 +45,11 @@ import shopRoutes from '@controleonline/ui-shop/src/react/router/routes'
 import testsRoutes from '@controleonline/ui-tests/src/react/router/routes'
 import {app_type} from '@appType'
 import {
+  isRouteAvailable,
   normalizeInitialBrowserPath,
   publicNavigationPath,
   normalizeProductDetailsTabPath,
+  resolveAvailablePath,
 } from './browserPath'
 import {createStableRouteComponents} from './stableRouteComponents'
 
@@ -189,6 +191,7 @@ const routeDefinitions = (() => {
   const seen = new Set()
   return allRoutes.filter(route => {
     if (!route?.name || !route?.component) return false
+    if (!isRouteAvailable(route.name, normalizedAppType)) return false
     if (seen.has(route.name)) return false
     seen.add(route.name)
     return true
@@ -233,7 +236,7 @@ export const linking = (() => {
       return publicNavigationPath(defaultGetPathFromState(state, options))
     },
     getStateFromPath(path, options) {
-      let normalizedPath = String(path || '').replace(/^\/?shop\/q=/, 'shop/search/')
+      let normalizedPath = String(resolveAvailablePath(path, normalizedAppType) || '').replace(/^\/?shop\/q=/, 'shop/search/')
       normalizedPath = normalizeProductDetailsTabPath(normalizedPath)
 
       const legacyMatch =
