@@ -1,19 +1,21 @@
 {
   "version": "1.10.277",
-  "rc": 1,
-  "branch": "rc/1.10.277-rc.1",
+  "rc": 2,
+  "branch": "rc/1.10.277-rc.2",
   "baseMaster": "4607db2117815e1c64fababc392fb8611bf20088",
   "baseTag": "v1.10.276",
   "tasks": [
-    2036
+    2036,
+    2041
   ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "fcb4fab8b8df99fef656e7965f1a88181a0c9adc"
+    "ControleOnline/app-community": "8216af947ba07be678a361070f26b2b0a5d4c220"
   },
   "validation": {
-    "rc1": "Base = master 1.10.276. Delta: ui-login 1.0.121 -> 1.0.124 (ui-login#60): logoff preserva o tipo de app e falha temporária da API não derruba a sessão."
+    "rc1": "Base = master 1.10.276. Delta: ui-login 1.0.121 -> 1.0.124 (ui-login#60): logoff preserva o tipo de app e falha temporária da API não derruba a sessão.",
+    "rc2": "Inclui #2041 (PR #2042): o service worker do Firebase mostra o push web com o sistema aberto. Checks do PR verdes (baseline-checks e source-policy)."
   },
   "additionalTasks": []
 }
