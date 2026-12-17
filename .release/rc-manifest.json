@@ -1,24 +1,19 @@
 {
-  "version": "1.10.276",
-  "rc": 3,
-  "branch": "rc/1.10.276-rc.3",
-  "baseMaster": "11dc2ae925552e740e2b274eeae2814699b257b9",
-  "baseTag": "v1.10.275",
+  "version": "1.10.277",
+  "rc": 1,
+  "branch": "rc/1.10.277-rc.1",
+  "baseMaster": "4607db2117815e1c64fababc392fb8611bf20088",
+  "baseTag": "v1.10.276",
   "tasks": [
-    2025
+    2036
   ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "aaad81ddb6343824e8e385d466cc875cc7136b5a"
+    "ControleOnline/app-community": "fcb4fab8b8df99fef656e7965f1a88181a0c9adc"
   },
   "validation": {
-    "rc1": "Base = master 1.10.275. Delta: #2025 (PR #2026): @controleonline/ui-common 1.2.157 → 1.2.158 (token web de push gravado no aparelho com id na API, ui-common#239) e overlays de patches/ na versão nova (inclui manager-menu-fallback.json).",
-    "rc2": "rc.1 + #2029: o build Android grava o google-services.json do secret FIREBASE_GOOGLE_SERVICES_JSON e o leva ao expo prebuild (f2ca3f22, #1766, estava só no dev), aceitando JSON ou base64; sem isso os APK/AAB saem sem Firebase e não geram token FCM.",
-    "rc3": "rc.2 + #2033: ui-manager 1.0.35 -> 1.0.37 (ui-manager#61, CRM em branco pelo admin) e overlay manager-header.json."
+    "rc1": "Base = master 1.10.276. Delta: ui-login 1.0.121 -> 1.0.124 (ui-login#60): logoff preserva o tipo de app e falha temporária da API não derruba a sessão."
   },
-  "additionalTasks": [
-    2029,
-    2033
-  ]
+  "additionalTasks": []
 }
