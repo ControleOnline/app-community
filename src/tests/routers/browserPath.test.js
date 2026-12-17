@@ -4,11 +4,27 @@ const {describe, expect, it} = global
 
 const {
   getCurrentBrowserPath,
+  isRouteAvailable,
   normalizeInitialBrowserPath,
   normalizeProductDetailsTabPath,
+  resolveAvailablePath,
 } = require('../../routers/browserPath')
 
 describe('browserPath', () => {
+  it('opens the store home page for the platform support URL in SHOP', () => {
+    for (const path of ['/support', 'support', '/support/', '/support?task=1']) {
+      expect(resolveAvailablePath(path, 'SHOP')).toBe('/')
+    }
+    expect(resolveAvailablePath('/shop/checkout', 'SHOP')).toBe('/shop/checkout')
+    expect(resolveAvailablePath('/support?task=1', 'MANAGER')).toBe('/support?task=1')
+  })
+
+  it('keeps the platform requests screen out of SHOP only', () => {
+    expect(isRouteAvailable('McpPage', 'SHOP')).toBe(false)
+    expect(isRouteAvailable('ShopIndex', 'SHOP')).toBe(true)
+    expect(isRouteAvailable('McpPage', 'MANAGER')).toBe(true)
+  })
+
   it('normalizes product detail tab paths to the canonical product route', () => {
     expect(
       normalizeProductDetailsTabPath('/product-details/123/Dados?foo=1#bar'),

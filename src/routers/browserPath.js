@@ -68,3 +68,14 @@ export const publicNavigationPath = path => {
     .join('&')
   return `${address.slice(0, queryIndex)}${query ? `?${query}` : ''}${fragment}`
 }
+
+// SHOP is the store's consumer app: the platform's own requests screen (/support) does not exist there.
+const ROUTES_OUTSIDE_SHOP = ['McpPage']
+const PATHS_OUTSIDE_SHOP_REGEX = /^\/?support\/?(?:[?#].*)?$/i
+
+export const isRouteAvailable = (routeName, appType) =>
+  appType !== 'SHOP' || !ROUTES_OUTSIDE_SHOP.includes(routeName)
+
+/** Typed URLs of screens the app does not have open its home page. */
+export const resolveAvailablePath = (path, appType) =>
+  appType === 'SHOP' && PATHS_OUTSIDE_SHOP_REGEX.test(String(path || '')) ? '/' : path
