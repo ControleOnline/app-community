@@ -23,6 +23,29 @@ firebase.initializeApp({
   appId: '1:576180805339:web:ef2ab99a7b88b172a136fe',
 });
 
+// The SDK shows nothing while any tab of the app is visible (it only posts the message to the page),
+// so whoever works with the app open never saw an alert. This listener covers exactly that case; the
+// check is the same one of the SDK, so a message is never shown twice.
+self.addEventListener('push', event => {
+  let payload = null;
+  try {
+    payload = event.data?.json();
+  } catch {
+    return;
+  }
+  const message = payload?.notification;
+  if (!message?.title) return;
+  event.waitUntil(
+    self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(windows => {
+      const visible = windows.some(client => client.visibilityState === 'visible' && !client.url.startsWith('chrome-extension://'));
+      if (!visible) return undefined;
+      const {title, ...options} = message;
+      const link = payload.fcmOptions?.link || message.click_action || '/';
+      return self.registration.showNotification(title, {...options, data: {...payload.data, link}});
+    }),
+  );
+});
+
 // Messages with a "notification" block are displayed by the SDK itself (title, body, link on click).
 firebase.messaging();
 
