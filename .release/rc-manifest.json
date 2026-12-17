@@ -1,21 +1,22 @@
 {
-  "version": "1.10.277",
+  "version": "1.10.278",
   "rc": 2,
-  "branch": "rc/1.10.277-rc.2",
-  "baseMaster": "4607db2117815e1c64fababc392fb8611bf20088",
-  "baseTag": "v1.10.276",
+  "branch": "rc/1.10.278-rc.2",
+  "baseMaster": "ca08761c73ffebf75e25d4d53009664a764169ac",
+  "baseTag": "v1.10.277",
   "tasks": [
-    2036,
-    2041
+    2045,
+    2048
   ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "8216af947ba07be678a361070f26b2b0a5d4c220"
+    "ControleOnline/app-community": "73d6e9c85a02767708908c502c6a9e03622cb8de",
+    "ControleOnline/ui-crm": "f923d8d5f843f493086fc423e384bdd88aaef2fb"
   },
   "validation": {
-    "rc1": "Base = master 1.10.276. Delta: ui-login 1.0.121 -> 1.0.124 (ui-login#60): logoff preserva o tipo de app e falha temporária da API não derruba a sessão.",
-    "rc2": "Inclui #2041 (PR #2042): o service worker do Firebase mostra o push web com o sistema aberto. Checks do PR verdes (baseline-checks e source-policy)."
+    "rc1": "Base = master 1.10.277. Delta: #2045 (PR #2047): SHOP sem a tela /support da plataforma; #2048: ui-crm 1.0.111 -> 1.0.112 (layout de celular da /crm-index; de 768 px para cima não muda). No staging: lista e kanban corretos no celular, mas a data de retorno do formulário ficava sobreposta.",
+    "rc2": "ui-crm 1.0.113: data de retorno e botões do formulário da oportunidade no celular (ui-crm#139)."
   },
   "additionalTasks": []
 }
