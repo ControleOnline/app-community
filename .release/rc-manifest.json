@@ -1,22 +1,18 @@
 {
-  "version": "1.10.278",
-  "rc": 2,
-  "branch": "rc/1.10.278-rc.2",
-  "baseMaster": "ca08761c73ffebf75e25d4d53009664a764169ac",
-  "baseTag": "v1.10.277",
+  "version": "1.10.279",
+  "rc": 1,
+  "branch": "rc/1.10.279-rc.1",
+  "baseMaster": "d5f8eb5030ee06b5496e1a3e6905283211f8fb86",
+  "baseTag": "v1.10.278",
   "tasks": [
-    2045,
-    2048
+    2060
   ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "73d6e9c85a02767708908c502c6a9e03622cb8de",
-    "ControleOnline/ui-crm": "f923d8d5f843f493086fc423e384bdd88aaef2fb"
+    "ControleOnline/app-community": "993891cf4b448e151806035b60aeaad44fd9e33a"
   },
   "validation": {
-    "rc1": "Base = master 1.10.277. Delta: #2045 (PR #2047): SHOP sem a tela /support da plataforma; #2048: ui-crm 1.0.111 -> 1.0.112 (layout de celular da /crm-index; de 768 px para cima não muda). No staging: lista e kanban corretos no celular, mas a data de retorno do formulário ficava sobreposta.",
-    "rc2": "ui-crm 1.0.113: data de retorno e botões do formulário da oportunidade no celular (ui-crm#139)."
-  },
-  "additionalTasks": []
+    "rc1": "ui-common 1.2.159 + ui-people 1.0.104: testar notificações e tela Notificações no perfil (ui-common#243)."
+  }
 }
