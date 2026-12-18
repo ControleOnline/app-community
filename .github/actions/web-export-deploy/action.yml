@@ -110,6 +110,13 @@ runs:
         APP_ENV: production
       run: npm run manager:prepare && npx expo export --platform web
 
+    # Static healthcheck (#1858): the monitor checks https://<domain>/health.json, no PHP needed.
+    - name: Write health.json (version, commit, build date)
+      shell: bash
+      env:
+        HEALTH_DOMAIN: ${{ inputs.domain }}
+      run: node scripts/write-health-json.cjs dist
+
     - name: Guard remote_dir (no tilde)
       if: ${{ inputs.skip_ftp != 'true' }}
       shell: bash
