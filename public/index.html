@@ -11,6 +11,33 @@
       iOS/iPadOS delivers web push only to the app added to the Home Screen (16.4+).
     -->
     <meta name="theme-color" content="#ffffff" />
+    <script>
+      /*
+       * Manifest in the initial document (ui-common#244). The API origin is baked into the bundle, not into
+       * this shared HTML, so the first visit still learns it from src/web/pwa.js; src/web/pwa.js caches the
+       * head values of this host in localStorage ('co-pwa-head') and this synchronous script re-applies them
+       * while the document is parsed, so every later visit has <link rel="manifest"> and apple-touch-icon
+       * before the bundle runs. Keep the key and fields in sync with src/web/pwa.js.
+       */
+      (function () {
+        try {
+          var saved = JSON.parse(window.localStorage.getItem('co-pwa-head') || 'null');
+          if (!saved || saved.host !== window.location.host || !saved.manifestUrl) return;
+          var add = function (tag, attrs) {
+            var el = document.createElement(tag);
+            for (var k in attrs) el.setAttribute(k, attrs[k]);
+            document.head.appendChild(el);
+          };
+          add('link', {rel: 'manifest', href: saved.manifestUrl, crossorigin: 'anonymous'});
+          if (saved.touchIcon) add('link', {rel: 'apple-touch-icon', href: saved.touchIcon});
+          if (saved.shortName) add('meta', {name: 'apple-mobile-web-app-title', content: saved.shortName});
+          if (saved.themeColor) {
+            var theme = document.head.querySelector('meta[name="theme-color"]');
+            if (theme) theme.setAttribute('content', saved.themeColor);
+          }
+        } catch (e) {}
+      })();
+    </script>
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
