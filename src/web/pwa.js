@@ -25,10 +25,24 @@ const upsertHead = (tag, key, value, attributes) => {
   Object.entries(attributes).forEach(([name, content]) => element.setAttribute(name, content));
 };
 
+// Read by the inline script of public/index.html to put the manifest in the initial document.
+const HEAD_CACHE_KEY = 'co-pwa-head';
+
+const cacheHead = value => {
+  try {
+    if (value) window.localStorage.setItem(HEAD_CACHE_KEY, JSON.stringify({host: window.location.host, ...value}));
+    else window.localStorage.removeItem(HEAD_CACHE_KEY);
+  } catch (e) {}
+};
+
 const applyManifest = (url, manifest, initialTitle) => {
   const head = headFromManifest(manifest);
-  if (!head) return;
-  upsertHead('link', 'rel', 'manifest', {href: url});
+  if (!head) {
+    cacheHead(null);
+    return;
+  }
+  cacheHead({manifestUrl: url, touchIcon: head.touchIcon, shortName: head.shortName, themeColor: head.themeColor});
+  upsertHead('link', 'rel', 'manifest', {href: url, crossorigin: 'anonymous'});
   upsertHead('meta', 'name', 'apple-mobile-web-app-title', {content: head.shortName});
   if (head.themeColor) upsertHead('meta', 'name', 'theme-color', {content: head.themeColor});
   if (head.touchIcon) upsertHead('link', 'rel', 'apple-touch-icon', {href: head.touchIcon});
