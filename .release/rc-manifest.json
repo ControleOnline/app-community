@@ -1,18 +1,19 @@
 {
-  "version": "1.10.279",
-  "rc": 2,
-  "branch": "rc/1.10.279-rc.2",
-  "baseMaster": "d5f8eb5030ee06b5496e1a3e6905283211f8fb86",
-  "baseTag": "v1.10.278",
+  "version": "1.10.280",
+  "rc": 1,
+  "branch": "rc/1.10.280-rc.1",
+  "baseMaster": "4e49d2f67c84167488070c9889eef072a7a53c92",
+  "baseTag": "v1.10.279",
   "tasks": [
-    2060
+    2066,
+    1858
   ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "993891cf4b448e151806035b60aeaad44fd9e33a"
+    "ControleOnline/app-community": "490cf20967f11a06794206128243b7e461f341b1"
   },
   "validation": {
-    "rc2": "Overlay menu-fallback na versao ui-common 1.2.159 (deploy staging/master)."
+    "rc1": "ui-crm 1.0.115 (config IA reassume chamado, api-platform-mcp#214) + health.json estatico no build web (#1858), sobre a 1.10.279."
   }
 }
