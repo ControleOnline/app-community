@@ -1,19 +1,15 @@
 {
-  "version": "1.10.280",
+  "version": "1.10.281",
   "rc": 1,
-  "branch": "rc/1.10.280-rc.1",
-  "baseMaster": "4e49d2f67c84167488070c9889eef072a7a53c92",
-  "baseTag": "v1.10.279",
+  "branch": "rc/1.10.281-rc.1",
+  "baseMaster": "49444c0d97768f7727b4e5d9bd85f58e08cebbda",
   "tasks": [
-    2066,
-    1858
+    2076
   ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "490cf20967f11a06794206128243b7e461f341b1"
-  },
-  "validation": {
-    "rc1": "ui-crm 1.0.115 (config IA reassume chamado, api-platform-mcp#214) + health.json estatico no build web (#1858), sobre a 1.10.279."
+    "ControleOnline/app-community": "cb4572e971f2fa50b714a11a2b398aea16068a95",
+    "ControleOnline/ui-login": "16b91ef80cb3c58e5e2078a4b9650297e3216086"
   }
 }
