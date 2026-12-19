@@ -1,18 +1,18 @@
 {
-  "version": "1.10.283",
+  "version": "1.10.284",
   "rc": 1,
-  "branch": "rc/1.10.283-rc.1",
-  "baseMaster": "5444c18bb1e9d342499249d880276254e4b434b5",
-  "baseTag": "v1.10.282",
+  "branch": "rc/1.10.284-rc.1",
+  "baseMaster": "6f5feade7c0b89a2ace7bfe3a2e92778f086aa92",
+  "baseTag": "v1.10.283",
   "tasks": [
-    2084
+    2091
   ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "c6ea6a869152cd5432fbf2ff6fba982663234338"
+    "ControleOnline/app-community": "aa897f926ae9f4eaeffbc07dcaf57c5c70e45495"
   },
   "validation": {
-    "rc1": "ui-ppc 1.0.75 matriz deposito x display x integracao (queue#24, ui-ppc#55). PR #2085 mergeado em dev."
+    "rc1": "ui-common 1.2.160 + ui-people 1.0.105 (#2091): token push registrado em PUT /notifications/push-token (corrige device_without_push_token do Gestor Android 1.10.280, ui-common#243), botão único Notificações com bloco Este aparelho (ui-people#57). Backend em staging: api-community 1.10.320-rc.1 / integration 1.0.97. PR #2092 mergeado em dev (source-policy verde; builds nativos de dev quebram por ui-manager 1.0.30 x patch 1.0.37, já existente em dev e ausente no master)."
   }
 }
