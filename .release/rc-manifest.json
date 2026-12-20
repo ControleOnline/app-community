@@ -1,18 +1,20 @@
 {
-  "version": "1.10.282",
+  "version": "1.10.285",
   "rc": 1,
-  "branch": "rc/1.10.282-rc.1",
-  "baseMaster": "c9bc120b0eab98b35a0627611b0f07e9e5fec041",
+  "branch": "rc/1.10.285-rc.1",
+  "baseMaster": "6f5feade7c0b89a2ace7bfe3a2e92778f086aa92",
+  "baseTag": "v1.10.283",
   "tasks": [
-    2080
+    2091,
+    2072
   ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "3f0a9025101e249965c5e280c351c8b452801697",
-    "ControleOnline/ui-login": "2fccb9d8d36816ba0fb95c44e9b04cbfd7afeebc"
+    "ControleOnline/app-community": "2372338a878f1d42466d2c5715a5ba13195846f4"
   },
+  "supersedes": "rc/1.10.284-rc.1",
   "validation": {
-    "rc1": "Somente bump ui-login 1.0.125 -> 1.0.126 (consentimento MCP consulta+escrita, api-platform-mcp#230), sobre master c9bc120b (1.10.281)."
+    "rc1": "Substitui rc/1.10.284-rc.1 (nunca promovida). #2091: ui-common 1.2.161 (token push por PUT /notifications/push-token, ui-common#243; PWA instalável, ui-common#244) e ui-people 1.0.105 (botão único Notificações, ui-people#57); patches do DefaultProvider.web.js recalculados, pipeline de patches simulado com os pacotes do npm: saída idêntica à da 1.2.160 (18/18). #2072 (cherry-pick de 6c703094): manifest e apple-touch-icon no HTML inicial. PRs dev #2092, #2094 e #2073. Push confirmado em staging no aparelho do Kim em 19/12 (web). Ícones do manifest dependem de api-community#911, ainda fora de staging."
   }
 }
