@@ -34,6 +34,7 @@ function writeSummary(baseUrl) {
     for (const error of report.consoleErrors.slice(0, 10)) lines.push(`  - ${error.slice(0, 200)}`);
     lines.push(`- Chamadas à API com erro: ${report.failedRequests.length}`);
     for (const request of report.failedRequests.slice(0, 10)) lines.push(`  - ${request}`);
+    for (const step of report.skippedSteps || []) lines.push(`- Etapa não exibida neste ambiente: ${step}`);
     lines.push('');
   }
   const file = path.join(resultsDir, 'summary.md');
