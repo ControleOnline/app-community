@@ -1,23 +1,27 @@
 {
-  "version": "1.10.286",
+  "version": "1.10.287",
   "rc": 1,
-  "branch": "rc/1.10.286-rc.1",
-  "baseMaster": "4e49d2f67c84167488070c9889eef072a7a53c92",
-  "baseStaging": "b88025f9c9166d757f1780286fe4582c975a1fca",
+  "branch": "rc/1.10.287-rc.1",
+  "baseMaster": "fd03566458e82ab2b2edb5fcf5ad4b9691dbb32b",
+  "baseStaging": "3b11897ff55ec82582c60b34a3207a99d2fd9128",
   "tasks": [
-    66
+    55
   ],
-  "taskRepository": "ControleOnline/ui-login",
+  "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "bf263b1a511d0465337ead720924c4564f89c81d",
-    "ControleOnline/ui-login": "951f4e01660f0fb972d890b8e72ba184d7497f64"
+    "ControleOnline/app-community": "11467c04421bce82904c6eff8fb5499fe99917d1",
+    "ControleOnline/ui-ppc": "763202de85492e0be4132ae66c2f82843e6b6b99",
+    "ControleOnline/api-platform-integration": "13eb049ea8c955ff6d40879bba61f351633db85c"
   },
   "packages": {
-    "@controleonline/ui-login": "1.0.127"
+    "@controleonline/ui-ppc": "1.0.79"
   },
-  "preserves": "rc/1.10.285-rc.1",
+  "backend": {
+    "controleonline/integration": "1.0.99-rc.1 (api-community rc/1.10.326-rc.1)"
+  },
+  "preserves": "rc/1.10.286-rc.1",
   "validation": {
-    "rc1": "Only bump ui-login 1.0.126 -> 1.0.127 on top of staging b88025f9 (rc/1.10.285-rc.1, #2091/#2072 preserved). ui-login 1.0.127 = frozen rc/1.0.127-rc.2 (ui-login#64 docs, ui-login#66 tenant consent host allowlist), npm gitHead 951f4e01, tarball verified to contain resolveTrustedMcpTenantHost. force_deploy policy: not used; ui-login jest 24/24 on RC."
+    "rc1": "On top of staging 3b11897f (rc/1.10.286-rc.1, ui-login#66 preserved). Only bump ui-ppc 1.0.75 -> 1.0.79 + read-only smoke display-form-routing (app-community#2099). ui-ppc 1.0.79 = frozen ui-ppc rc/1.0.79-rc.1 (#53 + #55), npm gitHead 763202de = ui-ppc master; it also carries ui-ppc#53 (already closed, never pinned in the app). pt-BR texts ship in integration rc/1.0.99-rc.1 (migration Version20261220100000). Smoke catalog validator OK. force_deploy: not used."
   }
 }
