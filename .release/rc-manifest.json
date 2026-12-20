@@ -1,18 +1,18 @@
 {
-  "version": "1.10.279",
-  "rc": 2,
-  "branch": "rc/1.10.279-rc.2",
-  "baseMaster": "d5f8eb5030ee06b5496e1a3e6905283211f8fb86",
-  "baseTag": "v1.10.278",
+  "version": "1.10.282",
+  "rc": 1,
+  "branch": "rc/1.10.282-rc.1",
+  "baseMaster": "c9bc120b0eab98b35a0627611b0f07e9e5fec041",
   "tasks": [
-    2060
+    2080
   ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "993891cf4b448e151806035b60aeaad44fd9e33a"
+    "ControleOnline/app-community": "3f0a9025101e249965c5e280c351c8b452801697",
+    "ControleOnline/ui-login": "2fccb9d8d36816ba0fb95c44e9b04cbfd7afeebc"
   },
   "validation": {
-    "rc2": "Overlay menu-fallback na versao ui-common 1.2.159 (deploy staging/master)."
+    "rc1": "Somente bump ui-login 1.0.125 -> 1.0.126 (consentimento MCP consulta+escrita, api-platform-mcp#230), sobre master c9bc120b (1.10.281)."
   }
 }
