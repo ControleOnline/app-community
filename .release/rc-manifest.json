@@ -1,23 +1,22 @@
 {
-  "version": "1.10.291",
+  "version": "1.10.292",
   "rc": 1,
-  "branch": "rc/1.10.291-rc.1",
-  "baseMaster": "1b812988fe40d699c7bccd198ed6d839cf6a1adb",
-  "baseStaging": "d00def8174011f700b5334821260076452f2cbb9",
+  "branch": "rc/1.10.292-rc.1",
+  "baseMaster": "e091e1574ca864276ecfd44649add02c7629ba61",
+  "baseStaging": "2bd83f1706538ad108487ea00e57082561be16c8",
   "tasks": [
-    2124
+    2129
   ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "056297edfe6fd795c3d4d32ddae5acbdaaa05698",
-    "ControleOnline/ui-common": "4ce284ce02859885a3a24b169e6f926c7d61cf41"
+    "ControleOnline/app-community": "fc86ddcdd6bd5a129e8ae672db5c38581aeb6a7e",
+    "ControleOnline/ui-common": "27e8cd920039f152a5a992f0799721ed99396dd6"
   },
   "packages": {
-    "@controleonline/ui-common": "1.2.166"
+    "@controleonline/ui-common": "1.2.167"
   },
-  "preserves": "rc/1.10.290-rc.1 (staging: ui-products#57), sobre master v1.10.289",
   "validation": {
-    "rc1": "RC sobre a staging rc/1.10.290-rc.1 (d00def81) + cherry-pick -x da task-2124 (056297ed: ui-common 1.2.164 -> 1.2.166 em package.json e 8 patches/*.json). ui-common 1.2.166 = rc/1.2.166-rc.1 congelada (master v1.2.164 + ui-common#272), publicada pela tag v1.2.166 (gitHead 4ce284c). Nenhum arquivo do ui-common tocado pelos patches mudou entre 1.2.164 e 1.2.166. npm run manager:prepare OK com os pins da RC vindos do npm. force_deploy: nao usado."
+    "rc1": "RC sobre master v1.10.291 (e091e157, = staging rc/1.10.291-rc.1) + cherry-pick -x da task-2129: c90b4820 (serviço nativo entrega phoneId comum, PR #2130) e 98d62d63 (ui-common 1.2.166 -> 1.2.167 em package.json e 8 patches/*.json, PR #2131). ui-common 1.2.167 = rc/1.2.167-rc.1 congelada (master v1.2.166 + ui-common#276), publicada pela tag v1.2.167 (gitHead 27e8cd9). Nenhum arquivo do ui-common tocado pelos patches mudou entre 1.2.166 e 1.2.167. npm run manager:prepare OK com os pins da RC vindos do npm. jest backgroundRuntime 6/6; templates Kotlin compilam contra android-35/react-android 0.81.5. A API (api-platform-integration#420) ainda não está em staging: sem ela o phoneId é ignorado e o push segue como hoje. force_deploy: nao usado."
   }
 }
