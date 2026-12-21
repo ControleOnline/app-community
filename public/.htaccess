@@ -14,7 +14,9 @@ RewriteRule .* https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
   RewriteRule . /index.html [L]
-</IfModule># Installable web app on the Apache vhosts (app-community#2107), same contract as public/_headers.
+</IfModule>
+
+# Installable web app on the Apache vhosts (app-community#2107), same contract as public/_headers.
 <IfModule mod_mime.c>
   AddType application/manifest+json .webmanifest
 </IfModule>
