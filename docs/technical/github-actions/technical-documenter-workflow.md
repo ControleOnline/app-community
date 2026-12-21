@@ -100,7 +100,7 @@ Worker composite relacionado (usado também pelo manager-worker): `.github/actio
 | Issue **criada** pelo workflow | `agent:technical-documenter:done`, `qa:accepted`, `security:accepted` |
 | Issue **pré-existente** referenciada no commit | `agent:technical-documenter:done` (remove `agent:technical-documenter`) |
 
-Regras de papel e fila documental: `agents-brain-community` → `agents/roles/technical-documenter/agent.md` e `agents/skills/shared/operations/issue-queue-discovery.md`.
+Regras de papel e fila documental: `agents-brain-community` → `agents/roles/technical-documenter/agent.md` e `agents/skills/controleonline/shared-operations-issue-queue-discovery/SKILL.md`.
 
 O Manager **não** deve reprocessar issues já marcadas com `agent:technical-documenter:done` (comentário de evidência deixa isso explícito nas issues criadas pelo workflow).
 
