@@ -1,27 +1,24 @@
 {
-  "version": "1.10.287",
+  "version": "1.10.288",
   "rc": 1,
-  "branch": "rc/1.10.287-rc.1",
+  "branch": "rc/1.10.288-rc.1",
   "baseMaster": "fd03566458e82ab2b2edb5fcf5ad4b9691dbb32b",
-  "baseStaging": "3b11897ff55ec82582c60b34a3207a99d2fd9128",
+  "baseStaging": "45920a2d58fde38848b449e7302d3dd4300a757f",
   "tasks": [
-    55
+    2107,
+    2111
   ],
-  "taskRepository": "ControleOnline/ui-ppc",
+  "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "11467c04421bce82904c6eff8fb5499fe99917d1",
-    "ControleOnline/ui-ppc": "763202de85492e0be4132ae66c2f82843e6b6b99",
-    "ControleOnline/api-platform-integration": "13eb049ea8c955ff6d40879bba61f351633db85c"
+    "ControleOnline/app-community": "e3080e16e90d9f21e4809e7bd5287ad8184b4765",
+    "ControleOnline/ui-common": "d9c160f56a6b1490b9428b0f983f15b1ae6d7cde"
   },
   "packages": {
-    "@controleonline/ui-ppc": "1.0.79"
+    "@controleonline/ui-common": "1.2.164"
   },
-  "backend": {
-    "controleonline/integration": "1.0.99-rc.1 (api-community rc/1.10.326-rc.1)"
-  },
-  "preserves": "rc/1.10.286-rc.1",
+  "preserves": "rc/1.10.287-rc.1",
   "validation": {
-    "rc1": "On top of staging 3b11897f (rc/1.10.286-rc.1, ui-login#66 preserved). Only bump ui-ppc 1.0.75 -> 1.0.79 + read-only smoke display-form-routing (app-community#2099). ui-ppc 1.0.79 = frozen ui-ppc rc/1.0.79-rc.1 (#53 + #55), npm gitHead 763202de = ui-ppc master; it also carries ui-ppc#53 (already closed, never pinned in the app). pt-BR texts ship in integration rc/1.0.99-rc.1 (migration Version20261220100000). Smoke catalog validator OK. force_deploy: not used."
+    "rc1": "On top of staging (rc/1.10.287-rc.1 ui-ppc#55 and rc/1.10.286-rc.1 ui-login#66 preserved). cherry-pick -x cde5817e (#2107 PWA/Cloudflare app side, PR #2109; Kim released it to ship with ui-common#267) + cherry-pick -x e3080e16 (#2111 ui-common 1.2.163 -> 1.2.164, PR #2112). ui-common 1.2.164 = frozen ui-common rc/1.2.164-rc.1 (#267 + #2107), npm gitHead d9c160f = ui-common master. No ui-common file checked by patches/*.json changed between 1.2.163 and 1.2.164; npm run manager:prepare OK against the RC pins from npm."
   }
 }
