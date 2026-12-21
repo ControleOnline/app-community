@@ -4,11 +4,15 @@
  * - fetches the manifest of the current domain from the API and, when it answers, points
  *   <link rel="manifest"> to it and fills theme-color, the iOS Home Screen title/icon and the title;
  * - registers the single service worker (/firebase-messaging-sw.js, the same URL the web push of
- *   ui-common uses, so there is never a second worker on the "/" scope).
+ *   ui-common uses, so there is never a second worker on the "/" scope);
+ * - publishes window.coPwa (update/offline state and the "Atualizar" action, app-community#2107).
+ * Without a tenant manifest (unknown domain, *.pages.dev) the static /manifest.webmanifest of
+ * public/index.html stays in place.
  * iOS/iPadOS only delivers web push to the app added to the Home Screen (16.4+).
  */
 import {env} from '@env';
 import {SERVICE_WORKER_URL, headFromManifest, manifestUrlFor} from './pwaManifest';
+import {createPwaUpdateStore} from './pwaUpdate';
 
 const isBrowser =
   typeof window !== 'undefined'
@@ -60,9 +64,19 @@ if (isBrowser) {
       .catch(() => {});
   }
 
+  const updates = createPwaUpdateStore(window);
+  window.coPwa = updates;
+
   if (window.isSecureContext && navigator.serviceWorker) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register(SERVICE_WORKER_URL).catch(() => {});
+      // updateViaCache 'none': the worker and /pwa-sw.js are always revalidated on update checks.
+      navigator.serviceWorker
+        .register(SERVICE_WORKER_URL, {updateViaCache: 'none'})
+        .then(registration => updates.track(registration))
+        .catch(() => {});
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') updates.checkForUpdate();
     });
   }
 }

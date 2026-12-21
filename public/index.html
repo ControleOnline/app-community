@@ -6,35 +6,36 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
     <title>%WEB_TITLE%</title>
     <!--
-      Installable web app (app-community#1899). The manifest, theme-color, the iOS title and
-      apple-touch-icon of each domain are set at runtime from the API (src/web/pwa.js).
-      iOS/iPadOS delivers web push only to the app added to the Home Screen (16.4+).
+      Installable web app (app-community#1899, #2107). The static same-origin manifest, icons and
+      theme-color below make every front installable on its own origin (Cloudflare Pages *.pages.dev
+      included). When the API knows the domain, src/web/pwa.js swaps in the branded manifest of that
+      tenant. iOS/iPadOS delivers web push only to the app added to the Home Screen (16.4+).
     -->
-    <meta name="theme-color" content="#ffffff" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/pwa/apple-touch-icon.png" />
+    <meta name="theme-color" content="#00BAB1" />
+    <meta name="apple-mobile-web-app-title" content="Controle Online" />
     <script>
       /*
-       * Manifest in the initial document (ui-common#244). The API origin is baked into the bundle, not into
-       * this shared HTML, so the first visit still learns it from src/web/pwa.js; src/web/pwa.js caches the
+       * Branded manifest in the initial document (ui-common#244). The API origin is baked into the bundle, not
+       * into this shared HTML, so the first visit still learns it from src/web/pwa.js; src/web/pwa.js caches the
        * head values of this host in localStorage ('co-pwa-head') and this synchronous script re-applies them
-       * while the document is parsed, so every later visit has <link rel="manifest"> and apple-touch-icon
-       * before the bundle runs. Keep the key and fields in sync with src/web/pwa.js.
+       * on the existing tags while the document is parsed, so every later visit has the tenant manifest and
+       * apple-touch-icon before the bundle runs. Keep the key and fields in sync with src/web/pwa.js.
        */
       (function () {
         try {
           var saved = JSON.parse(window.localStorage.getItem('co-pwa-head') || 'null');
           if (!saved || saved.host !== window.location.host || !saved.manifestUrl) return;
-          var add = function (tag, attrs) {
-            var el = document.createElement(tag);
+          var set = function (selector, attrs) {
+            var el = document.head.querySelector(selector);
+            if (!el) return;
             for (var k in attrs) el.setAttribute(k, attrs[k]);
-            document.head.appendChild(el);
           };
-          add('link', {rel: 'manifest', href: saved.manifestUrl, crossorigin: 'anonymous'});
-          if (saved.touchIcon) add('link', {rel: 'apple-touch-icon', href: saved.touchIcon});
-          if (saved.shortName) add('meta', {name: 'apple-mobile-web-app-title', content: saved.shortName});
-          if (saved.themeColor) {
-            var theme = document.head.querySelector('meta[name="theme-color"]');
-            if (theme) theme.setAttribute('content', saved.themeColor);
-          }
+          set('link[rel="manifest"]', {href: saved.manifestUrl, crossorigin: 'anonymous'});
+          if (saved.touchIcon) set('link[rel="apple-touch-icon"]', {href: saved.touchIcon});
+          if (saved.shortName) set('meta[name="apple-mobile-web-app-title"]', {content: saved.shortName});
+          if (saved.themeColor) set('meta[name="theme-color"]', {content: saved.themeColor});
         } catch (e) {}
       })();
     </script>
@@ -99,9 +100,11 @@
             } catch (e) {}
           }, 15000);
 
-          // A cached index.html whose old bundle still exists on the server keeps running the previous
-          // version after a deploy. Compare the loaded bundle with the one the current index.html points
-          // to (fetched without cache) and reload once when they differ.
+          // A cached index.html whose old bundle still exists keeps running the previous version after a
+          // deploy (the service worker also serves it offline). Compare the loaded bundle with the one the
+          // current index.html points to (fetched without cache) and announce the new version; the user
+          // applies it with "Atualizar" (app-community#2107: the app never reloads by itself). The flag
+          // and the event are read by src/web/pwa.js; keep the names in sync.
           setTimeout(function () {
             try {
               var loaded = '';
@@ -118,11 +121,8 @@
                 .then(function (html) {
                   var current = (String(html).match(/\/_expo\/static\/js\/web\/index-[a-f0-9]+\.js/) || [])[0];
                   if (!current || current === loaded) return;
-                  if (sessionStorage.getItem(KEY)) return; // already reloaded once in this session window
-                  sessionStorage.setItem(KEY, '1');
-                  var url = new URL(window.location.href);
-                  url.searchParams.set(PARAM, String(Date.now()));
-                  window.location.replace(url.toString());
+                  window.__coPwaUpdate = {source: 'bundle', bundle: current};
+                  window.dispatchEvent(new Event('co-pwa-update'));
                 })
                 .catch(function () {});
             } catch (e) {}

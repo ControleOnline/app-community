@@ -1,0 +1,26 @@
+# Cloudflare Pages response headers (app-community#2107). Copied to dist/ by `expo export`.
+# Every response revalidates by default (index.html, SPA routes, service worker, manifest);
+# content-hashed bundles and assets are immutable. "! Cache-Control" detaches the default rule
+# so the two values are never joined into one header.
+/*
+  Cache-Control: no-cache
+  X-Content-Type-Options: nosniff
+
+/firebase-messaging-sw.js
+  Content-Type: application/javascript; charset=utf-8
+  Service-Worker-Allowed: /
+
+/manifest.webmanifest
+  Content-Type: application/manifest+json; charset=utf-8
+
+/_expo/static/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+/pwa/*
+  ! Cache-Control
+  Cache-Control: public, max-age=86400

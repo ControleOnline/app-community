@@ -1,0 +1,10 @@
+# Cloudflare Pages rewrites (app-community#2107). Copied to dist/ by `expo export`.
+# No "/* /index.html 200" rule on purpose: Pages already serves index.html for unknown routes when
+# the project has no top-level 404.html, and a catch-all rule would also answer the PWA files.
+# The manifest, the service worker and the icons are real files in dist/ (guarded by
+# src/tests/web/pwaStatic.test.js), so they are never answered by the SPA fallback.
+# Common probe URLs point to the real files instead of falling back to the HTML shell.
+/manifest.json /manifest.webmanifest 200
+/site.webmanifest /manifest.webmanifest 200
+/apple-touch-icon.png /pwa/apple-touch-icon.png 200
+/apple-touch-icon-precomposed.png /pwa/apple-touch-icon.png 200
