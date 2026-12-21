@@ -2,8 +2,6 @@ import {api} from '@controleonline/ui-common/src/api';
 import {loadDomainTheme,saveThemeChanges,saveThemeLayoutFlags,editorContext} from '../../components/theme-editor/themeService';
 import {storeSession} from '../../session/sessionScope';
 import {env} from '@env';
-import {screenThemeKey} from '../../styles/screenThemeKeys';
-import {resolveScreenThemeDetails} from '../../styles/screenTheme';
 jest.mock('@controleonline/ui-common/src/api',()=>({api:{fetch:jest.fn()}}));
 const theme={id:11,theme:'Domínio',background:4,colors:{cardBackground:'#ffffff',googleLoading:'#aabbcc'}};
 beforeEach(()=>api.fetch.mockReset());
@@ -76,16 +74,27 @@ test('a session changed since the editor opened cannot save into the new context
   await expect(saveThemeChanges(theme,{cardBackground:'#123456'},context)).rejects.toThrow('sessão');
   expect(api.fetch).not.toHaveBeenCalled();
 });
-test('global edits preserve existing scoped colors in storage without exposing them in the editor',async()=>{
- const screen='["MANAGER","FinancialHubPage",""]',key=screenThemeKey(screen,'cardBackground','light');
- api.fetch.mockResolvedValueOnce({...theme,colors:{...theme.colors,[key]:'#123456'}}).mockResolvedValueOnce({id:11});
- const saved=await saveThemeChanges(theme,{textPrimary:'#abcdef'},editorContext());
+test('saving drops legacy per-screen keys from the PUT body and keeps every global key (#1460)',async()=>{
+ const key='screen_005b0022004d0041004e00410047004500520022005d__cardBackground-light';
+ const stored={...theme,colors:{...theme.colors,showLeftMenu:'false',[key]:'#123456',[`q-${key}`]:'#123456'}};
+ api.fetch.mockResolvedValueOnce(stored).mockResolvedValueOnce({id:11});
+ const saved=await saveThemeChanges(theme,{textPrimary:'#abcdef',[key]:'#654321'},editorContext());
  const body=api.fetch.mock.calls[1][1].body;
- const reloaded=JSON.parse(JSON.stringify(body));
- expect(body.background).toBe(4);expect(body.colors.cardBackground).toBe('#ffffff');
- expect(resolveScreenThemeDetails(reloaded.colors,'light',screen).values.cardBackground).toBe('#123456');
- expect(resolveScreenThemeDetails(reloaded.colors,'light','other').values.cardBackground).toBe('#ffffff');
- expect(saved.colors[key]).toBeUndefined();
+ expect(body.background).toBe(4);
+ expect(body.colors).toMatchObject({cardBackground:'#ffffff',googleLoading:'#aabbcc',showLeftMenu:'false',textPrimary:'#abcdef'});
+ expect(Object.keys(body.colors).filter(name=>name.startsWith('screen_') || name.startsWith('q-screen_'))).toEqual([]);
+ expect(Object.keys(saved.colors).some(name=>name.includes('screen_'))).toBe(false);
+});
+test('layout flags save on the theme record without leaking legacy per-screen keys (#1460)',async()=>{
+ const key='screen_005b__cardBackground-light';
+ const stored={...theme,colors:{...theme.colors,[key]:'#123456'}};
+ api.fetch.mockResolvedValueOnce({domain:{id:7,themeId:11}}).mockResolvedValueOnce(stored)
+   .mockResolvedValueOnce(stored).mockResolvedValueOnce({id:11});
+ await saveThemeLayoutFlags({showLeftMenu:false,showModulesAsIcons:true});
+ const put=api.fetch.mock.calls.find(([,request])=>request?.method==='PUT');
+ expect(put[0]).toBe('themes/11');
+ expect(put[1].body.colors).toMatchObject({showLeftMenu:'false',homeModulesLayout:'buttons',cardBackground:'#ffffff'});
+ expect(put[1].body.colors[key]).toBeUndefined();
 });
 
 test('saving a content color retains the original chrome color after reload',async()=>{

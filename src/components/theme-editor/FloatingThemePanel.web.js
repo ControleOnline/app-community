@@ -8,9 +8,7 @@ import { loadDomainTheme, editorContext } from './themeService';
 import { attachThemeInspector } from './themeInspector';
 import ThemeInspectionHighlight, {groupInspectionColors} from './ThemeInspectionHighlight';
 import { useThemeRuntime, getThemeSnapshot } from '../../styles/themeRuntime';
-import { resolveManagerTheme, describeThemeColor } from '../../styles/managerTheme';
-import { resolveScreenThemeDetails } from '../../styles/screenTheme';
-import { parseScreenThemeKey } from '../../styles/screenThemeKeys';
+import { resolveManagerTheme, resolveManagerThemeDetails, describeThemeColor } from '../../styles/managerTheme';
 import LoginThemePreview from './LoginThemePreview.web';
 import LoginPreviewOrigins from './LoginPreviewOrigins';
 import {loadLoginPreviewCompany} from './loginPreviewModel';
@@ -40,7 +38,6 @@ export default function FloatingThemePanel({ onClose, initialView = 'screen', vi
   const [hover, setHover] = useState(null);
   const [selection, setSelection] = useState(null);
   const [interaction, setInteraction] = useState('normal');
-  const [editScope, setEditScope] = useState('global');
   const [origins, setOrigins] = useState(false);
   const [loginPreview, setLoginPreview] = useState(false);
   const [loginCompany, setLoginCompany] = useState(null);
@@ -91,7 +88,7 @@ export default function FloatingThemePanel({ onClose, initialView = 'screen', vi
     return attachThemeInspector(document, (hit, pointer) => {
       const rectangle = hit ? hit.node.getBoundingClientRect() : null;
       const snapshot = getThemeSnapshot();
-      const values = resolveScreenThemeDetails(snapshot.preview || snapshot.raw, snapshot.mode, hit?.screen?.id).values;
+      const values = resolveManagerThemeDetails(snapshot.preview || snapshot.raw, snapshot.mode).values;
       const computed = hit ? window.getComputedStyle?.(hit.node) : null;
       const bindings = hit?.node.matches?.(':hover') && hit.states?.hover ? hit.states.hover : hit?.bindings || [];
       const colors = groupInspectionColors([
@@ -106,7 +103,7 @@ export default function FloatingThemePanel({ onClose, initialView = 'screen', vi
         && previous.pointer?.x === pointer?.x && previous.pointer?.y === pointer?.y ? previous : target);
     }, (hit, escape) => {
       setInspecting(false);
-      if (!escape) {setSelection(hit);setInteraction('normal');setEditScope('global');setError(hit ? '' : t("Este elemento não expõe uma referência de cor do tema. Nenhuma variável foi inferida."));}
+      if (!escape) {setSelection(hit);setInteraction('normal');setError(hit ? '' : t("Este elemento não expõe uma referência de cor do tema. Nenhuma variável foi inferida."));}
     });
   }, [inspecting]);
   useEffect(() => {
@@ -120,7 +117,7 @@ export default function FloatingThemePanel({ onClose, initialView = 'screen', vi
     window.addEventListener('resize', resize);window.visualViewport?.addEventListener('resize', resize);window.visualViewport?.addEventListener('scroll', resize);document.addEventListener('keydown', escape);
     return () => {window.removeEventListener('resize', resize);window.visualViewport?.removeEventListener('resize', resize);window.visualViewport?.removeEventListener('scroll', resize);document.removeEventListener('keydown', escape);stopDrag.current?.();};
   }, [inspecting, mobile, onClose]);
-  const actual = resolveScreenThemeDetails(runtime.preview || runtime.raw, runtime.mode, selection?.screen?.id);
+  const actual = resolveManagerThemeDetails(runtime.preview || runtime.raw, runtime.mode);
   const values = actual.values;
   const bindings = useMemo(() => selection?.states?.[interaction] || selection?.bindings || [], [selection, interaction]);
   const selectedTokens = useMemo(() => [...new Set(bindings.map((item) => item.token))], [bindings]);
@@ -128,7 +125,6 @@ export default function FloatingThemePanel({ onClose, initialView = 'screen', vi
     // Native scrollbar parts are CSS pseudo-elements and cannot be selected as DOM nodes.
     setSelection((current) => ({
       kind: 'scrollbar',
-      screen: current?.screen,
       states: {
         normal: [
           {property: 'scrollbar thumb', token: 'scrollbarThumb'},
@@ -139,7 +135,6 @@ export default function FloatingThemePanel({ onClose, initialView = 'screen', vi
     }));
     setInspecting(false);
     setInteraction('normal');
-    if (!selection?.screen) setEditScope('global');
     setError('');
   };
   const drag = (event) => {
@@ -212,11 +207,10 @@ export default function FloatingThemePanel({ onClose, initialView = 'screen', vi
           {!!selection && !inspecting && <Text style={{fontSize: 12, color: c.textSecondary}}>
             {t('Para selecionar outro elemento, clique em Voltar à inspeção.')}
           </Text>}
-          {/* per-screen theme overrides removed (#1460) */}
           {!!bindings.length && <>
             {button(origins ? t("Ocultar origens") : t("Ver variáveis e origens"), () => setOrigins((value) => !value), false, { width: '50%' })}
             {origins && <View style={{ gap: 4, padding: 8, backgroundColor: c.sectionBackground, borderRadius: 7 }}>
-              {bindings.map((binding, index) => {const source = actual.sources[binding.token];return <Text key={`${binding.property}-${binding.token}-${index}`} selectable style={{ fontSize: 12, color: c.modalText }}>{binding.property} → {binding.token}: {String(values[binding.token] ?? t("Sem valor neste modo"))}{t(" · origem: ")}{parseScreenThemeKey(source || '') ? t("Nesta tela · {{v0}}-{{v1}}", { v0: binding.token, v1: runtime.mode }) : source || t("sem referência cadastrada")}</Text>;})}
+              {bindings.map((binding, index) => {const source = actual.sources[binding.token];return <Text key={`${binding.property}-${binding.token}-${index}`} selectable style={{ fontSize: 12, color: c.modalText }}>{binding.property} → {binding.token}: {String(values[binding.token] ?? t("Sem valor neste modo"))}{t(" · origem: ")}{source || t("sem referência cadastrada")}</Text>;})}
             </View>}
           </>}
         </View>
@@ -226,7 +220,7 @@ export default function FloatingThemePanel({ onClose, initialView = 'screen', vi
             sources={groupInspectionColors((selection.sources || []).map(source => ({...source, token: source.source})))} />
         </View>}
         {!!selection && !bindings.length && !selection.sources?.length && !selection.moduleRecord && !selection.media && <Text style={{ padding: 10, fontSize: 12, color: c.textSecondary }}>{t("Este estado não expõe variáveis de cor do tema.")}</Text>}
-        <View style={{ flexShrink: mobile ? 0 : 1, minHeight: 0, ...(selection && !bindings.length ? { display: 'none' } : {}) }}>{theme && <ThemeColorEditor key={`${theme.id}:${context}`} theme={theme} selectedTokens={selectedTokens} homeMetric={selection?.homeMetric} screen={null} fixedMode={loginPreview} concise fixedHeader onSaved={setTheme} />}</View>
+        <View style={{ flexShrink: mobile ? 0 : 1, minHeight: 0, ...(selection && !bindings.length ? { display: 'none' } : {}) }}>{theme && <ThemeColorEditor key={`${theme.id}:${context}`} theme={theme} selectedTokens={selectedTokens} homeMetric={selection?.homeMetric} fixedMode={loginPreview} concise fixedHeader onSaved={setTheme} />}</View>
       </div>
     </div>
   </>, portalHost);

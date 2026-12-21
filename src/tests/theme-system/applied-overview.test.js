@@ -51,14 +51,14 @@ test('offers to link an existing theme when the domain has no theme yet',async()
  await act(async()=>tree.unmount());
 });
 
-test('shows the independent Home module layout preference in Minha interface', async () => {
+test('shows the independent Home module layout theme setting in Layout do tema', async () => {
  const setValue=jest.fn();
  mockModuleIcons={key:'local-user-domain',ready:true,value:false,setValue};
  loadDomainBinding.mockResolvedValue({id:7,themeId:null,canApply:true});
  let tree;
  try {
   await act(async()=>{tree=renderer.create(<AppliedThemeOverview/>);});
-  expect(textOf(tree)).toContain('Minha interface');
+  expect(textOf(tree)).toContain('Layout do tema');
   const toggle=tree.root.findByProps({accessibilityLabel:'Mostrar módulos como ícones'});
   expect(toggle.props.value).toBe(false);
   await act(async()=>toggle.props.onValueChange(true));
