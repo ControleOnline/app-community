@@ -97,3 +97,21 @@ describe('Cloudflare Pages _headers and _redirects (#2107)', () => {
     });
   });
 });
+
+describe('Apache .htaccess (#2107)', () => {
+  const htaccess = read('.htaccess');
+
+  // Apache rejects a directive line with trailing text ("</IfModule># comment") and answers 500 for
+  // every path of the vhost, which took dev and staging down after the PWA headers were appended.
+  it('keeps every section tag alone on its line', () => {
+    htaccess.split(/\r?\n/).forEach(line => {
+      const trimmed = line.trim();
+      if (/^<\/?\w+/.test(trimmed)) expect(trimmed).toMatch(/^<\/?[\w]+[^>]*>$/);
+    });
+  });
+
+  it('declares the manifest type and the worker scope header', () => {
+    expect(htaccess).toContain('AddType application/manifest+json .webmanifest');
+    expect(htaccess).toContain('Header set Service-Worker-Allowed "/"');
+  });
+});
