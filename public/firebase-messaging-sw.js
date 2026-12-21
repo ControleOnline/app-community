@@ -4,11 +4,16 @@
  * - Push: with MANAGER/CRM closed, messages arrive through Firebase Cloud Messaging and are shown
  *   here. Notifications sent by the API carry webpush.fcm_options.link (opened on click by the SDK)
  *   and a tag that replaces the alert the open tab already showed.
- * - No fetch handler and no cache on purpose: the network always serves the current build (the
- *   stale index.html guard lives in index.html).
+ * - Offline shell, caches and the controlled update ("Atualizar" posts SKIP_WAITING) live in
+ *   /pwa-sw.js (app-community#2107). Without that file (a partial upload) the worker keeps the old
+ *   push-only behaviour, so push never depends on the cache layer.
  */
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
+try {
+  importScripts('/pwa-sw.js');
+} catch (error) {
+  self.addEventListener('install', () => self.skipWaiting());
+  self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
+}
 
 importScripts('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
 importScripts('https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js');

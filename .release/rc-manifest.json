@@ -1,20 +1,24 @@
 {
-  "version": "1.10.285",
+  "version": "1.10.288",
   "rc": 1,
-  "branch": "rc/1.10.285-rc.1",
-  "baseMaster": "6f5feade7c0b89a2ace7bfe3a2e92778f086aa92",
-  "baseTag": "v1.10.283",
+  "branch": "rc/1.10.288-rc.1",
+  "baseMaster": "fd03566458e82ab2b2edb5fcf5ad4b9691dbb32b",
+  "baseStaging": "45920a2d58fde38848b449e7302d3dd4300a757f",
   "tasks": [
-    2091,
-    2072
+    2107,
+    2111
   ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "2372338a878f1d42466d2c5715a5ba13195846f4"
+    "ControleOnline/app-community": "e3080e16e90d9f21e4809e7bd5287ad8184b4765",
+    "ControleOnline/ui-common": "d9c160f56a6b1490b9428b0f983f15b1ae6d7cde"
   },
-  "supersedes": "rc/1.10.284-rc.1",
+  "packages": {
+    "@controleonline/ui-common": "1.2.164"
+  },
+  "preserves": "rc/1.10.287-rc.1",
   "validation": {
-    "rc1": "Substitui rc/1.10.284-rc.1 (nunca promovida). #2091: ui-common 1.2.161 (token push por PUT /notifications/push-token, ui-common#243; PWA instalável, ui-common#244) e ui-people 1.0.105 (botão único Notificações, ui-people#57); patches do DefaultProvider.web.js recalculados, pipeline de patches simulado com os pacotes do npm: saída idêntica à da 1.2.160 (18/18). #2072 (cherry-pick de 6c703094): manifest e apple-touch-icon no HTML inicial. PRs dev #2092, #2094 e #2073. Push confirmado em staging no aparelho do Kim em 19/12 (web). Ícones do manifest dependem de api-community#911, ainda fora de staging."
+    "rc1": "On top of staging (rc/1.10.287-rc.1 ui-ppc#55 and rc/1.10.286-rc.1 ui-login#66 preserved). cherry-pick -x cde5817e (#2107 PWA/Cloudflare app side, PR #2109; Kim released it to ship with ui-common#267) + cherry-pick -x e3080e16 (#2111 ui-common 1.2.163 -> 1.2.164, PR #2112). ui-common 1.2.164 = frozen ui-common rc/1.2.164-rc.1 (#267 + #2107), npm gitHead d9c160f = ui-common master. No ui-common file checked by patches/*.json changed between 1.2.163 and 1.2.164; npm run manager:prepare OK against the RC pins from npm."
   }
 }
