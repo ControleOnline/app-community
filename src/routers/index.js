@@ -35,6 +35,7 @@ import crmRoutes from '@controleonline/ui-crm/src/react/router/routes'
 import customersRoutes from '@controleonline/ui-customers/src/react/router/routes'
 import loginRoutes from '@controleonline/ui-login/src/react/router/routes'
 import managerRoutes from '@controleonline/ui-manager/src/react/router/routes'
+import monitorRoutes from '@controleonline/ui-monitor/src/react/router/routes'
 import ordersRoutes from '@controleonline/ui-orders/src/react/router/routes'
 import reportRoutes from '@controleonline/ui-report/src/react/router/routes'
 import employeeRoutes from '@controleonline/ui-employee/src/react/router/routes'
@@ -147,6 +148,7 @@ export const allRoutes = [
     return component ? {...route, component} : route;
   }),
   ...ordersRoutes.map(route => route?.name === 'OrderHistoryPage' ? {...route, component:SingleItemOrdersPage} : route),
+  ...monitorRoutes,
   ...reportRoutes,
   ...employeeRoutes,
   ...logisticRoutes,
