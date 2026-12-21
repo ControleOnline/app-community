@@ -1,18 +1,23 @@
 {
-  "version": "1.10.289",
+  "version": "1.10.291",
   "rc": 1,
-  "branch": "rc/1.10.289-rc.1",
-  "baseMaster": "0f45722abf0af5737544fc307f1065f3f3e0dddd",
+  "branch": "rc/1.10.291-rc.1",
+  "baseMaster": "1b812988fe40d699c7bccd198ed6d839cf6a1adb",
+  "baseStaging": "d00def8174011f700b5334821260076452f2cbb9",
   "tasks": [
-    2107
+    2124
   ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
-  "hotfix": true,
   "repositories": {
-    "ControleOnline/app-community": "0f45722abf0af5737544fc307f1065f3f3e0dddd"
+    "ControleOnline/app-community": "056297edfe6fd795c3d4d32ddae5acbdaaa05698",
+    "ControleOnline/ui-common": "4ce284ce02859885a3a24b169e6f926c7d61cf41"
   },
+  "packages": {
+    "@controleonline/ui-common": "1.2.166"
+  },
+  "preserves": "rc/1.10.290-rc.1 (staging: ui-products#57), sobre master v1.10.289",
   "validation": {
-    "rc1": "Hotfix de produ\u00e7\u00e3o (CON-1387): 1.10.288 deixou '</IfModule># Installable...' na mesma linha em public/.htaccess (arquivo original sem newline final) e o Apache responde 500 em manager/shop. \u00danico delta: quebra de linha + bump de vers\u00e3o."
+    "rc1": "RC sobre a staging rc/1.10.290-rc.1 (d00def81) + cherry-pick -x da task-2124 (056297ed: ui-common 1.2.164 -> 1.2.166 em package.json e 8 patches/*.json). ui-common 1.2.166 = rc/1.2.166-rc.1 congelada (master v1.2.164 + ui-common#272), publicada pela tag v1.2.166 (gitHead 4ce284c). Nenhum arquivo do ui-common tocado pelos patches mudou entre 1.2.164 e 1.2.166. npm run manager:prepare OK com os pins da RC vindos do npm. force_deploy: nao usado."
   }
 }
