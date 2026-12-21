@@ -190,6 +190,10 @@ module.exports = function withBackgroundRuntime(config) {
         path.join(backgroundRoot, 'BackgroundRuntimeBootReceiver.kt'),
         readTemplate('BackgroundRuntimeBootReceiver.kt.template', packageName),
       );
+      ensureFileContents(
+        path.join(backgroundRoot, 'BackgroundRuntimePhoneId.kt'),
+        readTemplate('BackgroundRuntimePhoneId.kt.template', packageName),
+      );
 
       patchMainApplication(
         path.join(javaRoot, ...packagePath, 'MainApplication.kt'),

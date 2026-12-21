@@ -365,6 +365,8 @@ internal data class RuntimeRegistration(
   val apiBaseUrl: String,
   val runtimeDebugInfoEnabled: Boolean,
   val updatedAt: Long,
+  // Shared by every app on the phone (app-community#2129): a new leader adopts it.
+  val phoneId: String = "",
 ) {
   fun toJson(): JSONObject {
     val printerArray = JSONArray()
@@ -398,6 +400,7 @@ internal data class RuntimeRegistration(
       .put("apiBaseUrl", apiBaseUrl)
       .put("runtimeDebugInfoEnabled", runtimeDebugInfoEnabled)
       .put("updatedAt", updatedAt)
+      .put("phoneId", phoneId)
   }
 
   fun isExpired(now: Long = System.currentTimeMillis()): Boolean {
@@ -517,6 +520,7 @@ internal data class RuntimeRegistration(
         runtimeDebugInfoEnabled =
           json.optBoolean("runtimeDebugInfoEnabled", false),
         updatedAt = json.optLong("updatedAt", fallbackUpdatedAt),
+        phoneId = RuntimePhoneId.normalize(json.opt("phoneId")),
       )
     }
   }
@@ -705,6 +709,39 @@ internal object BackgroundRuntimeStore {
   }
 }
 
+/**
+ * phoneId of this app (app-community#2129): its own copy and, when this app
+ * leads, the id the leader hands out. Its own preferences file, so the app
+ * process and the :backgroundRuntime process do not overwrite the
+ * registrations of each other when they save it.
+ */
+internal object BackgroundRuntimePhoneIdStore {
+  private const val PREFERENCES_NAME = "controleonline-background-runtime-phone"
+  private const val PHONE_ID_KEY = "phoneId"
+  private val lock = Any()
+
+  private fun preferences(context: Context) =
+    context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+
+  fun load(context: Context): String = synchronized(lock) {
+    RuntimePhoneId.normalize(preferences(context).getString(PHONE_ID_KEY, ""))
+  }
+
+  fun save(context: Context, phoneId: String) = synchronized(lock) {
+    val normalized = RuntimePhoneId.normalize(phoneId)
+    if (normalized.isNotEmpty()) {
+      preferences(context).edit().putString(PHONE_ID_KEY, normalized).commit()
+    }
+  }
+
+  /** The id of this app, created the first time. */
+  fun loadOrCreate(context: Context): String = synchronized(lock) {
+    load(context).ifEmpty {
+      RuntimePhoneId.create().also { save(context, it) }
+    }
+  }
+}
+
 internal object BackgroundRuntimeLeaderBridge {
   internal const val PORT = 41571
   private const val HOST = "127.0.0.1"
@@ -738,7 +775,25 @@ internal object BackgroundRuntimeLeaderBridge {
     )
   }
 
+  /**
+   * phoneId of the leader, offering the one of this app (app-community#2129).
+   * null without a leader, on an older leader (it answers "ok") or on error.
+   */
+  fun queryPhoneId(offered: String): String? {
+    val line = exchange(
+      JSONObject()
+        .put("type", "phone-id")
+        .put("phoneId", RuntimePhoneId.normalize(offered)),
+    )
+    return RuntimePhoneId.parseReply(line).ifEmpty { null }
+  }
+
   private fun sendPayload(payload: JSONObject): Boolean {
+    return exchange(payload)?.trim() == "ok"
+  }
+
+  /** One request line, one answer line; null without a leader or on error. */
+  private fun exchange(payload: JSONObject): String? {
     return runCatching {
       Socket().use { socket ->
         socket.connect(
@@ -757,9 +812,9 @@ internal object BackgroundRuntimeLeaderBridge {
         val reader = BufferedReader(
           InputStreamReader(socket.getInputStream(), Charsets.UTF_8),
         )
-        reader.readLine()?.trim() == "ok"
+        reader.readLine()
       }
-    }.getOrDefault(false)
+    }.getOrNull()
   }
 }
 
@@ -797,6 +852,7 @@ class BackgroundRuntimeService : Service() {
   private val reconnectJobs = ConcurrentHashMap<String, Job>()
   private val failedSpoolAttempts = ConcurrentHashMap<String, Long>()
   private val socketStateLock = Any()
+  private val phoneIdLock = Any()
   private val localEventClients = ConcurrentHashMap<String, LocalEventClient>()
   private var leaderSocket: ServerSocket? = null
   private var leaderServerJob: Job? = null
@@ -1037,7 +1093,28 @@ class BackgroundRuntimeService : Service() {
     }
   }
 
+  /**
+   * The id this leader hands out (app-community#2129): its own, else the one
+   * offered (by the asking app or a registration), else the newest one among
+   * the registrations it holds, else a new one. Saved the first time.
+   */
+  private fun leaderPhoneId(offered: String): String = synchronized(phoneIdLock) {
+    val stored = BackgroundRuntimePhoneIdStore.load(this)
+    val resolved = RuntimePhoneId.resolveLeader(
+      stored = stored,
+      offered = offered,
+      known = BackgroundRuntimeStore.loadRegistrations(this).values
+        .sortedByDescending { it.updatedAt }
+        .map { it.phoneId },
+    )
+    if (resolved != stored) {
+      BackgroundRuntimePhoneIdStore.save(this, resolved)
+    }
+    resolved
+  }
+
   private suspend fun handleLeaderClient(client: Socket) {
+    var refresh = true
     client.use { socket ->
       runCatching {
         val reader = BufferedReader(
@@ -1056,11 +1133,21 @@ class BackgroundRuntimeService : Service() {
 
         val payload = JSONObject(line)
         when (safeTrim(payload.opt("type"))) {
+          "phone-id" -> {
+            // A JSON answer instead of "ok"; nothing changes in the runtime.
+            refresh = false
+            writer.write(RuntimePhoneId.reply(leaderPhoneId(safeTrim(payload.opt("phoneId")))))
+            writer.newLine()
+            writer.flush()
+            return@runCatching
+          }
+
           "register" -> {
             val registrationJson = payload.optJSONObject("registration")
               ?: throw IllegalArgumentException("registration payload missing")
             val registration = RuntimeRegistration.fromJson(registrationJson)
             BackgroundRuntimeStore.upsertRegistration(this, registration)
+            leaderPhoneId(registration.phoneId)
           }
 
           "remove" -> {
@@ -1084,7 +1171,9 @@ class BackgroundRuntimeService : Service() {
       }
     }
 
-    refreshRuntime()
+    if (refresh) {
+      refreshRuntime()
+    }
   }
 
   private fun syncSocketConnections() {
