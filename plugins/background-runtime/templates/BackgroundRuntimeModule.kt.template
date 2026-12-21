@@ -14,9 +14,12 @@ class BackgroundRuntimeModule(
   @ReactMethod
   fun syncRegistration(json: String, promise: Promise) {
     try {
+      // The phoneId of this app rides along, so a new leader adopts it (app-community#2129).
       val registration = RuntimeRegistration.fromJson(
         JSONObject(json),
         reactApplicationContext.packageName,
+      ).copy(
+        phoneId = BackgroundRuntimePhoneIdStore.loadOrCreate(reactApplicationContext),
       )
 
       BackgroundRuntimeStore.upsertRegistration(
@@ -44,6 +47,28 @@ class BackgroundRuntimeModule(
     } catch (error: Exception) {
       promise.reject("BACKGROUND_RUNTIME_SYNC_FAILED", error)
     }
+  }
+
+  /**
+   * phoneId shared by every app on this phone (app-community#2129), sent with
+   * the push token (ui-common#276). Asks the leader, offering the id of this
+   * app; keeps the leader answer; without a leader, the id of this app.
+   * Off the module thread: the leader may take up to its socket timeout.
+   */
+  @ReactMethod
+  fun getPhoneId(promise: Promise) {
+    Thread {
+      try {
+        val own = BackgroundRuntimePhoneIdStore.loadOrCreate(reactApplicationContext)
+        val leader = BackgroundRuntimeLeaderBridge.queryPhoneId(own)
+        if (leader != null && leader != own) {
+          BackgroundRuntimePhoneIdStore.save(reactApplicationContext, leader)
+        }
+        promise.resolve((leader ?: own).ifEmpty { null })
+      } catch (error: Exception) {
+        promise.resolve(null)
+      }
+    }.start()
   }
 
   @ReactMethod
