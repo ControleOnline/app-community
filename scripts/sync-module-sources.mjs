@@ -23,6 +23,7 @@ const sourceRepositories = new Set([
   'ui-login',
   'ui-logistic',
   'ui-manager',
+  'ui-monitor',
   'ui-orders',
   'ui-people',
   'ui-ppc',
