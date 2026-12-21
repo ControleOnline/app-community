@@ -1,0 +1,60 @@
+package __PACKAGE__.background
+
+import java.util.Locale
+import java.util.UUID
+
+/**
+ * phoneId: one id shared by every ControleOnline app on this phone
+ * (app-community#2129). The apps send it with their push token, and the API
+ * pushes a request to only one app per phone, picked by the request type
+ * (api-platform-integration#420).
+ *
+ * Each app keeps its own copy and offers it to the leader (127.0.0.1:41571).
+ * The leader keeps the first id it gets (or one of the registrations it
+ * already holds) and hands it to every app, so all of them converge to the
+ * same id whichever app leads.
+ *
+ * Plain JVM on purpose: covered by plugins/background-runtime/tests.
+ */
+internal object RuntimePhoneId {
+  private val PATTERN =
+    Regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+  private val REPLY_PATTERN = Regex("\"phoneId\"\\s*:\\s*\"([^\"]*)\"")
+
+  /** Lower-case UUID, or "" when the value is not one. */
+  fun normalize(value: Any?): String {
+    val phoneId = value?.toString()?.trim()?.lowercase(Locale.ROOT).orEmpty()
+    return if (PATTERN.matches(phoneId)) phoneId else ""
+  }
+
+  fun create(): String = UUID.randomUUID().toString()
+
+  /**
+   * Leader side: keeps its own id; without one it adopts the id the app
+   * offers, then the newest id among the registrations it holds, and only
+   * then creates one.
+   */
+  fun resolveLeader(
+    stored: String,
+    offered: String,
+    known: Iterable<String> = emptyList(),
+    newId: () -> String = ::create,
+  ): String {
+    normalize(stored).takeIf { it.isNotEmpty() }?.let { return it }
+    normalize(offered).takeIf { it.isNotEmpty() }?.let { return it }
+    known.map { normalize(it) }.firstOrNull { it.isNotEmpty() }?.let { return it }
+    return normalize(newId())
+  }
+
+  /** Answer line of the leader to {"type":"phone-id"}. */
+  fun reply(phoneId: String): String = "{\"phoneId\":\"${normalize(phoneId)}\"}"
+
+  /**
+   * App side: the id in the leader answer, or "" when there is none (an older
+   * leader answers "ok" to every message, or no answer at all).
+   */
+  fun parseReply(line: String?): String {
+    val match = REPLY_PATTERN.find(line.orEmpty()) ?: return ""
+    return normalize(match.groupValues[1])
+  }
+}
