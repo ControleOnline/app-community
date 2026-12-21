@@ -1,24 +1,18 @@
 {
-  "version": "1.10.288",
+  "version": "1.10.289",
   "rc": 1,
-  "branch": "rc/1.10.288-rc.1",
-  "baseMaster": "fd03566458e82ab2b2edb5fcf5ad4b9691dbb32b",
-  "baseStaging": "45920a2d58fde38848b449e7302d3dd4300a757f",
+  "branch": "rc/1.10.289-rc.1",
+  "baseMaster": "0f45722abf0af5737544fc307f1065f3f3e0dddd",
   "tasks": [
-    2107,
-    2111
+    2107
   ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
+  "hotfix": true,
   "repositories": {
-    "ControleOnline/app-community": "e3080e16e90d9f21e4809e7bd5287ad8184b4765",
-    "ControleOnline/ui-common": "d9c160f56a6b1490b9428b0f983f15b1ae6d7cde"
+    "ControleOnline/app-community": "0f45722abf0af5737544fc307f1065f3f3e0dddd"
   },
-  "packages": {
-    "@controleonline/ui-common": "1.2.164"
-  },
-  "preserves": "rc/1.10.287-rc.1",
   "validation": {
-    "rc1": "On top of staging (rc/1.10.287-rc.1 ui-ppc#55 and rc/1.10.286-rc.1 ui-login#66 preserved). cherry-pick -x cde5817e (#2107 PWA/Cloudflare app side, PR #2109; Kim released it to ship with ui-common#267) + cherry-pick -x e3080e16 (#2111 ui-common 1.2.163 -> 1.2.164, PR #2112). ui-common 1.2.164 = frozen ui-common rc/1.2.164-rc.1 (#267 + #2107), npm gitHead d9c160f = ui-common master. No ui-common file checked by patches/*.json changed between 1.2.163 and 1.2.164; npm run manager:prepare OK against the RC pins from npm."
+    "rc1": "Hotfix de produ\u00e7\u00e3o (CON-1387): 1.10.288 deixou '</IfModule># Installable...' na mesma linha em public/.htaccess (arquivo original sem newline final) e o Apache responde 500 em manager/shop. \u00danico delta: quebra de linha + bump de vers\u00e3o."
   }
 }
