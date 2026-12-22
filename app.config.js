@@ -148,6 +148,7 @@ module.exports = () => {
     './withKioskMode',
     './withLauncherMode',
     './withBackgroundRuntime',
+    './withThermalPrinter',
     './withVectorIconsFonts',
   ];
 
