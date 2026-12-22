@@ -6,7 +6,7 @@ export function applyThemeScrollbarStyles({scrollbarThumb, scrollbarTrack} = {})
   document.documentElement?.toggleAttribute?.('data-co-global-scrollbars', Boolean(scrollbarThumb && scrollbarTrack));
   if (document.getElementById(styleId)) return;
 
-  // ScreenThemeBoundary owns scrollbars inside a themed screen.
+  // Scrollbar colors are global theme tokens; elements may still opt out with data-co-scrollbars.
   const style = document.createElement('style');
   style.id = styleId;
   style.textContent = `

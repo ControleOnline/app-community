@@ -1,25 +1,20 @@
 {
-  "version": "1.10.293",
+  "version": "1.10.285",
   "rc": 1,
-  "branch": "rc/1.10.293-rc.1",
-  "baseMaster": "e091e1574ca864276ecfd44649add02c7629ba61",
-  "baseStaging": "6055cfea",
+  "branch": "rc/1.10.285-rc.1",
+  "baseMaster": "6f5feade7c0b89a2ace7bfe3a2e92778f086aa92",
+  "baseTag": "v1.10.283",
   "tasks": [
-    2129,
-    2057
+    2091,
+    2072
   ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "fc86ddcdd6bd5a129e8ae672db5c38581aeb6a7e",
-    "ControleOnline/ui-common": "27e8cd920039f152a5a992f0799721ed99396dd6",
-    "ControleOnline/ui-ppc": "bc45ee7dc993a5eeccbc7d5a32e06c739409029a"
+    "ControleOnline/app-community": "2372338a878f1d42466d2c5715a5ba13195846f4"
   },
-  "packages": {
-    "@controleonline/ui-common": "1.2.167",
-    "@controleonline/ui-ppc": "1.0.81"
-  },
+  "supersedes": "rc/1.10.284-rc.1",
   "validation": {
-    "rc1": "RC = rc/1.10.292-rc.1 (master e091e157 + task-2129, hoje em staging) + cherry-pick -x da task-2057 (5c97ad6a: ui-ppc 1.0.79 -> 1.0.81). ui-ppc 1.0.81 = master 763202d + ui-ppc#19 (PR #69, merge dev bc45ee7, publicada pelo workflow npm; dev = master em src). jest ui-ppc 19 suites/89 testes; PR app-community#2135 com Android manager/ppc OK."
+    "rc1": "Substitui rc/1.10.284-rc.1 (nunca promovida). #2091: ui-common 1.2.161 (token push por PUT /notifications/push-token, ui-common#243; PWA instalável, ui-common#244) e ui-people 1.0.105 (botão único Notificações, ui-people#57); patches do DefaultProvider.web.js recalculados, pipeline de patches simulado com os pacotes do npm: saída idêntica à da 1.2.160 (18/18). #2072 (cherry-pick de 6c703094): manifest e apple-touch-icon no HTML inicial. PRs dev #2092, #2094 e #2073. Push confirmado em staging no aparelho do Kim em 19/12 (web). Ícones do manifest dependem de api-community#911, ainda fora de staging."
   }
 }

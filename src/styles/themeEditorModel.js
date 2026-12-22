@@ -1,9 +1,8 @@
 import contract from './themeContract.generated';
-import {parseScreenThemeKey} from './screenThemeKeys';
 import {homeMetricFieldLabel} from './homeMetricAppearance';
 const names=new Set(contract.names);
 export const themeColorKey = (token,mode) => `${token}-${mode}`;
-export const tokenFromKey = key => parseScreenThemeKey(key)?.token || key.replace(/-(light|dark)$/,'');
+export const tokenFromKey = key => key.replace(/-(light|dark)$/,'');
 export const isOfficialThemeKey = key => names.has(tokenFromKey(key));
 export function legacyThemeFieldSource(colors, token, mode) {
   const modeKey = themeColorKey(token, mode);

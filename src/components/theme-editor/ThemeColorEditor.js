@@ -8,14 +8,12 @@ import { useThemeRuntime, previewTheme, clearThemePreview, setThemeMode } from '
 import { editorContext, loadDomainTheme, saveThemeChanges } from './themeService';
 import ColorBox from './ColorBox';
 import { describeThemeScope } from '../../styles/themeVariations';
-import { resolveScreenThemeDetails } from '../../styles/screenTheme';
-import { screenThemeKey, parseScreenThemeKey } from '../../styles/screenThemeKeys';
 import {homeMetrics, metricChoice, metricTokens} from '../../styles/homeMetricAppearance';
 import HomeMetricAppearanceControls from './HomeMetricAppearanceControls';
 const emptyColors = Object.freeze({});
 
 // Tool chrome deliberately stays readable while the administrator edits the app palette.
-export default memo(function ThemeColorEditor({ theme, onSaved, onClose, onPreviewColors, selectedTokens = [], search = '', onlyFilled = false, compact = false, screen = null, concise = false, homeMetric = null, fixedHeader = false, fixedMode = false }) {const c = useThemeEditorPalette();const s = editorStyles(c);
+export default memo(function ThemeColorEditor({ theme, onSaved, onClose, onPreviewColors, selectedTokens = [], search = '', onlyFilled = false, compact = false, concise = false, homeMetric = null, fixedHeader = false, fixedMode = false }) {const c = useThemeEditorPalette();const s = editorStyles(c);
   const mobile = useWindowDimensions().width <= 600;
   const [changes, setChanges] = useState({});
   const [error, setError] = useState('');
@@ -29,8 +27,8 @@ export default memo(function ThemeColorEditor({ theme, onSaved, onClose, onPrevi
   const metric = Object.hasOwn(homeMetrics,homeMetric) ? homeMetric : null;
   const chosenTokens = metric ? metricTokens(metric,metricChoice(draft,metric)) : selectedTokens;
   const appliedColors = runtime.preview || runtime.raw || emptyColors;
-  const appliedModes = useMemo(() => ({ light: resolveScreenThemeDetails(appliedColors, 'light', screen?.id), dark: resolveScreenThemeDetails(appliedColors, 'dark', screen?.id) }), [appliedColors, screen?.id]);
-  const draftModes = useMemo(() => ({ light: resolveScreenThemeDetails(draft, 'light', screen?.id), dark: resolveScreenThemeDetails(draft, 'dark', screen?.id) }), [draft, screen?.id]);
+  const appliedModes = useMemo(() => ({ light: resolveManagerThemeDetails(appliedColors, 'light'), dark: resolveManagerThemeDetails(appliedColors, 'dark') }), [appliedColors]);
+  const draftModes = useMemo(() => ({ light: resolveManagerThemeDetails(draft, 'light'), dark: resolveManagerThemeDetails(draft, 'dark') }), [draft]);
   useEffect(() => {setFilter(search);}, [search]);
   useEffect(() => {if (runtime.themeId == null && runtime.status === 'ready') loadDomainTheme().catch(() => {});}, [runtime.themeId, runtime.status, runtime.raw]);
   useEffect(() => () => clearThemePreview(owner.current), []);
@@ -52,17 +50,18 @@ export default memo(function ThemeColorEditor({ theme, onSaved, onClose, onPrevi
   const edit = (key, value) => {setChanges((current) => {
       const token = tokenFromKey(key);
       const initial = {};
-      if (!parseScreenThemeKey(key) && /-(light|dark)$/.test(key) && !Object.hasOwn(raw, `${token}-light`) && !Object.hasOwn(raw, `${token}-dark`) && Object.hasOwn(raw, token)) {
+      if (/-(light|dark)$/.test(key) && !Object.hasOwn(raw, `${token}-light`) && !Object.hasOwn(raw, `${token}-dark`) && Object.hasOwn(raw, token)) {
         initial[`${token}-light`] = raw[token];initial[`${token}-dark`] = raw[token];
       }
       return { ...initial, ...current, [key]: value };
     });setError('');};
   const field = (token, mode) => {
-    const key = screen ? screenThemeKey(screen.id, token, mode) : themeColorKey(token, mode);
+    // Colors are global theme tokens only; per-screen keys no longer exist (#1460).
+    const key = themeColorKey(token, mode);
     const own = describeResolvedThemeColor(draftModes[mode], token);
-    const direct = screen ? draft[key] || '' : themeFieldValue(draft, token, mode);
+    const direct = themeFieldValue(draft, token, mode);
     const variation = contract.variants?.[token];
-    const value = (screen || variation || metric) && !direct ? own.value : direct;
+    const value = (variation || metric) && !direct ? own.value : direct;
     const inherited = !Object.hasOwn(draft, `${token}-light`) && !Object.hasOwn(draft, `${token}-dark`) && !!raw[token];
     const invalid = !validThemeValue(token, String(value));
     const applied = describeResolvedThemeColor(appliedModes[mode], token);
@@ -77,13 +76,13 @@ export default memo(function ThemeColorEditor({ theme, onSaved, onClose, onPrevi
         label={`${concise ? token : themeFieldLabel(token,t)} — ${mode === 'light' ? t("claro") : t("escuro")}`}
         onChangeText={(value) => edit(key, normalizeThemeValue(token, value))} /></View>}
       </View>
-      {concise ? <Text style={s.caption}>{screen ? direct ? t("Cor própria desta tela") : t("Usando a cor global") : t("Cor global{{v0}}", { v0: variation ? t(" desta finalidade") : '' })}{!value ? t(" · sem valor") : ''}</Text> : <>
+      {concise ? <Text style={s.caption}>{t("Cor global{{v0}}", { v0: variation ? t(" desta finalidade") : '' })}{!value ? t(" · sem valor") : ''}</Text> : <>
         <Text selectable style={[s.key, mobile && { fontSize: 12 }]}>{t("Cadastro: ")}{inherited ? t("{{v0}} · compartilhado", { v0: token }) : key}{value ? '' : t(" · sem valor direto")}</Text>
         {!!variation && <Text style={s.caption}>{direct ? t("Cor própria da variação. Padrão {{v0}} preservado.", { v0: variation.base }) : t("Herdando {{v0}} neste modo. Editar cria uma cor somente para esta variação.", { v0: variation.base })}</Text>}
         {!!own.value && own.source !== key && own.source !== token && <Text selectable style={[s.key, mobile && { fontSize: 12 }]}>{t("Neste cadastro: ")}{own.value}{t(" · origem: ")}{own.source}</Text>}
         <Text selectable style={[s.key, mobile && { fontSize: 12 }]}>{t("Aplicação: ")}{applied.value || t("Sem valor aplicado")}{t(" · origem: ")}{applied.source || t("sem variável cadastrada")}</Text>
       </>}
-      {!!(screen || variation || (metric && metricChoice(draft,metric)!=='default')) && !!direct && <Pressable accessibilityRole="button" accessibilityLabel={t("Usar padrão {{v0}} {{v1}}", { v0: token, v1: mode==='light'?t("claro"):t("escuro") })} disabled={saving} onPress={() => edit(key, '')} style={s.button}><Text style={{color:c.buttonTextSecondary}}>{screen ? t("Usar cor global") : t("Usar padrão")}</Text></Pressable>}
+      {!!(variation || (metric && metricChoice(draft,metric)!=='default')) && !!direct && <Pressable accessibilityRole="button" accessibilityLabel={t("Usar padrão {{v0}} {{v1}}", { v0: token, v1: mode==='light'?t("claro"):t("escuro") })} disabled={saving} onPress={() => edit(key, '')} style={s.button}><Text style={{color:c.buttonTextSecondary}}>{t("Usar padrão")}</Text></Pressable>}
     </View>;
   };
   const groups = contract.groups.map((group) => ({ ...group, tokens: group.tokens.filter((token) => {
