@@ -1,14 +1,15 @@
 {
   "version": "1.10.294",
-  "rc": 5,
-  "branch": "rc/1.10.294-rc.5",
+  "rc": 6,
+  "branch": "rc/1.10.294-rc.6",
   "baseMaster": "e091e1574ca864276ecfd44649add02c7629ba61",
-  "baseStaging": "7ca9971ff0b5b345c364f2bd63df509b3c38f148",
+  "baseStaging": "6544bd4569b16aaca2d1db0a48fd234c501dc35b",
   "tasks": [
     55,
     406,
     407,
-    2155
+    2155,
+    2158
   ],
   "taskRepository": "ControleOnline/api-platform-integration",
   "frozen": true,
@@ -25,8 +26,8 @@
     "@controleonline/ui-orders": "1.3.62",
     "@controleonline/ui-products": "1.0.58"
   },
-  "preserves": "rc/1.10.294-rc.4 (staging: api-platform-integration#406, #407; ui-products#55)",
+  "preserves": "rc/1.10.294-rc.5 (staging: #2155 + rc.4)",
   "validation": {
-    "rc5": "Sobre o staging (rc/1.10.294-rc.4 preservada) + cherry-pick -x da task-2155 (app-community#2155, PR #2156): só .github/actions/android-build/action.yml, .github/workflows/deploy.yml e app.config.js; sem as variáveis APP_*/WEB_TARGET/PUBLISH_PLAY o comportamento da Controle Online não muda. Android dos 9 apps e webOS passaram no PR #2156."
+    "rc6": "Sobre o staging (rc.5 preservada) + cherry-pick -x da task-2158 (app-community#2158, PR #2159): job android-custom com ANDROID_MATRIX opcional (app_type/package_name/expo_name por entrada), RELEASE_TITLE_PREFIX e variáveis do configure via env; matriz estática do android intacta. Só action.yml e deploy.yml; baseline-checks e source-policy passaram no PR."
   }
 }
