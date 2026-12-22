@@ -59,6 +59,7 @@
       "./withKioskMode",
       "./withLauncherMode",
       "./withBackgroundRuntime",
+      "./withThermalPrinter",
       "./withVectorIconsFonts",
       [
         "expo-build-properties",
