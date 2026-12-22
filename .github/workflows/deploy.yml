@@ -399,6 +399,7 @@ jobs:
           name_prefix: ${{ vars.APP_NAME_PREFIX }}
           assets_variant: ${{ vars.ASSETS_VARIANT }}
           key_alias: ${{ vars.ANDROID_KEY_ALIAS }}
+          release_title_prefix: ${{ vars.RELEASE_TITLE_PREFIX }}
           display_name: ${{ matrix.display_name }}
           api_entrypoint: ${{ needs.configure.outputs.api }}
           domain: ${{ matrix.app_domain }}
