@@ -1,28 +1,28 @@
 {
   "version": "1.10.294",
-  "rc": 2,
-  "branch": "rc/1.10.294-rc.2",
+  "rc": 3,
+  "branch": "rc/1.10.294-rc.3",
   "baseMaster": "e091e1574ca864276ecfd44649add02c7629ba61",
-  "baseStaging": "e56008adf28b5d0125f5dfe09509fc8aa320682e",
+  "baseStaging": "ae03bdc4dadf9692accda0258157bc9709cace1e",
   "tasks": [
-    406
+    406,
+    407
   ],
   "taskRepository": "ControleOnline/api-platform-integration",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "e56008adf28b5d0125f5dfe09509fc8aa320682e",
+    "ControleOnline/app-community": "ae03bdc4dadf9692accda0258157bc9709cace1e",
     "ControleOnline/ui-common": "27e8cd920039f152a5a992f0799721ed99396dd6",
     "ControleOnline/ui-ppc": "bc45ee7dc993a5eeccbc7d5a32e06c739409029a",
-    "ControleOnline/ui-orders": "c9008e339af8471ed505af61aa3dd1f9fa54659e"
+    "ControleOnline/ui-orders": "0ffd5f5d2c829efe56bee4d2d468f86225b0a2b4"
   },
   "packages": {
     "@controleonline/ui-common": "1.2.167",
     "@controleonline/ui-ppc": "1.0.81",
-    "@controleonline/ui-orders": "1.3.61"
+    "@controleonline/ui-orders": "1.3.62"
   },
-  "preserves": "rc/1.10.294-rc.1 (staging, deploy web falhou) e rc/1.10.293-rc.1 (staging e produção v1.10.293)",
+  "preserves": "rc/1.10.294-rc.2 (staging: api-platform-integration#406)",
   "validation": {
-    "rc1": "Sobre o staging (rc/1.10.293-rc.1). Só package.json/app.json: @controleonline/ui-orders 1.3.59 -> 1.3.61 (rc/1.3.61-rc.1 = staging do ui-orders + cherry-pick -x da parte de tela da task 406; PR ui-orders#92). Card do pedido mostra o depósito/modalidade separado do status. force_deploy: não usado.",
-    "rc2": "O deploy web da rc.1 falhou em manager:prepare ('PDV cache dependency changed'): os patches do app (patches/*.json) fixam a versão do @controleonline/ui-orders. Os arquivos sobrepostos pelos patches (AddProductScreen, useCheckoutPaymentOptionsLoader, checkout...) não mudam entre ui-orders 1.3.59 e 1.3.61 (só OrderHistoryCard/orderHistoryHelpers, teste, docs e manifesto), então só a versão fixada nos patches passa de 1.3.59 para 1.3.61."
+    "rc3": "Sobre o staging (rc/1.10.294-rc.2 preservada). Só package.json e patches/*.json: @controleonline/ui-orders 1.3.61 -> 1.3.62 (lucro e financeiro do pedido Mercado Livre na tela de detalhes financeiros, api-platform-integration#407; ui-orders PRs #93/#94). Os patches fixam a versão do ui-orders; os arquivos sobrepostos (AddProductScreen, checkout, OrderHistoryCard...) não mudam entre 1.3.61 e 1.3.62 (só OrderDetailsView, novo OrderMercadoLivreFinance, serviço e teste). force_deploy: não usado."
   }
 }
