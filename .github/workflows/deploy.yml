@@ -78,11 +78,15 @@ jobs:
         env:
           # Optional JSON {"include":[...]} (forks) that replaces the Android job below by android-custom.
           ANDROID_MATRIX_OVERRIDE: ${{ vars.ANDROID_MATRIX }}
+          VAR_WEB_TARGET: ${{ vars.WEB_TARGET }}
+          VAR_APP_API_ENTRYPOINT: ${{ vars.APP_API_ENTRYPOINT }}
+          VAR_APP_SOCKET: ${{ vars.APP_SOCKET }}
+          VAR_WEB_MANAGER_DOMAIN: ${{ vars.WEB_MANAGER_DOMAIN }}
         run: |
           set -e
           ENV="${{ github.event.inputs.environment || github.ref_name }}"
           # Fork overrides (repository variables, app-community#2155); unset keeps Controle Online as is.
-          WEB_TARGET="${{ vars.WEB_TARGET || 'ftp' }}"
+          WEB_TARGET="${VAR_WEB_TARGET:-ftp}"
           case "$WEB_TARGET" in ftp|cloudflare|none) ;; *) echo "WEB_TARGET inválido: $WEB_TARGET (ftp|cloudflare|none)"; exit 1 ;; esac
           case "$ENV" in
             dev)
@@ -118,9 +122,9 @@ jobs:
               ;;
           esac
           if [ "$ENV" = "master" ]; then
-            API="${{ vars.APP_API_ENTRYPOINT }}"; API="${API:-https://api.controleonline.com}"
-            SOCK="${{ vars.APP_SOCKET }}"; SOCK="${SOCK:-wss://api.controleonline.com}"
-            MANAGER_DOMAIN="${{ vars.WEB_MANAGER_DOMAIN }}"; MANAGER_DOMAIN="${MANAGER_DOMAIN:-https://manager.controleonline.com}"
+            API="${VAR_APP_API_ENTRYPOINT:-https://api.controleonline.com}"
+            SOCK="${VAR_APP_SOCKET:-wss://api.controleonline.com}"
+            MANAGER_DOMAIN="${VAR_WEB_MANAGER_DOMAIN:-https://manager.controleonline.com}"
           fi
           ANDROID_MATRIX=""
           if [ -n "${ANDROID_MATRIX_OVERRIDE:-}" ]; then
