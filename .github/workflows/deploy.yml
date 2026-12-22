@@ -76,7 +76,7 @@ jobs:
     steps:
       - id: set
         env:
-          # Optional JSON {"include":[...]} replacing the Android matrix (forks); entries accept app_type, package_name and expo_name.
+          # Optional JSON {"include":[...]} (forks) that replaces the Android job below by android-custom.
           ANDROID_MATRIX_OVERRIDE: ${{ vars.ANDROID_MATRIX }}
         run: |
           set -e
@@ -122,7 +122,7 @@ jobs:
             SOCK="${{ vars.APP_SOCKET }}"; SOCK="${SOCK:-wss://api.controleonline.com}"
             MANAGER_DOMAIN="${{ vars.WEB_MANAGER_DOMAIN }}"; MANAGER_DOMAIN="${MANAGER_DOMAIN:-https://manager.controleonline.com}"
           fi
-          ANDROID_MATRIX='{"include":[{"display_name":"Checkout","app_domain":"https://checkout.controleonline.com","track":"internal","release_status":"draft"},{"display_name":"CRM","app_domain":"https://crm.controleonline.com","track":"internal","release_status":"completed"},{"display_name":"Delivery","app_domain":"https://delivery.controleonline.com","track":"internal","release_status":"draft"},{"display_name":"Gestor","app_domain":"https://manager.controleonline.com","track":"internal","release_status":"completed"},{"display_name":"PDV","app_domain":"https://pos.controleonline.com","track":"internal","release_status":"completed"},{"display_name":"PCP","app_domain":"https://ppc.controleonline.com","track":"internal","release_status":"completed"},{"display_name":"Service","app_domain":"https://service.controleonline.com","track":"internal","release_status":"completed","play_changes_not_sent_for_review":"true"},{"display_name":"Marketing","app_domain":"https://mkt.controleonline.com","track":"internal","release_status":"draft","publish_play":"false"}]}'
+          ANDROID_MATRIX=""
           if [ -n "${ANDROID_MATRIX_OVERRIDE:-}" ]; then
             ANDROID_MATRIX=$(echo "$ANDROID_MATRIX_OVERRIDE" | node -e 'const m=JSON.parse(require("fs").readFileSync(0,"utf8"));if(!Array.isArray(m.include)||!m.include.length)process.exit(1);console.log(JSON.stringify(m))') || { echo "ANDROID_MATRIX inválida"; exit 1; }
           fi
@@ -383,7 +383,90 @@ jobs:
   android:
     name: "3 · Android ${{ matrix.app_domain }}"
     needs: [configure, production-gate]
-    if: needs.configure.outputs.env == 'master' && needs.configure.outputs.publish_native == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.skip_android)
+    if: needs.configure.outputs.android_matrix == '' && needs.configure.outputs.env == 'master' && needs.configure.outputs.publish_native == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.skip_android)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - display_name: Checkout
+            app_domain: https://checkout.controleonline.com
+            track: internal
+            release_status: draft
+          - display_name: CRM
+            app_domain: https://crm.controleonline.com
+            track: internal
+            release_status: completed
+          - display_name: Delivery
+            app_domain: https://delivery.controleonline.com
+            track: internal
+            release_status: draft
+          - display_name: Gestor
+            app_domain: https://manager.controleonline.com
+            track: internal
+            release_status: completed
+          - display_name: PDV
+            app_domain: https://pos.controleonline.com
+            track: internal
+            release_status: completed
+          - display_name: PCP
+            app_domain: https://ppc.controleonline.com
+            track: internal
+            release_status: completed
+          - display_name: Service
+            app_domain: https://service.controleonline.com
+            track: internal
+            release_status: completed
+            # Play refuses to auto-send this app's edits for review (app-community#1491):
+            # the version stays pending and someone sends it for review in the Play Console.
+            play_changes_not_sent_for_review: "true"
+          - display_name: Marketing
+            app_domain: https://mkt.controleonline.com
+            track: internal
+            release_status: draft
+            publish_play: "false"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/android-build
+        with:
+          app_type: ""
+          package_prefix: ${{ vars.APP_PACKAGE_PREFIX }}
+          name_prefix: ${{ vars.APP_NAME_PREFIX }}
+          assets_variant: ${{ vars.ASSETS_VARIANT }}
+          key_alias: ${{ vars.ANDROID_KEY_ALIAS }}
+          release_title_prefix: ${{ vars.RELEASE_TITLE_PREFIX }}
+          display_name: ${{ matrix.display_name }}
+          api_entrypoint: ${{ needs.configure.outputs.api }}
+          domain: ${{ matrix.app_domain }}
+          manager_app: ${{ needs.configure.outputs.manager_domain }}
+          socket: ${{ needs.configure.outputs.socket }}
+          build_aab: "true"
+          build_apk: "true"
+          publish_play: ${{ (vars.PUBLISH_PLAY || 'true') == 'true' && (matrix.publish_play || 'true') || 'false' }}
+          publish_github: "true"
+          bump_version_code_from_package: "true"
+          play_track: ${{ matrix.track }}
+          play_status: ${{ matrix.release_status }}
+          play_changes_not_sent_for_review: ${{ matrix.play_changes_not_sent_for_review || 'false' }}
+        env:
+          CERT: ${{ secrets.CERT }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_SERVICE_ACCOUNT_JSON: ${{ secrets.ANDROID_SERVICE_ACCOUNT_JSON }}
+          FIREBASE_GOOGLE_SERVICES_JSON: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON }}
+          GMAPS_GOOGLE_CLIENT_ID: ${{ secrets.GMAPS_GOOGLE_CLIENT_ID }}
+          NEW_RELIC_LICENSE_KEY: ${{ secrets.NEW_RELIC_LICENSE_KEY }}
+          NEW_RELIC_APPLICATION_ID: ${{ secrets.NEW_RELIC_APPLICATION_ID }}
+          NEW_RELIC_ACCOUNT_ID: ${{ secrets.NEW_RELIC_ACCOUNT_ID }}
+          NEW_RELIC_TRUST_KEY: ${{ secrets.NEW_RELIC_TRUST_KEY }}
+          NEW_RELIC_BEACON: ${{ secrets.NEW_RELIC_BEACON }}
+          NEW_RELIC_ERROR_BEACON: ${{ secrets.NEW_RELIC_ERROR_BEACON }}
+
+  # Same as the android job, with the matrix coming from vars.ANDROID_MATRIX (forks); entries accept
+  # app_type, package_name and expo_name next to the keys used above.
+  android-custom:
+    name: "3 · Android ${{ matrix.display_name }}"
+    needs: [configure, production-gate]
+    if: needs.configure.outputs.android_matrix != '' && needs.configure.outputs.env == 'master' && needs.configure.outputs.publish_native == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.skip_android)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
