@@ -71,11 +71,15 @@ jobs:
       publish_native: ${{ steps.set.outputs.publish_native }}
       web_app_type: ${{ steps.set.outputs.web_app_type }}
       web_matrix: ${{ steps.set.outputs.web_matrix }}
+      web_target: ${{ steps.set.outputs.web_target }}
     steps:
       - id: set
         run: |
           set -e
           ENV="${{ github.event.inputs.environment || github.ref_name }}"
+          # Fork overrides (repository variables, app-community#2155); unset keeps Controle Online as is.
+          WEB_TARGET="${{ vars.WEB_TARGET || 'ftp' }}"
+          case "$WEB_TARGET" in ftp|cloudflare|none) ;; *) echo "WEB_TARGET inválido: $WEB_TARGET (ftp|cloudflare|none)"; exit 1 ;; esac
           case "$ENV" in
             dev)
               API=https://d.controleonline.com
@@ -109,7 +113,13 @@ jobs:
               exit 1
               ;;
           esac
+          if [ "$ENV" = "master" ]; then
+            API="${{ vars.APP_API_ENTRYPOINT }}"; API="${API:-https://api.controleonline.com}"
+            SOCK="${{ vars.APP_SOCKET }}"; SOCK="${SOCK:-wss://api.controleonline.com}"
+            MANAGER_DOMAIN="${{ vars.WEB_MANAGER_DOMAIN }}"; MANAGER_DOMAIN="${MANAGER_DOMAIN:-https://manager.controleonline.com}"
+          fi
           {
+            echo "web_target=$WEB_TARGET"
             echo "env=$ENV"
             echo "api=$API"
             echo "socket=$SOCK"
@@ -202,7 +212,7 @@ jobs:
       EXPO_PUBLIC_MANAGER_LAYOUT: ${{ needs.configure.outputs.env == 'master' && (vars.MANAGER_LAYOUT || 'legacy') || 'modern' }}
     name: "2 · Web ${{ matrix.ftp_product }} (${{ needs.configure.outputs.env }})"
     needs: [configure, production-gate]
-    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.skip_web) }}
+    if: ${{ needs.configure.outputs.web_target == 'ftp' && !(github.event_name == 'workflow_dispatch' && inputs.skip_web) }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -265,6 +275,50 @@ jobs:
           NEW_RELIC_ERROR_BEACON: ${{ secrets.NEW_RELIC_ERROR_BEACON }}
           # Public key of the Firebase Web Push certificate (optional; not a secret).
           FIREBASE_WEB_VAPID_KEY: ${{ vars.FIREBASE_WEB_VAPID_KEY }}
+
+  # Fork front on Cloudflare Pages (WEB_TARGET=cloudflare): exports only the Manager (Gestor)
+  # and publishes it with wrangler (direct upload, no GitHub integration).
+  web-cloudflare:
+    name: "2 · Web Gestor → Cloudflare Pages (${{ needs.configure.outputs.env }})"
+    needs: [configure, production-gate]
+    if: ${{ needs.configure.outputs.web_target == 'cloudflare' && !(github.event_name == 'workflow_dispatch' && inputs.skip_web) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      EXPO_PUBLIC_MANAGER_LAYOUT: ${{ needs.configure.outputs.env == 'master' && (vars.MANAGER_LAYOUT || 'legacy') || 'modern' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/web-export-deploy
+        with:
+          app_type: ""
+          zoom: ${{ needs.configure.outputs.env != 'master' && '100' || '' }}
+          api_entrypoint: ${{ needs.configure.outputs.api }}
+          socket: ${{ needs.configure.outputs.socket }}
+          domain: ${{ needs.configure.outputs.manager_domain }}
+          skip_ftp: "true"
+        env:
+          NEW_RELIC_LICENSE_KEY: ${{ secrets.NEW_RELIC_LICENSE_KEY }}
+          NEW_RELIC_APPLICATION_ID: ${{ secrets.NEW_RELIC_APPLICATION_ID }}
+          NEW_RELIC_ACCOUNT_ID: ${{ secrets.NEW_RELIC_ACCOUNT_ID }}
+          NEW_RELIC_TRUST_KEY: ${{ secrets.NEW_RELIC_TRUST_KEY }}
+          NEW_RELIC_BEACON: ${{ secrets.NEW_RELIC_BEACON }}
+          NEW_RELIC_ERROR_BEACON: ${{ secrets.NEW_RELIC_ERROR_BEACON }}
+          FIREBASE_WEB_VAPID_KEY: ${{ vars.FIREBASE_WEB_VAPID_KEY }}
+      - name: Require Cloudflare settings
+        env:
+          CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          [ -n "$CLOUDFLARE_PAGES_PROJECT" ] || { echo "::error::vars.CLOUDFLARE_PAGES_PROJECT is empty"; exit 1; }
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "::error::secret CLOUDFLARE_API_TOKEN is empty"; exit 1; }
+          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || { echo "::error::secret CLOUDFLARE_ACCOUNT_ID is empty"; exit 1; }
+      - name: Publish to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=${{ vars.CLOUDFLARE_PAGES_PROJECT }} --branch=${{ needs.configure.outputs.env == 'master' && 'main' || needs.configure.outputs.env }} --commit-dirty=true
 
   tests:
     name: "3 · Staging browser tests"
@@ -367,6 +421,10 @@ jobs:
       - uses: ./.github/actions/android-build
         with:
           app_type: ""
+          package_prefix: ${{ vars.APP_PACKAGE_PREFIX }}
+          name_prefix: ${{ vars.APP_NAME_PREFIX }}
+          assets_variant: ${{ vars.ASSETS_VARIANT }}
+          key_alias: ${{ vars.ANDROID_KEY_ALIAS }}
           display_name: ${{ matrix.display_name }}
           api_entrypoint: ${{ needs.configure.outputs.api }}
           domain: ${{ matrix.app_domain }}
@@ -374,7 +432,7 @@ jobs:
           socket: ${{ needs.configure.outputs.socket }}
           build_aab: "true"
           build_apk: "true"
-          publish_play: ${{ matrix.publish_play || 'true' }}
+          publish_play: ${{ (vars.PUBLISH_PLAY || 'true') == 'true' && (matrix.publish_play || 'true') || 'false' }}
           publish_github: "true"
           bump_version_code_from_package: "true"
           play_track: ${{ matrix.track }}
