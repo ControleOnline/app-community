@@ -1,18 +1,18 @@
 {
   "version": "1.10.294",
-  "rc": 13,
-  "branch": "rc/1.10.294-rc.13",
+  "rc": 14,
+  "branch": "rc/1.10.294-rc.14",
   "baseMaster": "c5d5a3442a18da7f937337f60c4f57b381cbd19f",
-  "baseStaging": "b878855423a5d8db28d934cf5d80e102c467b05b",
+  "baseStaging": "9d336066e36dbd16500990ec3f26b7a7e7a7a344",
   "tasks": [
-    91
+    94
   ],
   "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "b878855423a5d8db28d934cf5d80e102c467b05b",
+    "ControleOnline/app-community": "9d336066e36dbd16500990ec3f26b7a7e7a7a344",
     "ControleOnline/ui-common": "92935aba79e2684080ff0f7cd3ee373c16abf5f6",
-    "ControleOnline/ui-ppc": "63719448ca6a2a44c4c9626c0cc240cb99dda06b",
+    "ControleOnline/ui-ppc": "6265e887c424f63e90a291154f6ae7c4661508a5",
     "ControleOnline/ui-orders": "c3f523a2a70e5ae42a7a3959efb3903747207d3d",
     "ControleOnline/ui-products": "8ca47aef16ed8cc22c80ba4362b1b7193e11b05f",
     "ControleOnline/ui-shop": "0a7187b22556befd1af24721bf2f43d105db391a",
@@ -21,13 +21,13 @@
   },
   "packages": {
     "@controleonline/ui-common": "1.2.169",
-    "@controleonline/ui-ppc": "1.0.86",
+    "@controleonline/ui-ppc": "1.0.87",
     "@controleonline/ui-orders": "1.3.63",
     "@controleonline/ui-products": "1.0.59",
     "@controleonline/ui-shop": "1.0.22",
     "@controleonline/ui-logistic": "1.0.46"
   },
-  "preserves": "rc/1.10.294-rc.12 (staging: tasks 55,59,77,80,83,84,85,406,407,2155,2158,2164)",
+  "preserves": "rc/1.10.294-rc.13 (staging: tasks 55,59,77,80,83,84,85,91,406,407,2155,2158,2164)",
   "validation": {
     "rc6": "Sobre o staging (rc.5 preservada) + cherry-pick -x da task-2158 (app-community#2158, PR #2159): job android-custom com ANDROID_MATRIX opcional (app_type/package_name/expo_name por entrada), RELEASE_TITLE_PREFIX e variáveis do configure via env; matriz estática do android intacta. Só action.yml e deploy.yml; baseline-checks e source-policy passaram no PR.",
     "rc7": "Sobre o staging (rc/1.10.294-rc.6 preservada). Só package.json: @controleonline/ui-products 1.0.58 -> 1.0.59 e @controleonline/ui-shop 1.0.20 -> 1.0.22 (campos de estoque no cadastro e produto sem estoque em cinza com Avise-me quando chegar na vitrine; api-platform-products#75, PRs ui-products#72-#74 e ui-shop#41-#43). Atenção: ui-shop 1.0.22 inclui também a 1.0.21 (app-community#1761), que o staging ainda não tinha. force_deploy: não usado. Patches (manager-audit-fixes, manager-pdv, manager-products, single-item-flow) reapontados de ui-products 1.0.58 para 1.0.59; os arquivos alvo dos patches são idênticos entre as duas versões.",
@@ -36,7 +36,8 @@
     "rc10": "Sobre o staging (rc/1.10.294-rc.9 preservada). Só package.json: @controleonline/ui-ppc 1.0.82 -> 1.0.83 (câmera embutida da Conferência com display-camera-scan off|front|back, ControleOnline/ui-ppc#77, PRs ui-ppc#78 e #79; RC de pacote = staging + só a task). expo-camera ~17.0.10 e a permissão de câmera (CAMERA / NSCameraUsageDescription / plugin expo-camera) já existem no app. Nenhum patch aponta ui-ppc. force_deploy: não usado. O gate limita o manifesto a 5 tasks: tasks traz a desta RC (ui-ppc#77) e preservedTasks as já presentes no staging.",
     "rc11": "Sobre o staging (rc/1.10.294-rc.10 preservada). Só package.json: @controleonline/ui-ppc 1.0.83 -> 1.0.84 (câmera de leitura por display e não por tipo; botão do topo com a câmera configurada e troca frontal/traseira, ControleOnline/ui-ppc#80, PRs ui-ppc#81 e #82; RC de pacote = staging + só a task). A opção de configuração display-camera-scan na tela do dispositivo (ui-common) fica pendente. Nenhum patch aponta ui-ppc. force_deploy: não usado.",
     "rc12": "Sobre o staging (rc/1.10.294-rc.11 preservada). Só package.json: @controleonline/ui-ppc 1.0.84 -> 1.0.85 (display de separação: imprimir etiquetas de envio todas/por produto, bipar etiqueta embala e tira o pacote da lista, auto-print só Flex/agência, opção display-packing-item-scan; ControleOnline/ui-ppc#83, #84, #85, PRs ui-ppc#87, #90 e RC #88; RC de pacote = staging + só a task). A opção display-packing-item-scan na tela do dispositivo (ui-common) fica pendente; a chave é gravada direto. Nenhum patch aponta ui-ppc. force_deploy: não usado.",
-    "rc13": "Sobre o staging (rc/1.10.294-rc.12 preservada). Só package.json: @controleonline/ui-ppc 1.0.85 -> 1.0.86 (app Android com impressora fixa mostra os botões de imprimir etiqueta, todas e por linha, e imprime via API que rasteriza e enfileira ESC/POS com corte por etiqueta; polling da separação com display_id correto; ControleOnline/ui-ppc#91, PR ui-ppc#92 e RC #93; par api-platform-integration#476, api-community rc.20). RC de pacote = staging + só a task. force_deploy: não usado."
+    "rc13": "Sobre o staging (rc/1.10.294-rc.12 preservada). Só package.json: @controleonline/ui-ppc 1.0.85 -> 1.0.86 (app Android com impressora fixa mostra os botões de imprimir etiqueta, todas e por linha, e imprime via API que rasteriza e enfileira ESC/POS com corte por etiqueta; polling da separação com display_id correto; ControleOnline/ui-ppc#91, PR ui-ppc#92 e RC #93; par api-platform-integration#476, api-community rc.20). RC de pacote = staging + só a task. force_deploy: não usado.",
+    "rc14": "Sobre o staging (rc/1.10.294-rc.13 preservada). Só package.json: @controleonline/ui-ppc 1.0.86 -> 1.0.87 (bip a cada leitura na separação, respeitando notification-sound-enabled; ControleOnline/ui-ppc#94, PR ui-ppc#95 e RC #96). RC de pacote = staging + só a task. force_deploy: não usado."
   },
   "extraTasks": [
     "ControleOnline/api-platform-products#75"
@@ -49,6 +50,7 @@
     83,
     84,
     85,
+    91,
     406,
     407,
     2155,
