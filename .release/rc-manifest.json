@@ -1,21 +1,22 @@
 {
-  "version": "1.10.296",
+  "version": "1.10.297",
   "rc": 1,
-  "branch": "rc/1.10.296-rc.1",
-  "baseMaster": "c5d5a3442a18da7f937337f60c4f57b381cbd19f",
+  "branch": "rc/1.10.297-rc.1",
+  "baseMaster": "c7383d9e3b309ba6bb677fb6d57f437e846fa370",
+  "baseStaging": "efe11360cde43c1614cf0d53127ba298024bdbe2",
   "tasks": [
-    55
+    406
   ],
-  "taskRepository": "ControleOnline/ui-products",
+  "taskRepository": "ControleOnline/api-platform-integration",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "3502f4b5c0b07efbbaf353e4b5d924fc473fe258",
-    "ControleOnline/ui-products": "d7c7725474957b2bee388b90aad076651a115c6e"
+    "ControleOnline/app-community": "c7383d9e3b309ba6bb677fb6d57f437e846fa370",
+    "ControleOnline/ui-orders": "c9008e339af8471ed505af61aa3dd1f9fa54659e"
   },
   "packages": {
-    "@controleonline/ui-products": "1.0.58"
+    "@controleonline/ui-orders": "1.3.61"
   },
   "validation": {
-    "rc1": "RC = master c5d5a344 (v1.10.295) + cherry-pick -x do commit de freeze 3502f4b5 da rc/1.10.294-rc.4 homologada (ui-products#55): pin @controleonline/ui-products 1.0.56 -> 1.0.58 e locks em patches/* (manager-audit-fixes, manager-pdv, manager-products, variante 1.0.58 do single-item-flow). Diff de package.json/patches identico ao homologado. ui-products 1.0.58 publicado em master (PR ui-products#75, tag v1.0.58, tree 6b04f07 = RC homologada). Publicacao direta pela regra temporaria agents-brain-community#595 (card em Deploy); staging nao foi tocado. force_deploy: true (politica temporaria de forca)."
+    "rc1": "RC = master c7383d9e (v1.10.296) + the homologated delta of rc/1.10.294-rc.2 (api-platform-integration#406): pin @controleonline/ui-orders 1.3.59 -> 1.3.61 and the ui-orders locks in patches/* (manager-audit-fixes, manager-pdv, single-item-flow, single-item). npm ui-orders 1.3.61 = production 1.3.60 + only the #406 files (OrderHistoryCard, orderHistoryHelpers, test). npm run manager:prepare with every @controleonline pin unpacked from npm: exit 0; the audit overlay skips OrderHistoryCard.js, so the #406 card is preserved. Direct publication under the temporary Deploy-column rule (agents-brain-community#595); staging untouched. force_deploy: true (temporary force policy)."
   }
 }
