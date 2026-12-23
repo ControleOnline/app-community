@@ -1,23 +1,21 @@
 {
-  "version": "1.10.295",
+  "version": "1.10.296",
   "rc": 1,
-  "branch": "rc/1.10.295-rc.1",
-  "baseMaster": "7c28178211c30dd0f85b4920c602b5e87a0cd255",
+  "branch": "rc/1.10.296-rc.1",
+  "baseMaster": "c5d5a3442a18da7f937337f60c4f57b381cbd19f",
   "tasks": [
-    2074
+    55
   ],
-  "taskRepository": "ControleOnline/app-community",
+  "taskRepository": "ControleOnline/ui-products",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "3aecba446c7b4a1d8ade446be1f1d044f2658d7e",
-    "ControleOnline/ui-common": "27e8cd920039f152a5a992f0799721ed99396dd6",
-    "ControleOnline/ui-ppc": "bc45ee7dc993a5eeccbc7d5a32e06c739409029a"
+    "ControleOnline/app-community": "3502f4b5c0b07efbbaf353e4b5d924fc473fe258",
+    "ControleOnline/ui-products": "d7c7725474957b2bee388b90aad076651a115c6e"
   },
   "packages": {
-    "@controleonline/ui-common": "1.2.167",
-    "@controleonline/ui-ppc": "1.0.81"
+    "@controleonline/ui-products": "1.0.58"
   },
   "validation": {
-    "rc1": "RC = master 7c281782 (v1.10.293) + cherry-pick -x somente dos commits da task-2074 entregues pelo PR #2138 (merge 2f4d9e7b73): f2b1452b (referencias agents-mcp -> agents-brain-community) e ba4bd7f8 (rename docs/flowcharts/agents-brain-community-workflow.*). Sem dev inteira, sem gitlinks/pins alterados. git grep -i agents-mcp (fora de lockfiles) = 0. Publicacao direta por ordem do CTO (agents-brain-community#595, pacote #574); staging (rc/1.10.294-rc.7) nao foi tocado."
+    "rc1": "RC = master c5d5a344 (v1.10.295) + cherry-pick -x do commit de freeze 3502f4b5 da rc/1.10.294-rc.4 homologada (ui-products#55): pin @controleonline/ui-products 1.0.56 -> 1.0.58 e locks em patches/* (manager-audit-fixes, manager-pdv, manager-products, variante 1.0.58 do single-item-flow). Diff de package.json/patches identico ao homologado. ui-products 1.0.58 publicado em master (PR ui-products#75, tag v1.0.58, tree 6b04f07 = RC homologada). Publicacao direta pela regra temporaria agents-brain-community#595 (card em Deploy); staging nao foi tocado. force_deploy: true (politica temporaria de forca)."
   }
 }
