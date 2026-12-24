@@ -1,15 +1,15 @@
 {
-  "version": "1.10.300",
+  "version": "1.10.301",
   "rc": 1,
-  "branch": "rc/1.10.300-rc.1",
+  "branch": "rc/1.10.301-rc.1",
   "target": "staging",
   "baseMaster": "e1cd8a737d96a42851001183aa12256f2acfcab0",
-  "baseStaging": "efe11360cde43c1614cf0d53127ba298024bdbe2",
+  "baseStaging": "c2206b21c32954a46e2f4b7c985e4ddc4b7ff6fb",
   "baseTag": "v1.10.299",
   "tasks": [
-    230
+    2060
   ],
-  "taskRepository": "ControleOnline/api-platform-mcp",
+  "taskRepository": "ControleOnline/app-community",
   "preservedTasks": {
     "ControleOnline/ui-ppc": [
       77,
@@ -41,12 +41,19 @@
     "ControleOnline/api-platform-integration": [
       406,
       407
+    ],
+    "ControleOnline/api-platform-mcp": [
+      230
+    ],
+    "ControleOnline/ui-common": [
+      2164,
+      280
     ]
   },
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "558339e8306a656b8478350c8055addef3f92bb7",
-    "ControleOnline/ui-common": "92935aba79e2684080ff0f7cd3ee373c16abf5f6",
+    "ControleOnline/app-community": "1742b4324ba9c2b3547d4cad1ae86fd4349eeda6",
+    "ControleOnline/ui-common": "fcf63d4948776a5fc7b271f31dcaebcc4a4bbb1c",
     "ControleOnline/ui-ppc": "927ba781be898e5d4d0dee50d5876e193944aba2",
     "ControleOnline/ui-orders": "c3f523a2a70e5ae42a7a3959efb3903747207d3d",
     "ControleOnline/ui-products": "8ca47aef16ed8cc22c80ba4362b1b7193e11b05f",
@@ -56,7 +63,7 @@
     "ControleOnline/ui-login": "33adb778d0a600d5abb1045f6e70502de4689df1"
   },
   "packages": {
-    "@controleonline/ui-common": "1.2.169",
+    "@controleonline/ui-common": "1.2.173",
     "@controleonline/ui-ppc": "1.0.93",
     "@controleonline/ui-orders": "1.3.63",
     "@controleonline/ui-products": "1.0.59",
@@ -65,11 +72,13 @@
     "@controleonline/ui-login": "1.0.129"
   },
   "validation": {
-    "rc1": "Base origin/master (v1.10.299; staging rc/1.10.294-rc.16 é ancestral do master e fica preservado). Delta da api-platform-mcp#230: pin @controleonline/ui-login 1.0.127 -> 1.0.129 (RC rc/1.0.129-rc.1 = master + c85f6a1, textos do consentimento MCP OAuth por tradução; npm gitHead 33adb778) e smoke smoke/screens/mcp-oauth-consent.smoke.cjs (cherry-pick -x de ce0a89c9, PR #2185 em dev). Patch lock patches/ui-login-identifier.json não é afetado (sign-in sem mudança 1.0.127..1.0.129). force_deploy: não usado."
+    "rc1": "Base origin/staging (rc/1.10.300-rc.1 preservado: api-platform-mcp#230 e demais). Delta da app-community#2060: cherry-pick -x de 850aa128 (smoke perfil-notificacoes, PR #2134) e 4f2b069e (smoke canal sem contato, PR #2188); pin @controleonline/ui-common 1.2.169 -> 1.2.173 (rc/1.2.173-rc.1 = ui-common staging rc/1.2.172-rc.1 [#280, tema do card] + cherry-pick de a5e2665f [#299, texto conforme estado / canal sem contato]; npm gitHead fcf63d49; src identico ao 1.2.171 testado por QA/Design-UX em dev, exceto publicRoutes.js dev-only). Patch locks ui-common 1.2.169 -> 1.2.173 (arquivos travados identicos entre as versoes; diff 1.2.169..1.2.173 so toca NotificationsPage/notificationPreferences). Gates: qa/security/design-ux accepted. force_deploy: nao usado."
   },
   "taskCommits": {
-    "ControleOnline/api-platform-mcp#230": [
-      "558339e8306a656b8478350c8055addef3f92bb7"
+    "ControleOnline/app-community#2060": [
+      "6b5bedb6a7ddfe68eead5b6099f2b6e1c1454d7d",
+      "b6ee7474b4a732f2ea375353b60bade5058a9aea",
+      "1742b4324ba9c2b3547d4cad1ae86fd4349eeda6"
     ]
   }
 }
