@@ -1,12 +1,13 @@
 {
-  "version": "1.10.299",
+  "version": "1.10.301",
   "rc": 1,
-  "branch": "rc/1.10.299-rc.1",
-  "target": "master",
-  "baseMaster": "f669e2ab154ef8d1648314b87593fed30dfb3fdb",
-  "baseStaging": "efe11360cde43c1614cf0d53127ba298024bdbe2",
+  "branch": "rc/1.10.301-rc.1",
+  "target": "staging",
+  "baseMaster": "e1cd8a737d96a42851001183aa12256f2acfcab0",
+  "baseStaging": "c2206b21c32954a46e2f4b7c985e4ddc4b7ff6fb",
+  "baseTag": "v1.10.299",
   "tasks": [
-    2177
+    2060
   ],
   "taskRepository": "ControleOnline/app-community",
   "preservedTasks": {
@@ -20,14 +21,16 @@
       94,
       97,
       100,
-      103
+      103,
+      109
     ],
     "ControleOnline/ui-logistic": [
       59
     ],
     "ControleOnline/app-community": [
       2155,
-      2158
+      2158,
+      2177
     ],
     "ControleOnline/ui-products": [
       55
@@ -38,40 +41,44 @@
     "ControleOnline/api-platform-integration": [
       406,
       407
+    ],
+    "ControleOnline/api-platform-mcp": [
+      230
+    ],
+    "ControleOnline/ui-common": [
+      2164,
+      280
     ]
   },
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "477348a5370239bfeb71b1bef062a2dbfe6b0392",
-    "ControleOnline/ui-common": "92935aba79e2684080ff0f7cd3ee373c16abf5f6",
+    "ControleOnline/app-community": "1742b4324ba9c2b3547d4cad1ae86fd4349eeda6",
+    "ControleOnline/ui-common": "fcf63d4948776a5fc7b271f31dcaebcc4a4bbb1c",
     "ControleOnline/ui-ppc": "927ba781be898e5d4d0dee50d5876e193944aba2",
     "ControleOnline/ui-orders": "c3f523a2a70e5ae42a7a3959efb3903747207d3d",
     "ControleOnline/ui-products": "8ca47aef16ed8cc22c80ba4362b1b7193e11b05f",
     "ControleOnline/ui-shop": "0a7187b22556befd1af24721bf2f43d105db391a",
     "ControleOnline/ui-logistic": "d2c12fae4178002f661385d9eb2dab8cca159a55",
-    "ControleOnline/api-platform-common": "9d165565dc9148e0f34be49e9f5cb5c2d0fb05df"
+    "ControleOnline/api-platform-common": "9d165565dc9148e0f34be49e9f5cb5c2d0fb05df",
+    "ControleOnline/ui-login": "33adb778d0a600d5abb1045f6e70502de4689df1"
   },
   "packages": {
-    "@controleonline/ui-common": "1.2.169",
+    "@controleonline/ui-common": "1.2.173",
     "@controleonline/ui-ppc": "1.0.93",
     "@controleonline/ui-orders": "1.3.63",
     "@controleonline/ui-products": "1.0.59",
     "@controleonline/ui-shop": "1.0.22",
-    "@controleonline/ui-logistic": "1.0.46"
+    "@controleonline/ui-logistic": "1.0.46",
+    "@controleonline/ui-login": "1.0.129"
   },
   "validation": {
-    "rc1": "Publicação única do grupo front da coluna Deploy (dono 23/12: Todas de uma vez; agents-brain-community#595). master + staging inteiro (rc/1.10.294-rc.16 homologada) merge; conflitos de pins/locks resolvidos para o staging (versões ≥ master). Única troca fora do staging: @controleonline/ui-ppc 1.0.89 -> 1.0.91 (ui-ppc#103: separar manual sem bipar + card da separação cabendo na tela; 1.0.91 corrige aspas que quebravam o bundle Android). Nenhum patch aponta ui-ppc. Supera rc/1.10.294-rc.6 (PR #2161)."
+    "rc1": "Base origin/staging (rc/1.10.300-rc.1 preservado: api-platform-mcp#230 e demais). Delta da app-community#2060: cherry-pick -x de 850aa128 (smoke perfil-notificacoes, PR #2134) e 4f2b069e (smoke canal sem contato, PR #2188); pin @controleonline/ui-common 1.2.169 -> 1.2.173 (rc/1.2.173-rc.1 = ui-common staging rc/1.2.172-rc.1 [#280, tema do card] + cherry-pick de a5e2665f [#299, texto conforme estado / canal sem contato]; npm gitHead fcf63d49; src identico ao 1.2.171 testado por QA/Design-UX em dev, exceto publicRoutes.js dev-only). Patch locks ui-common 1.2.169 -> 1.2.173 (arquivos travados identicos entre as versoes; diff 1.2.169..1.2.173 so toca NotificationsPage/notificationPreferences). Gates: qa/security/design-ux accepted. force_deploy: nao usado."
   },
   "taskCommits": {
-    "ControleOnline/app-community#2177": [
-      "1e4778857778cca3b8069a5c7aa7614901843f7e"
+    "ControleOnline/app-community#2060": [
+      "6b5bedb6a7ddfe68eead5b6099f2b6e1c1454d7d",
+      "b6ee7474b4a732f2ea375353b60bade5058a9aea",
+      "1742b4324ba9c2b3547d4cad1ae86fd4349eeda6"
     ]
-  },
-  "extraTasks": {
-    "ControleOnline/ui-ppc": [
-      109
-    ]
-  },
-  "force_deploy": true,
-  "authorization": "CTO 24/12 (CON-1387 comment 95c1ded6): dois cards da coluna Deploy num RC só"
+  }
 }
