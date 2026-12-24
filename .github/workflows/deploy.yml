@@ -279,6 +279,10 @@ jobs:
           # Each vhost must bootstrap its own application identity.
           domain: ${{ matrix.app_domain }}
           remote_dir: "public_html/"
+          # app-community#2177 (Kim, 23/12): o deploy web dos fronts e feito pela Cloudflare Pages
+          # (projetos app-manager/app-shop/app-admin/app-mkt/app-staging/app-dev, build no push).
+          # O passo de FTP fica no arquivo, desativado. Android/Play e webOS continuam aqui.
+          skip_ftp: "true"
         env:
           NEW_RELIC_LICENSE_KEY: ${{ secrets.NEW_RELIC_LICENSE_KEY }}
           NEW_RELIC_APPLICATION_ID: ${{ secrets.NEW_RELIC_APPLICATION_ID }}
