@@ -6,6 +6,10 @@ const {screenSmoke} = require('../support/screen.cjs');
 
 const TYPES = ['Pedidos', 'Chamados'];
 const CHANNELS = ['Push neste aparelho', 'E-mail', 'WhatsApp'];
+const MISSING_CONTACT_LINK = {
+  'E-mail': 'Adicionar e-mail no perfil',
+  WhatsApp: 'Adicionar telefone no perfil',
+};
 
 screenSmoke({
   name: 'perfil',
@@ -27,10 +31,20 @@ screenSmoke({
     await expect(page).toHaveURL(/notifications-page/);
     await expect(page.getByText('Este aparelho').first()).toBeVisible();
     await expect(page.getByText('Testar neste aparelho').first()).toBeVisible();
+    // The hint follows the type switch; the old fixed "off" text is gone (Design/UX #2060).
+    await expect(page.getByText('Desligado, nenhum canal deste tipo avisa você.')).toHaveCount(0);
     for (const type of TYPES) {
       await expect(page.getByText(`Receber notificações de ${type.toLowerCase()}`).first()).toBeVisible();
       for (const channel of CHANNELS) {
-        await expect(page.getByLabel(`Testar ${type} por ${channel}`).first()).toBeAttached();
+        const testButton = page.getByLabel(`Testar ${type} por ${channel}`).first();
+        const missing = MISSING_CONTACT_LINK[channel];
+        if (!missing) {
+          await expect(testButton).toBeAttached();
+          continue;
+        }
+        // A channel with no contact in the profile has no test button, only the
+        // "Adicionar no perfil" link (ui-common#299), so accept either state.
+        await expect(testButton.or(page.getByLabel(missing)).first()).toBeAttached();
       }
     }
   },
