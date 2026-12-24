@@ -1,14 +1,15 @@
 {
-  "version": "1.10.299",
+  "version": "1.10.300",
   "rc": 1,
-  "branch": "rc/1.10.299-rc.1",
-  "target": "master",
-  "baseMaster": "f669e2ab154ef8d1648314b87593fed30dfb3fdb",
+  "branch": "rc/1.10.300-rc.1",
+  "target": "staging",
+  "baseMaster": "e1cd8a737d96a42851001183aa12256f2acfcab0",
   "baseStaging": "efe11360cde43c1614cf0d53127ba298024bdbe2",
+  "baseTag": "v1.10.299",
   "tasks": [
-    2177
+    230
   ],
-  "taskRepository": "ControleOnline/app-community",
+  "taskRepository": "ControleOnline/api-platform-mcp",
   "preservedTasks": {
     "ControleOnline/ui-ppc": [
       77,
@@ -20,14 +21,16 @@
       94,
       97,
       100,
-      103
+      103,
+      109
     ],
     "ControleOnline/ui-logistic": [
       59
     ],
     "ControleOnline/app-community": [
       2155,
-      2158
+      2158,
+      2177
     ],
     "ControleOnline/ui-products": [
       55
@@ -42,14 +45,15 @@
   },
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "477348a5370239bfeb71b1bef062a2dbfe6b0392",
+    "ControleOnline/app-community": "558339e8306a656b8478350c8055addef3f92bb7",
     "ControleOnline/ui-common": "92935aba79e2684080ff0f7cd3ee373c16abf5f6",
     "ControleOnline/ui-ppc": "927ba781be898e5d4d0dee50d5876e193944aba2",
     "ControleOnline/ui-orders": "c3f523a2a70e5ae42a7a3959efb3903747207d3d",
     "ControleOnline/ui-products": "8ca47aef16ed8cc22c80ba4362b1b7193e11b05f",
     "ControleOnline/ui-shop": "0a7187b22556befd1af24721bf2f43d105db391a",
     "ControleOnline/ui-logistic": "d2c12fae4178002f661385d9eb2dab8cca159a55",
-    "ControleOnline/api-platform-common": "9d165565dc9148e0f34be49e9f5cb5c2d0fb05df"
+    "ControleOnline/api-platform-common": "9d165565dc9148e0f34be49e9f5cb5c2d0fb05df",
+    "ControleOnline/ui-login": "33adb778d0a600d5abb1045f6e70502de4689df1"
   },
   "packages": {
     "@controleonline/ui-common": "1.2.169",
@@ -57,21 +61,15 @@
     "@controleonline/ui-orders": "1.3.63",
     "@controleonline/ui-products": "1.0.59",
     "@controleonline/ui-shop": "1.0.22",
-    "@controleonline/ui-logistic": "1.0.46"
+    "@controleonline/ui-logistic": "1.0.46",
+    "@controleonline/ui-login": "1.0.129"
   },
   "validation": {
-    "rc1": "Publicação única do grupo front da coluna Deploy (dono 23/12: Todas de uma vez; agents-brain-community#595). master + staging inteiro (rc/1.10.294-rc.16 homologada) merge; conflitos de pins/locks resolvidos para o staging (versões ≥ master). Única troca fora do staging: @controleonline/ui-ppc 1.0.89 -> 1.0.91 (ui-ppc#103: separar manual sem bipar + card da separação cabendo na tela; 1.0.91 corrige aspas que quebravam o bundle Android). Nenhum patch aponta ui-ppc. Supera rc/1.10.294-rc.6 (PR #2161)."
+    "rc1": "Base origin/master (v1.10.299; staging rc/1.10.294-rc.16 é ancestral do master e fica preservado). Delta da api-platform-mcp#230: pin @controleonline/ui-login 1.0.127 -> 1.0.129 (RC rc/1.0.129-rc.1 = master + c85f6a1, textos do consentimento MCP OAuth por tradução; npm gitHead 33adb778) e smoke smoke/screens/mcp-oauth-consent.smoke.cjs (cherry-pick -x de ce0a89c9, PR #2185 em dev). Patch lock patches/ui-login-identifier.json não é afetado (sign-in sem mudança 1.0.127..1.0.129). force_deploy: não usado."
   },
   "taskCommits": {
-    "ControleOnline/app-community#2177": [
-      "1e4778857778cca3b8069a5c7aa7614901843f7e"
+    "ControleOnline/api-platform-mcp#230": [
+      "558339e8306a656b8478350c8055addef3f92bb7"
     ]
-  },
-  "extraTasks": {
-    "ControleOnline/ui-ppc": [
-      109
-    ]
-  },
-  "force_deploy": true,
-  "authorization": "CTO 24/12 (CON-1387 comment 95c1ded6): dois cards da coluna Deploy num RC só"
+  }
 }
