@@ -1,5 +1,5 @@
 // fluxo: device-configuracao | tela: Detalhe do aparelho (DeviceDetail) — bloco ui-ppc#116 (ui-common#289–#294)
-// Opens the devices list, enters the first DISPLAY device of the test company (the PCP display, where
+// Opens the devices list, enters (via its type chip) the first DISPLAY device of the test company (the PCP display, where
 // the label printer section lives) and captures the whole detail: header icons and "?", theme-coloured
 // switches, single-border lists, "Impressora deste aparelho" with the current printer, "Sim/Não" with
 // accent and the labels warning when there is no printer. Read-only: nothing is saved.
@@ -65,14 +65,17 @@ async function ready(page, expect) {
   const configs = found.configs;
   const target =
     configs.find(config => PREFERRED_TYPES.includes(String(config.type || '').toUpperCase())) || configs[0];
-  const alias = String(target.device.alias || '').trim();
-  const row = alias ? page.getByText(alias, {exact: true}).first() : null;
-  if (row && (await row.isVisible().catch(() => false))) {
-    await row.click();
+  // The card name does not navigate; the type chip (testID device-config-<configId>) opens the detail
+  // (ui-ppc#116 QA retest). The direct route stays as a fallback when the chip is off-screen.
+  const configId = String(target.id || target['@id'] || '').split('/').pop();
+  const chip = page.getByTestId(`device-config-${configId}`).first();
+  await chip.scrollIntoViewIfNeeded({timeout: 15000}).catch(() => {});
+  if (await chip.isVisible().catch(() => false)) {
+    await chip.click();
   }
-  // The card text itself does not navigate (only the type chip does), so fall back to the route.
-  const opened = await page.waitForURL(/device-detail/, {timeout: 8000}).then(() => true, () => false);
+  const opened = await page.waitForURL(/device-detail/, {timeout: 15000}).then(() => true, () => false);
   if (!opened) {
+    console.log(`[aparelho-detalhe] chip device-config-${configId} did not open the detail; using the route`);
     await page.goto(`/device-detail?deviceId=${deviceIdOf(target.device)}`, {waitUntil: 'domcontentloaded'});
     await page.waitForURL(/device-detail/, {timeout: 30000});
   }
