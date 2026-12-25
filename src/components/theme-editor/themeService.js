@@ -64,8 +64,9 @@ export async function saveThemeChanges(theme,changes,context) {
   for(const key of Object.keys(changes)) {
     if((latestColors[key] ?? '')!==(themeColors[key] ?? ''))throw new Error(`A cor ${key} foi alterada. Reabra o editor para atualizar.`);
   }
-  // Preserve stored keys outside this edit, including legacy screen overrides.
-  const body={theme:latest.theme,colors:{...latest.colors,...latestColors,...stripScreenThemeKeys(changes)}};
+  // Every non-screen stored key survives through latestColors; legacy per-screen overrides
+  // (screen_* / q-screen_*) are dropped so each save also cleans the record (#1460).
+  const body={theme:latest.theme,colors:{...latestColors,...stripScreenThemeKeys(changes)}};
   for(const field of ['background','logo','icon','pin']) {
     if(Object.hasOwn(latest,field))body[field]=latest[field] && typeof latest[field]==='object'?Number(idOf(latest[field])):latest[field];
   }
