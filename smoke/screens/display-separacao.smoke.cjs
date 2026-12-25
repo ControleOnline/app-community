@@ -160,6 +160,8 @@ screenSmoke({
         await expect(alert, 'unknown code screen').toBeVisible({timeout: 15000});
         // ui-ppc#71: the result never carries a search field; the search lives in the header.
         await expect(alert.getByPlaceholder(SEARCH_PLACEHOLDER), 'no search field inside the result').toHaveCount(0);
+        // Design/UX (ui-ppc#116): no search button inside the result either, only the header magnifier.
+        await expect(alert.getByRole('button', {name: /Buscar pelo SKU/}), 'no search button inside the result').toHaveCount(0);
         return true;
       },
     },
@@ -177,6 +179,11 @@ screenSmoke({
         // ui-ppc#114: no DANFE section and no raw keys for the operator.
         await expect(page.getByText(/DANFE/i), 'no DANFE in the operator modal').toHaveCount(0);
         await expect(page.getByText(/Print On|Thermal80Hint/), 'no raw translation keys').toHaveCount(0);
+        // Nothing to print (Design/UX, ui-ppc#116): a notice and only "Fechar", never a disabled button.
+        if (await page.getByText('Todas as etiquetas de hoje já foram impressas.').isVisible().catch(() => false)) {
+          await expect(page.getByText('O que imprimir'), 'no print options in the empty state').toHaveCount(0);
+          await expect(page.getByRole('button', {name: 'Nenhuma etiqueta pendente'}), 'no disabled print button').toHaveCount(0);
+        }
         return true;
       },
     },
