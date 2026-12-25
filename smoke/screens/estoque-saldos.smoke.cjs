@@ -12,6 +12,13 @@ screenSmoke({
     await ensureStockLocation(page, expect);
     const opener = firstLocationOpener(page);
     await expect(opener).toBeVisible({timeout: 30000});
+    // DefaultTable footer (ui-common#310): pt-BR even before the translations arrive, never the
+    // formatted keys "Page", "Of", "Items" or "Empty". The page bar only exists on desktop.
+    await expect(page.getByText(/^(Page \d+|\d+ Items?|Empty|\d+–\d+ Of \d+)$/).filter({visible: true})).toHaveCount(0);
+    const pager = page.getByTestId('default-table-pagination').filter({visible: true});
+    if (await pager.count()) {
+      await expect(pager.first()).toContainText(/\d+–\d+ de \d+|Página \d+|Carregando…/);
+    }
     await opener.click();
     // The web shell shows a breadcrumb, not the navigation title, so the screen is identified by its
     // filters. Texts resolve after the first render on a fresh session, hence the longer wait.
