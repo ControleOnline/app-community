@@ -1,6 +1,8 @@
 // fluxo: estoque | tela: Inventories (Locais de estoque, ui-products#76)
 // DefaultTable of the company locations: real type badge, product totals, "Novo local" and the
-// edit modal (Nome + Tipo radio group, ui-products#78). The smoke never saves the form.
+// edit modal (Nome + Tipo radio group, ui-products#78). ui-products#79: each location shows its own
+// type ("Padrão" is only the column of default entry/exit marks, never a type badge) and the bar has
+// the "Todos os tipos" filter. The smoke never saves the form.
 const {screenSmoke} = require('../support/screen.cjs');
 
 const expectNoLoadError = async (page, expect) => {
@@ -21,6 +23,17 @@ screenSmoke({
   },
   steps: [
     {
+      name: 'tipos',
+      title: 'Locais: tipo real de cada local',
+      run: async (page, expect) => {
+        await expect(page.getByText('Todos os tipos').first()).toBeVisible({timeout: 15000});
+        // "Padrão" alone may only be the table column header, never a location type badge.
+        expect(await page.getByText('Padrão', {exact: true}).count()).toBeLessThanOrEqual(1);
+        await expect(page.getByText('Depósito', {exact: true})).toHaveCount(0);
+        return true;
+      },
+    },
+    {
       name: 'editar',
       title: 'Locais: modal Editar local',
       run: async (page, expect) => {
@@ -36,7 +49,8 @@ screenSmoke({
         const radios = group.getByRole('radio');
         await expect(radios).toHaveCount(5);
         await expect(group.getByRole('radio', {name: 'Full (marketplace)'})).toBeVisible();
-        await expect(group.getByRole('radio', {checked: true})).toHaveCount(1);
+        // A location saved with a legacy type ("default"/"warehouse") opens with no choice (ui-products#79).
+        expect(await group.getByRole('radio', {checked: true}).count()).toBeLessThanOrEqual(1);
         const overflowing = await radios.evaluateAll(nodes =>
           nodes
             .filter(node => node.scrollWidth > node.clientWidth + 1 || node.getBoundingClientRect().height < 44)
