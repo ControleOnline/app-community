@@ -1,7 +1,7 @@
 // fluxo: device-configuracao | tela: Detalhe do aparelho (DeviceDetail) — bloco ui-ppc#116 (ui-common#289–#294)
 // Opens the devices list, enters (via its type chip) the first DISPLAY device of the test company (the PCP display, where
 // the label printer section lives) and captures the whole detail: header icons and "?", theme-coloured
-// switches, single-border lists, "Impressora deste aparelho" with the current printer, "Sim/Não" with
+// switches, single-border lists, "Impressora fixa deste aparelho" with the current printer, "Sim/Não" with
 // accent and the labels warning when there is no printer. Read-only: nothing is saved.
 // ui-common#290: header icons and "?" must reach 3:1 on the button, "?" at 19px, pt-BR labels.
 // ui-common#291: switch thumbs follow the company theme, never react-native-web's teal #009688.
@@ -11,6 +11,10 @@
 // ui-common#294: with label printing on, the notice says which printer the labels use (green) or what is
 // missing (yellow, also when the chosen printer was removed); on DISPLAY "Impressão de Preparo" in the
 // warning is a link that scrolls to that section and highlights it.
+// ui-common#289: "Impressora fixa deste aparelho" opens with the saved `printer`, lists the groups
+// "Ligadas a este aparelho" / "Outras impressoras da empresa", and the line under "Pode trocar de
+// impressora?" says what the print button does. A held-then-aborted save shows "Salvando…", then the
+// inline error with the list back on the saved value (nothing is persisted).
 const {screenSmoke} = require('../support/screen.cjs');
 
 // react-native-web default activeThumbColor (the teal thumb from ui-common#291).
@@ -245,6 +249,48 @@ async function labelPrinterNotice(page, expect) {
   return true;
 }
 
+// ui-common#289: fixed printer field, behavior line and the failed-save revert (write aborted).
+async function fixedPrinter(page, expect) {
+  const field = page.getByTestId('device-fixed-printer-field');
+  if (!(await field.count())) return 'no Impressão de Preparo on this device (not a DISPLAY)';
+  await field.scrollIntoViewIfNeeded().catch(() => {});
+  await expect(field.getByText('Impressora fixa deste aparelho'), 'fixed printer label').toBeVisible();
+  const select = page.getByTestId('device-display-printer-picker');
+  const options = await select.evaluate(node =>
+    [...node.options].map(option => ({value: option.value, label: option.label || option.text, disabled: option.disabled})),
+  );
+  const saved = await select.inputValue();
+  console.log(`[aparelho-detalhe] fixed printer saved="${saved}" options ${JSON.stringify(options)}`);
+  expect(options[0], 'first option clears the fixed printer').toMatchObject({value: '', label: 'Nenhuma (sem impressora fixa)'});
+  const headers = options.filter(option => option.value.startsWith('__group-'));
+  for (const header of headers) expect(header.disabled, `group header ${header.label} not selectable`).toBe(true);
+  expect(headers.map(header => header.label).join(' ')).toMatch(/Ligadas a este aparelho|Outras impressoras da empresa|^$/);
+
+  const behavior = page.getByTestId('device-print-button-behavior');
+  const text = ((await behavior.textContent()) || '').replace(/^[^\p{L}]+/u, '').trim();
+  console.log(`[aparelho-detalhe] print button behavior: ${text}`);
+  expect(text, 'line under "Pode trocar de impressora?"').toMatch(
+    saved
+      ? /^O botão Imprimir usa sempre .+, sem perguntar\.$|^O botão Imprimir abre a escolha de impressora, com .+ marcada\.$/
+      : /^Sem impressora fixa, o display imprime na impressora padrão da empresa\.|^O botão Imprimir abre a escolha de impressora\.$/,
+  );
+
+  const target = options.find(option => !option.disabled && option.value !== saved);
+  if (!target) return 'only one selectable option (no revert probe)';
+  await page.route('**/*', async route => {
+    if (route.request().method() === 'GET') return route.continue();
+    await new Promise(resolve => setTimeout(resolve, 4000));
+    return route.abort().catch(() => {});
+  });
+  await select.selectOption(target.value);
+  await expect(field.getByText('Salvando…'), 'saving state').toBeVisible({timeout: 3000});
+  await expect(page.getByTestId('device-fixed-printer-error'), 'inline save error').toBeVisible({timeout: 15000});
+  await expect(select, 'list back on the saved value').toHaveValue(saved);
+  await expect(page.getByTestId('device-fixed-printer-error-action'), 'retry action').toHaveText('Tentar de novo');
+  await page.unrouteAll({behavior: 'ignoreErrors'});
+  return true;
+}
+
 screenSmoke({
   name: 'aparelho-detalhe',
   title: 'Detalhe do aparelho (display)',
@@ -253,6 +299,7 @@ screenSmoke({
   steps: [
     {name: 'lista-com-foco', title: 'Lista de seleção com foco (sem salvar)', run: selectFocus},
     {name: 'aviso-etiquetas', title: 'Aviso da impressora das etiquetas e link para Impressão de Preparo', run: labelPrinterNotice},
+    {name: 'impressora-fixa', title: 'Impressora fixa, linha do botão Imprimir e erro ao salvar (sem salvar)', run: fixedPrinter},
     {name: 'interruptor-ligado', title: 'Interruptor ligado (sem salvar)', run: switchOn},
   ],
 });
