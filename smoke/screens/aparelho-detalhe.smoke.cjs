@@ -5,6 +5,8 @@
 // accent and the labels warning when there is no printer. Read-only: nothing is saved.
 // ui-common#290: header icons and "?" must reach 3:1 on the button, "?" at 19px, pt-BR labels.
 // ui-common#291: switch thumbs follow the company theme, never react-native-web's teal #009688.
+// ui-common#292: each <select> draws no border/outline/arrow of its own; the rounded wrapper is the only
+// border and shows the theme focus (inputFocusBorder + halo) when the list gets focus.
 const {screenSmoke} = require('../support/screen.cjs');
 
 // react-native-web default activeThumbColor (the teal thumb from ui-common#291).
@@ -21,6 +23,59 @@ async function readSwitchColors(page) {
       return {checked: input.checked, disabled: input.disabled, layers};
     }),
   );
+}
+
+// ui-common#292: native <select> styles plus its rounded wrapper (the only visible border).
+async function readSelectBorders(page) {
+  return page.evaluate(() =>
+    [...document.querySelectorAll('select')].map(select => {
+      const own = getComputedStyle(select);
+      const wrap = getComputedStyle(select.parentElement);
+      return {
+        selectBorder: own.borderTopWidth,
+        selectOutline: own.outlineStyle,
+        selectAppearance: own.appearance || own.webkitAppearance,
+        wrapBorder: wrap.borderTopWidth,
+        wrapRadius: wrap.borderTopLeftRadius,
+        wrapColor: wrap.borderTopColor,
+        wrapShadow: wrap.boxShadow,
+        // DevicePickerField draws its own chevron next to the <select>; other pickers keep the native arrow.
+        appChevron: select.parentElement.children.length > 1,
+      };
+    }),
+  );
+}
+
+async function expectSingleBorder(expect, selects) {
+  for (const item of selects) {
+    expect(item.selectBorder, `select own border ${JSON.stringify(item)}`).toBe('0px');
+    expect(item.selectOutline, `select own outline ${JSON.stringify(item)}`).toBe('none');
+    if (item.appChevron) {
+      expect(item.selectAppearance, `select native arrow ${JSON.stringify(item)}`).toBe('none');
+    }
+    expect(item.wrapBorder, `wrapper border ${JSON.stringify(item)}`).not.toBe('0px');
+    expect(parseFloat(item.wrapRadius), `wrapper rounded ${JSON.stringify(item)}`).toBeGreaterThan(0);
+  }
+}
+
+// Focus without changing the value: the wrapper border takes the focus colour and the halo appears.
+async function selectFocus(page, expect) {
+  const before = await readSelectBorders(page);
+  if (!before.length) return 'no select on this device detail';
+  const index = before.findIndex(item => item.appChevron);
+  if (index < 0) return 'no DevicePickerField select on this device detail';
+  const select = page.locator('select').nth(index);
+  await select.scrollIntoViewIfNeeded().catch(() => {});
+  await select.focus();
+  await expect
+    .poll(async () => (await readSelectBorders(page))[index]?.wrapShadow, {timeout: 5000, message: 'focus halo'})
+    .not.toBe('none');
+  const after = (await readSelectBorders(page))[index];
+  console.log(`[aparelho-detalhe] select focus ${JSON.stringify({before: before[index], after})}`);
+  await expectSingleBorder(expect, [after]);
+  expect(after.wrapShadow, 'focus halo on the wrapper').not.toBe('none');
+  expect(after.wrapColor, 'focus changes the wrapper border colour').not.toBe(before[index].wrapColor);
+  return true;
 }
 
 const LIST_ROUTE = '/devices-index?store=device_config';
@@ -118,6 +173,10 @@ async function ready(page, expect) {
   for (const item of switches) {
     expect(item.layers, `switch layers ${JSON.stringify(item)} avoid RNW teal`).not.toContain(RNW_DEFAULT_THUMB);
   }
+  const selects = await readSelectBorders(page);
+  console.log(`[aparelho-detalhe] select borders ${JSON.stringify(selects)}`);
+  await expectSingleBorder(expect, selects);
+
   const on = switches.filter(item => item.checked && !item.disabled);
   for (const item of on) {
     // Track and thumb must differ so the "on" state reads (thumb over the company-colored track).
@@ -154,5 +213,8 @@ screenSmoke({
   title: 'Detalhe do aparelho (display)',
   route: LIST_ROUTE,
   ready,
-  steps: [{name: 'interruptor-ligado', title: 'Interruptor ligado (sem salvar)', run: switchOn}],
+  steps: [
+    {name: 'lista-com-foco', title: 'Lista de seleção com foco (sem salvar)', run: selectFocus},
+    {name: 'interruptor-ligado', title: 'Interruptor ligado (sem salvar)', run: switchOn},
+  ],
 });
