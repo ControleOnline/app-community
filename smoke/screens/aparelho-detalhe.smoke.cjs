@@ -4,7 +4,24 @@
 // switches, single-border lists, "Impressora deste aparelho" with the current printer, "Sim/Não" with
 // accent and the labels warning when there is no printer. Read-only: nothing is saved.
 // ui-common#290: header icons and "?" must reach 3:1 on the button, "?" at 19px, pt-BR labels.
+// ui-common#291: switch thumbs follow the company theme, never react-native-web's teal #009688.
 const {screenSmoke} = require('../support/screen.cjs');
+
+// react-native-web default activeThumbColor (the teal thumb from ui-common#291).
+const RNW_DEFAULT_THUMB = 'rgb(0, 150, 136)';
+
+// RNW renders <div root><div track/><div thumb/><input role="switch"/></div>; reads each colored layer.
+async function readSwitchColors(page) {
+  return page.evaluate(() =>
+    [...document.querySelectorAll('input[role="switch"]')].map(input => {
+      const layers = [...(input.parentElement?.children || [])]
+        .filter(node => node !== input)
+        .map(node => getComputedStyle(node).backgroundColor)
+        .filter(color => color && color !== 'rgba(0, 0, 0, 0)');
+      return {checked: input.checked, disabled: input.disabled, layers};
+    }),
+  );
+}
 
 const LIST_ROUTE = '/devices-index?store=device_config';
 const PREFERRED_TYPES = ['DISPLAY', 'PPC'];
@@ -94,6 +111,42 @@ async function ready(page, expect) {
     expect(item.ratio, `"?" ${item.fg} on ${item.bg}`).toBeGreaterThanOrEqual(3);
     expect(item.fontSize, '"?" is 19px').toBe('19px');
   }
+
+  const switches = await readSwitchColors(page);
+  console.log(`[aparelho-detalhe] switch colors ${JSON.stringify(switches)}`);
+  expect(switches.length, 'device detail switches rendered').toBeGreaterThan(0);
+  for (const item of switches) {
+    expect(item.layers, `switch layers ${JSON.stringify(item)} avoid RNW teal`).not.toContain(RNW_DEFAULT_THUMB);
+  }
+  const on = switches.filter(item => item.checked && !item.disabled);
+  for (const item of on) {
+    // Track and thumb must differ so the "on" state reads (thumb over the company-colored track).
+    expect(new Set(item.layers).size, `on switch track/thumb differ ${JSON.stringify(item)}`).toBeGreaterThan(1);
+  }
+}
+
+// ui-common#291 "on" state without persisting anything: every write is held and then aborted, so the
+// switch shows its optimistic "on" colors for the capture and the device config stays unchanged.
+async function switchOn(page, expect) {
+  const switches = await readSwitchColors(page);
+  const index = switches.findIndex(item => !item.checked && !item.disabled);
+  if (index < 0) return 'no enabled switch turned off on this device';
+
+  await page.route('**/*', async route => {
+    if (route.request().method() === 'GET') return route.continue();
+    await new Promise(resolve => setTimeout(resolve, 15000));
+    return route.abort().catch(() => {});
+  });
+  await page.locator('input[role="switch"]').nth(index).click({force: true});
+  await expect
+    .poll(async () => (await readSwitchColors(page))[index]?.checked, {timeout: 5000, message: 'switch turned on'})
+    .toBe(true);
+
+  const item = (await readSwitchColors(page))[index];
+  console.log(`[aparelho-detalhe] switch on ${JSON.stringify(item)}`);
+  expect(item.layers, `on switch ${JSON.stringify(item)} avoids RNW teal`).not.toContain(RNW_DEFAULT_THUMB);
+  expect(new Set(item.layers).size, `on switch track/thumb differ ${JSON.stringify(item)}`).toBeGreaterThan(1);
+  return true;
 }
 
 screenSmoke({
@@ -101,4 +154,5 @@ screenSmoke({
   title: 'Detalhe do aparelho (display)',
   route: LIST_ROUTE,
   ready,
+  steps: [{name: 'interruptor-ligado', title: 'Interruptor ligado (sem salvar)', run: switchOn}],
 });
