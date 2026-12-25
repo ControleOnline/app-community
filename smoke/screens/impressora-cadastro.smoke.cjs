@@ -1,28 +1,59 @@
-// fluxo: device-configuracao | tela: Cadastro de impressora (PrinterDeviceForm) — bloco ui-ppc#116 (ui-common#285)
-// Opens the new network printer form and captures it, then checks that the running device (the Gestor
-// tablet or this browser) is offered as "Este aparelho" in "Aparelho responsável". Read-only: the form
-// is left without pressing "Cadastrar impressora".
+// fluxo: device-configuracao | tela: Cadastro de impressora (PrinterDeviceForm) — ui-common#285 (protótipo Design/UX)
+// Opens "Nova impressora", checks the responsible device cards ("Este aparelho" first, app type in
+// Portuguese, badge), then switches to Bluetooth: Porta TCP disappears, the other devices are locked and
+// "Este aparelho" stays selected. Read-only: Salvar is pressed only with an empty address, so the form
+// shows its inline error and nothing is created.
 const {screenSmoke} = require('../support/screen.cjs');
+
+const RAW_TYPE = /\((MANAGER|ADMIN|DISPLAY|PDV|DEVICE|SHOP|POS)\)/;
 
 screenSmoke({
   name: 'impressora-cadastro',
-  title: 'Cadastro de impressora de rede',
+  title: 'Cadastro de impressora',
   route: '/printer-device-form',
   ready: async (page, expect) => {
     await expect(page.getByText('Aparelho responsável').first()).toBeVisible({timeout: 30000});
-    await expect(page.getByText(/Carregando aparelhos da empresa/), 'company devices loaded').toHaveCount(0, {timeout: 30000});
+    await expect(page.getByLabel(/Carregando aparelhos da empresa/), 'company devices loaded').toHaveCount(0, {timeout: 30000});
   },
   steps: [
     {
       name: 'aparelho-responsavel',
-      title: 'Aparelho responsável com "Este aparelho"',
+      title: 'Aparelho responsável em cartões, "Este aparelho" primeiro',
       run: async (page, expect) => {
-        // On web the Picker is a native <select>.
-        const select = page.locator('select').filter({has: page.locator('option', {hasText: 'Selecione o aparelho responsável'})}).first();
-        if (!(await select.isVisible().catch(() => false))) return 'lista de aparelhos não apareceu';
-        const current = select.locator('option', {hasText: /Este aparelho/}).first();
-        await expect(current, '"Este aparelho" offered as responsible device').toHaveCount(1);
-        await select.selectOption({label: await current.innerText()});
+        const radios = page.getByRole('radio').filter({hasText: /Este aparelho/});
+        await expect(radios.first(), '"Este aparelho" offered as responsible device').toBeVisible({timeout: 15000});
+        await expect(
+          radios.first().getByText(/Será cadastrado na empresa ao salvar|Cadastrado na empresa/),
+          'badge on "Este aparelho"',
+        ).toBeVisible();
+        await expect(page.getByText(RAW_TYPE), 'app type shown in Portuguese, not (MANAGER)').toHaveCount(0);
+        await expect(page.getByText('Porta TCP'), 'network printer shows Porta TCP').toBeVisible();
+        return true;
+      },
+    },
+    {
+      name: 'bluetooth-fixa-este-aparelho',
+      title: 'Bluetooth: responsável fixo em "Este aparelho"',
+      run: async (page, expect) => {
+        await page.getByRole('radio').filter({hasText: 'Bluetooth no tablet'}).first().click();
+        await expect(page.getByText('Porta TCP'), 'Porta TCP only for network').toHaveCount(0);
+        await expect(page.getByText(/Com Bluetooth ou USB, a impressora fica ligada a este aparelho/)).toBeVisible();
+        const current = page.getByRole('radio').filter({hasText: /Este aparelho/}).first();
+        await expect(current, '"Este aparelho" selected').toHaveAttribute('aria-checked', 'true');
+        const others = page.getByRole('radio').filter({hasNotText: /Este aparelho|Bluetooth no tablet|USB no tablet|Rede \(IP\)/});
+        const count = await others.count();
+        for (let index = 0; index < count; index += 1) {
+          await expect(others.nth(index), 'other devices locked with Bluetooth').toHaveAttribute('aria-disabled', 'true');
+        }
+        return true;
+      },
+    },
+    {
+      name: 'erro-sem-endereco',
+      title: 'Salvar sem endereço mostra o erro na tela',
+      run: async (page, expect) => {
+        await page.getByText('Salvar impressora').first().click();
+        await expect(page.getByRole('alert').first(), 'inline error banner').toBeVisible({timeout: 10000});
         return true;
       },
     },

@@ -1,19 +1,24 @@
 // fluxo: estoque | tela: InventoryDetail (Saldos de estoque, ui-products#76)
 // The screen needs a location object in the route params, so the smoke opens it from the
-// first location card. Missing values must show "—", never an invented 0.
+// first location (card on the phone, name cell on desktop; one is created when the tenant has none). Missing values must show "—", never an invented 0.
 const {screenSmoke} = require('../support/screen.cjs');
+const {ensureStockLocation, expectNoRawStockTexts, firstLocationOpener} = require('../support/stock.cjs');
 
 screenSmoke({
   name: 'estoque-saldos',
   title: 'Saldos de estoque',
   route: '/inventories-page',
   ready: async (page, expect) => {
-    const card = page.getByRole('button', {name: /^Abrir saldos de /}).first();
-    await expect(card).toBeVisible({timeout: 30000});
-    await card.click();
-    await expect(page.getByText(/Saldos de estoque/).first()).toBeVisible({timeout: 30000});
-    await expect(page.getByRole('switch', {name: /Abaixo do mínimo/}).first()).toBeVisible();
-    await expect(page.getByText(/\d+ produtos?\b|Nenhum produto/).first()).toBeVisible({timeout: 30000});
+    await ensureStockLocation(page, expect);
+    const opener = firstLocationOpener(page);
+    await expect(opener).toBeVisible({timeout: 30000});
+    await opener.click();
+    // The web shell shows a breadcrumb, not the navigation title, so the screen is identified by its
+    // filters. Texts resolve after the first render on a fresh session, hence the longer wait.
+    await expect(page.getByRole('switch', {name: /Abaixo do mínimo/}).first()).toBeVisible({timeout: 30000});
+    // The Locais screen stays mounted (hidden) under Saldos and has its own "N produtos" texts: match visible only.
+    await expect(page.getByText(/\d+ produtos?\b|Nenhum produto/).filter({visible: true}).first()).toBeVisible({timeout: 30000});
     await expect(page.getByText('Não foi possível carregar os saldos')).toHaveCount(0);
+    await expectNoRawStockTexts(page, expect, ['Col Product', 'Col Available', 'Col Sales', 'External Stock', 'Balances Empty', /\bUnit Products?\b/]);
   },
 });

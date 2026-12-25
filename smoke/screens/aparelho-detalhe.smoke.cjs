@@ -1,8 +1,9 @@
 // fluxo: device-configuracao | tela: Detalhe do aparelho (DeviceDetail) — bloco ui-ppc#116 (ui-common#289–#294)
-// Opens the devices list, enters the first DISPLAY device of the test company (the PCP display, where
+// Opens the devices list, enters (via its type chip) the first DISPLAY device of the test company (the PCP display, where
 // the label printer section lives) and captures the whole detail: header icons and "?", theme-coloured
 // switches, single-border lists, "Impressora deste aparelho" with the current printer, "Sim/Não" with
 // accent and the labels warning when there is no printer. Read-only: nothing is saved.
+// ui-common#290: header icons and "?" must reach 3:1 on the button, "?" at 19px, pt-BR labels.
 const {screenSmoke} = require('../support/screen.cjs');
 
 const LIST_ROUTE = '/devices-index?store=device_config';
@@ -21,6 +22,40 @@ function watchDeviceConfigs(page, found) {
   });
 }
 
+// ui-common#290: header icons and the "?" are drawn ON the filled button, so their color must reach
+// 3:1 against the button background in the company theme (icons = UI components, "?" = 19px bold).
+const ON_BUTTON_LABELS = ['Editar nome', 'Copiar configurações de outro aparelho', 'Excluir aparelho'];
+
+async function readOnButtonContrast(page) {
+  return page.evaluate(labels => {
+    const rgb = value => (String(value).match(/[\d.]+/g) || []).slice(0, 4).map(Number);
+    const lum = ([r, g, b]) =>
+      [r, g, b]
+        .map(v => v / 255)
+        .map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+        .reduce((acc, c, i) => acc + c * [0.2126, 0.7152, 0.0722][i], 0);
+    const ratio = (a, b) => {
+      const [l1, l2] = [lum(rgb(a)), lum(rgb(b))].sort((x, y) => y - x);
+      return (l1 + 0.05) / (l2 + 0.05);
+    };
+    const glyphOf = button =>
+      [...button.querySelectorAll('*')].reverse().find(node => node.textContent.trim()) || button;
+    const measure = (button, name) => {
+      const bg = getComputedStyle(button).backgroundColor;
+      const glyph = glyphOf(button);
+      const style = getComputedStyle(glyph);
+      return {name, bg, fg: style.color, fontSize: style.fontSize, ratio: Number(ratio(style.color, bg).toFixed(2))};
+    };
+    const header = labels
+      .map(label => document.querySelector(`[aria-label="${label}"]`))
+      .map((button, i) => (button ? measure(button, labels[i]) : {name: labels[i], missing: true}));
+    const help = [...document.querySelectorAll('[role="button"]')]
+      .filter(node => node.textContent.trim() === '?')
+      .map(button => measure(button, '?'));
+    return {header, help};
+  }, ON_BUTTON_LABELS);
+}
+
 async function ready(page, expect) {
   const found = {configs: null};
   watchDeviceConfigs(page, found);
@@ -30,16 +65,35 @@ async function ready(page, expect) {
   const configs = found.configs;
   const target =
     configs.find(config => PREFERRED_TYPES.includes(String(config.type || '').toUpperCase())) || configs[0];
-  const alias = String(target.device.alias || '').trim();
-  const row = alias ? page.getByText(alias, {exact: true}).first() : null;
-  if (row && (await row.isVisible().catch(() => false))) {
-    await row.click();
-  } else {
-    await page.goto(`/device-detail?deviceId=${deviceIdOf(target.device)}`, {waitUntil: 'domcontentloaded'});
+  // The card name does not navigate; the type chip (testID device-config-<configId>) opens the detail
+  // (ui-ppc#116 QA retest). The direct route stays as a fallback when the chip is off-screen.
+  const configId = String(target.id || target['@id'] || '').split('/').pop();
+  const chip = page.getByTestId(`device-config-${configId}`).first();
+  await chip.scrollIntoViewIfNeeded({timeout: 15000}).catch(() => {});
+  if (await chip.isVisible().catch(() => false)) {
+    await chip.click();
   }
-  await page.waitForURL(/device-detail/, {timeout: 30000});
+  const opened = await page.waitForURL(/device-detail/, {timeout: 15000}).then(() => true, () => false);
+  if (!opened) {
+    console.log(`[aparelho-detalhe] chip device-config-${configId} did not open the detail; using the route`);
+    await page.goto(`/device-detail?deviceId=${deviceIdOf(target.device)}`, {waitUntil: 'domcontentloaded'});
+    await page.waitForURL(/device-detail/, {timeout: 30000});
+  }
   await page.waitForLoadState('networkidle', {timeout: 30000}).catch(() => {});
   await expect(page.getByText(/Nao\b/), '"Não" with accent').toHaveCount(0);
+
+  await expect(page.getByLabel('Excluir aparelho'), 'delete button with pt-BR label').toBeVisible({timeout: 30000});
+  const contrast = await readOnButtonContrast(page);
+  console.log(`[aparelho-detalhe] on-button contrast ${JSON.stringify(contrast)}`);
+  for (const item of contrast.header) {
+    expect(item.missing, `header button "${item.name}" present`).toBeFalsy();
+    expect(item.ratio, `"${item.name}" icon ${item.fg} on ${item.bg}`).toBeGreaterThanOrEqual(3);
+  }
+  expect(contrast.help.length, 'section "?" buttons rendered').toBeGreaterThan(0);
+  for (const item of contrast.help) {
+    expect(item.ratio, `"?" ${item.fg} on ${item.bg}`).toBeGreaterThanOrEqual(3);
+    expect(item.fontSize, '"?" is 19px').toBe('19px');
+  }
 }
 
 screenSmoke({
