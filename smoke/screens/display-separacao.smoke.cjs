@@ -3,6 +3,7 @@
 // by route) and captures: the list, the magnifier search left open (ui-ppc#71), the product lookup
 // "Consulta" of a product with nothing to pick (ui-ppc#115), the "Código não reconhecido" screen for a
 // code that is neither a product nor a label (ui-ppc#115) and the labels modal (ui-ppc#114).
+// Also opens the camera modal and checks its translated state (ui-ppc#74, iPhone ZXing fallback).
 // Nothing is picked, packed or printed. The only write is switching "Mostrar opções de impressão de
 // etiquetas" on for the smoke's own browser device (a fresh device per run), so the modal can open.
 const {screenSmoke} = require('../support/screen.cjs');
@@ -16,7 +17,9 @@ const SEARCH_PLACEHOLDER = 'Ex.: hub usb preto';
 const BACK = 'Voltar à lista';
 const PRINT_TOP = /^🖨 Imprimir etiquetas/;
 const LABEL_PRINT_CONFIG_KEY = 'display-label-print-enabled';
-const API_HEADERS = ['api-token', 'authorization', 'device', 'device-type'];
+const CAMERA_LABEL = 'Ler com a câmera';
+const CAMERA_STATE = /Preparando a câmera|Não foi possível abrir a câmera|Permita o uso da câmera/;
+const API_HEADERS =['api-token', 'authorization', 'device', 'device-type'];
 
 // API address, session headers and company, read from the picking board request of the app itself.
 const session = {base: '', provider: '', headers: null};
@@ -192,6 +195,24 @@ screenSmoke({
             expect(gap, 'notice right below the summary').toBeLessThan(120);
           }
         }
+        return true;
+      },
+    },
+    {
+      name: 'camera-modal',
+      title: 'Modal Ler com a câmera (estado pt-BR, sem chave crua)',
+      run: async (page, expect) => {
+        // Close the labels modal of the previous step, if it is still open.
+        await page.keyboard.press('Escape').catch(() => {});
+        await backToList(page);
+        const button = page.getByLabel(CAMERA_LABEL).first();
+        if (!(await button.isVisible().catch(() => false))) return 'botão da câmera oculto (navegador sem entrada de vídeo)';
+        await button.click();
+        await expect(page.getByText(CAMERA_LABEL).last(), 'camera modal title').toBeVisible();
+        // ui-ppc#74: the frame is never an open video without a state. Headless has no camera, so the
+        // translated "preparing" or "unavailable"/"permission" text is what shows; a real phone reads.
+        await expect(page.getByText(CAMERA_STATE).first(), 'translated camera state').toBeVisible({timeout: 15000});
+        await expect(page.getByText(/preparingCamera|cameraUnavailable|cameraPermissionNeeded/), 'no raw keys').toHaveCount(0);
         return true;
       },
     },
