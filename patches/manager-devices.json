@@ -1,6 +1,6 @@
 {
   "package": "@controleonline/ui-common",
-  "version": "1.2.183",
+  "version": "1.2.184",
   "normalizeNewlines": true,
   "files": [
     {
@@ -11,14 +11,14 @@
     },
     {
       "file": "src/react/pages/Devices/deviceTypes/shared.js",
-      "before": "b454c8c1cbf0f0632a3ed1d12c898e7707b56f9ae809ba192fee0ec449b6d7d6",
-      "after": "b454c8c1cbf0f0632a3ed1d12c898e7707b56f9ae809ba192fee0ec449b6d7d6",
+      "before": "415352d63867038b99a9eb3f9e548511caffc5ac40f09fdc5ca9b06d6175fad4",
+      "after": "415352d63867038b99a9eb3f9e548511caffc5ac40f09fdc5ca9b06d6175fad4",
       "payload": "manager-devices-1.after.js"
     },
     {
       "file": "src/react/pages/Devices/deviceTypes/DeviceGroupCard.js",
-      "before": "6fee089fa01750a92e971e8e71117c2254df2e59c2e18fceacde8ae908d2d8f9",
-      "after": "6fee089fa01750a92e971e8e71117c2254df2e59c2e18fceacde8ae908d2d8f9",
+      "before": "c60d11d70d8ca5f9783dc76f7105e274a9c1f935cc0d992b673954bb0df39466",
+      "after": "c60d11d70d8ca5f9783dc76f7105e274a9c1f935cc0d992b673954bb0df39466",
       "payload": "manager-devices-2.after.js"
     }
   ]
