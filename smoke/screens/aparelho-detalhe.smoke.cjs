@@ -224,7 +224,8 @@ async function labelPrinterNotice(page, expect) {
   const notice = page.getByTestId('device-label-printer-notice');
   if (!(await notice.count())) return 'label printing is off on this device (no notice)';
   await notice.scrollIntoViewIfNeeded().catch(() => {});
-  const text = (await notice.innerText()).trim();
+  // innerText comes back empty for this RNW notice; textContent starts with the Feather icon glyph.
+  const text = ((await notice.textContent()) || '').replace(/^[^\p{L}]+/u, '').trim();
   console.log(`[aparelho-detalhe] label printer notice: ${text}`);
   expect(text, 'notice says where the labels go or what is missing').toMatch(
     /^As etiquetas vão para: |^Nenhuma impressora para as etiquetas\.|^A impressora escolhida para este aparelho \(.+\) não foi encontrada\./,
