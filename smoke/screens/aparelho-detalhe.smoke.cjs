@@ -151,7 +151,7 @@ async function ready(page, expect) {
   const chip = page.getByTestId(`device-config-${configId}`).first();
   await chip.scrollIntoViewIfNeeded({timeout: 15000}).catch(() => {});
   // ui-common#293: device list card badge "Impressora Não" and the counter "configuração(ões)".
-  await expect(page.getByText(/Impressora Nao\b|configuracao\(oes\)/), 'device list texts with accents').toHaveCount(0);
+  await expect(page.getByText(/Impressora Nao\b|configuracao\(oes\)|ainda nao possui|hostname nao configurado/), 'device list texts with accents').toHaveCount(0);
   if (await chip.isVisible().catch(() => false)) {
     await chip.click();
   }
@@ -165,7 +165,7 @@ async function ready(page, expect) {
   await expect(page.getByText(/Nao\b/), '"Não" with accent').toHaveCount(0);
   // ui-common#293: the other device detail labels keep their accents too.
   await expect(
-    page.getByText(/Impressao automatica|Modo de operacao|Fechamento diario|URL do audio|destino de impressao/),
+    page.getByText(/Impressao automatica|Modo de operacao|Fechamento diario|URL do audio|destino de impressao|politica de ordem|Nao foi possivel/),
     'device detail labels with pt-BR accents',
   ).toHaveCount(0);
 
