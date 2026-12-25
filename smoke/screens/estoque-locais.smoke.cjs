@@ -4,6 +4,7 @@
 // type ("Padrão" is only the column of default entry/exit marks, never a type badge) and the bar has
 // the "Todos os tipos" filter. The smoke never saves the form.
 const {screenSmoke} = require('../support/screen.cjs');
+const {expectNoBottomNavigationItemSelected} = require('../support/bottom-navigation.cjs');
 
 const expectNoLoadError = async (page, expect) => {
   await expect(page.getByText('Não foi possível carregar os locais')).toHaveCount(0);
@@ -20,6 +21,7 @@ screenSmoke({
     await expect(page.getByRole('button', {name: 'Histórico de movimentações'}).first()).toBeVisible();
     await expect(page.getByRole('button', {name: /^Abrir saldos de /}).first()).toBeVisible();
     await expectNoLoadError(page, expect);
+    await expectNoBottomNavigationItemSelected(page, expect);
   },
   steps: [
     {
