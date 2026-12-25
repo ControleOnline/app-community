@@ -8,6 +8,9 @@
 // ui-common#292: each <select> draws no border/outline/arrow of its own; the rounded wrapper is the only
 // border and shows the theme focus (inputFocusBorder + halo) when the list gets focus.
 // ui-common#293: "Não" and the other device detail/list texts keep their pt-BR accents.
+// ui-common#294: with label printing on, the notice says which printer the labels use (green) or what is
+// missing (yellow, also when the chosen printer was removed); on DISPLAY "Impressão de Preparo" in the
+// warning is a link that scrolls to that section and highlights it.
 const {screenSmoke} = require('../support/screen.cjs');
 
 // react-native-web default activeThumbColor (the teal thumb from ui-common#291).
@@ -216,6 +219,31 @@ async function switchOn(page, expect) {
   return true;
 }
 
+// ui-common#294: reads the label printer notice; when it carries the link, follows it (scroll only).
+async function labelPrinterNotice(page, expect) {
+  const notice = page.getByTestId('device-label-printer-notice');
+  if (!(await notice.count())) return 'label printing is off on this device (no notice)';
+  await notice.scrollIntoViewIfNeeded().catch(() => {});
+  const text = (await notice.innerText()).trim();
+  console.log(`[aparelho-detalhe] label printer notice: ${text}`);
+  expect(text, 'notice says where the labels go or what is missing').toMatch(
+    /^As etiquetas vão para: |^Nenhuma impressora para as etiquetas\.|^A impressora escolhida para este aparelho \(.+\) não foi encontrada\./,
+  );
+  const link = page.getByTestId('device-label-printer-notice-link');
+  if (!(await link.count())) {
+    expect(text, 'a warning on a DISPLAY device links to Impressão de Preparo').toMatch(/^As etiquetas vão para: /);
+    return true;
+  }
+  await expect(link, 'link text').toHaveText('Impressão de Preparo');
+  await link.click();
+  const section = page.getByTestId('device-preparation-printing-section');
+  await expect(section, 'Impressão de Preparo reached').toBeInViewport({timeout: 5000});
+  await expect
+    .poll(() => section.evaluate(node => getComputedStyle(node).backgroundColor), {timeout: 3000, message: 'highlight'})
+    .not.toBe('rgba(0, 0, 0, 0)');
+  return true;
+}
+
 screenSmoke({
   name: 'aparelho-detalhe',
   title: 'Detalhe do aparelho (display)',
@@ -223,6 +251,7 @@ screenSmoke({
   ready,
   steps: [
     {name: 'lista-com-foco', title: 'Lista de seleção com foco (sem salvar)', run: selectFocus},
+    {name: 'aviso-etiquetas', title: 'Aviso da impressora das etiquetas e link para Impressão de Preparo', run: labelPrinterNotice},
     {name: 'interruptor-ligado', title: 'Interruptor ligado (sem salvar)', run: switchOn},
   ],
 });
