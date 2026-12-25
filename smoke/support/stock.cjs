@@ -35,7 +35,8 @@ const firstLocationOpener = page => page.getByRole('button', {name: /^Abrir sald
  */
 async function expectNoRawStockTexts(page, expect, raws) {
   for (const raw of ['Empty', 'Items', ...raws]) {
-    await expect(page.getByText(raw, {exact: true})).toHaveCount(0, {timeout: 15000});
+    // Visible only: DefaultTable stays mounted (hidden) under the empty card and keeps its own text.
+    await expect(page.getByText(raw, {exact: true}).filter({visible: true})).toHaveCount(0, {timeout: 15000});
   }
 }
 
