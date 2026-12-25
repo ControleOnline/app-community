@@ -1,5 +1,6 @@
 import {useCallback, useEffect, useState} from 'react';
 import {saveThemeLayoutFlags} from '../theme-editor/themeService';
+import {themeEditorText as t} from '../theme-editor/themeToolPresentation';
 
 /**
  * Theme-level layout flags (sidebar + module icons).
@@ -26,7 +27,7 @@ export default function useThemeLayoutPreference({showLeftMenuDefault = true, mo
       if (Object.hasOwn(patch, 'showModulesAsIcons')) setModulesAsIcons(!!patch.showModulesAsIcons);
       return true;
     } catch (e) {
-      setError(e?.message || 'Não foi possível salvar a configuração do tema.');
+      setError(e?.message || t('Não foi possível salvar a configuração do tema.'));
       return false;
     } finally {
       setSaving(false);
