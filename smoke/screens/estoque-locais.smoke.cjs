@@ -25,6 +25,8 @@ screenSmoke({
     await expect(page.getByText(/\d+ (local|locais)\b/).first()).toBeVisible({timeout: 30000});
     // A tenant without locations gets one through the real form (support/stock.cjs).
     await ensureStockLocation(page, expect);
+    // The web shell draws no navigation title, so the screen header carries it (Design/UX on ui-products#76).
+    await expect(page.getByRole('heading', {name: 'Locais de estoque'}).filter({visible: true}).first()).toBeVisible();
     await expect(page.getByRole('button', {name: 'Sugestões de compra'}).first()).toBeVisible();
     await expect(page.getByRole('button', {name: 'Sugestão do Full'}).first()).toBeVisible();
     await expect(page.getByRole('button', {name: 'Histórico de movimentações'}).first()).toBeVisible();

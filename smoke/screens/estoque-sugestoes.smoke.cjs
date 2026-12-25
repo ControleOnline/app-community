@@ -10,6 +10,10 @@ screenSmoke({
   route: '/purchase-suggestions-page',
   ready: async (page, expect) => {
     await expect(page.getByText(/\d+ produtos?\b/).first()).toBeVisible({timeout: 45000});
+    // The web shell draws no navigation title, so the screen header carries it (Design/UX on ui-products#76).
+    await expect(page.getByRole('heading', {name: 'Sugestões de compra'}).filter({visible: true}).first()).toBeVisible();
+    // Sales period in pt-BR, never ISO ("vendas de 2026-11-26 a …").
+    await expect(page.getByText(/vendas de \d{4}-\d{2}-\d{2}/)).toHaveCount(0);
     await expect(page.getByRole('button', {name: /^Período: /}).first()).toBeVisible();
     await expect(page.getByRole('button', {name: /^Fornecedor: /}).first()).toBeVisible();
     await expect(page.getByRole('switch', {name: /Só o que precisa comprar/}).first()).toBeVisible();
