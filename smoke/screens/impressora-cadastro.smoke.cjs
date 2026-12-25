@@ -39,7 +39,7 @@ screenSmoke({
         await expect(page.getByText('Porta TCP'), 'Porta TCP only for network').toHaveCount(0);
         await expect(page.getByText(/Com Bluetooth ou USB, a impressora fica ligada a este aparelho/)).toBeVisible();
         const current = page.getByRole('radio').filter({hasText: /Este aparelho/}).first();
-        await expect(current, '"Este aparelho" selected').toHaveAttribute('aria-selected', 'true');
+        await expect(current, '"Este aparelho" selected').toHaveAttribute('aria-checked', 'true');
         const others = page.getByRole('radio').filter({hasNotText: /Este aparelho|Bluetooth no tablet|USB no tablet|Rede \(IP\)/});
         const count = await others.count();
         for (let index = 0; index < count; index += 1) {
