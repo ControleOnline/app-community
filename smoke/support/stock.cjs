@@ -37,7 +37,9 @@ const firstLocationOpener = page => page.getByRole('button', {name: /^Abrir sald
 async function expectNoRawStockTexts(page, expect, raws) {
   for (const raw of ['Empty', 'Items', ...raws]) {
     // Visible only: DefaultTable stays mounted (hidden) under the empty card and keeps its own text.
-    await expect(page.getByText(raw, {exact: true}).filter({visible: true})).toHaveCount(0, {timeout: 15000});
+    // A RegExp entry catches a key inside a longer text (e.g. "0 Unit Products").
+    const locator = raw instanceof RegExp ? page.getByText(raw) : page.getByText(raw, {exact: true});
+    await expect(locator.filter({visible: true})).toHaveCount(0, {timeout: 15000});
   }
 }
 
