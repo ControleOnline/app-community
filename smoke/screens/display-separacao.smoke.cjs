@@ -183,6 +183,14 @@ screenSmoke({
         if (await page.getByText('Todas as etiquetas de hoje já foram impressas.').isVisible().catch(() => false)) {
           await expect(page.getByText('O que imprimir'), 'no print options in the empty state').toHaveCount(0);
           await expect(page.getByRole('button', {name: 'Nenhuma etiqueta pendente'}), 'no disabled print button').toHaveCount(0);
+          // QA retest (ui-ppc#116): no blank area between the summary and the notice.
+          const titleBox = await page.getByText(/Etiquetas de envio do dia/).first().boundingBox();
+          const noticeBox = await page.getByText('Nenhuma etiqueta pendente').first().boundingBox();
+          if (titleBox && noticeBox) {
+            const gap = noticeBox.y - (titleBox.y + titleBox.height);
+            console.log(`[display-separacao] labels modal gap title→notice ${Math.round(gap)}px`);
+            expect(gap, 'notice right below the summary').toBeLessThan(120);
+          }
         }
         return true;
       },
