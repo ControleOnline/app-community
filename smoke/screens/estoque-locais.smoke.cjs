@@ -64,6 +64,19 @@ screenSmoke({
             .map(node => node.textContent),
         );
         expect(overflowing).toEqual([]);
+        // ui-products#78 (QA): the form texts come from the translations, never the raw keys.
+        await expectNoRawStockTexts(page, expect, [
+          /\blocation(Name|Type|TypeHelpButton|NameRequired|SaveError)\b/,
+          /\bLocation (Name|Type|Name Required|Save Error)\b/,
+        ]);
+        const nameInput = page.getByRole('textbox', {name: 'Nome do local'}).first();
+        await expect(nameInput).toBeVisible();
+        await expect(page.getByRole('button', {name: 'O que significa cada tipo'}).first()).toBeVisible();
+        // Empty name: validation stops before any request, so nothing is saved.
+        await nameInput.fill('');
+        await page.getByRole('button', {name: 'Salvar'}).first().click();
+        await expect(page.getByText('Informe o nome do local.').first()).toBeVisible({timeout: 10000});
+        await page.getByRole('button', {name: 'Cancelar'}).first().click();
         return true;
       },
     },
