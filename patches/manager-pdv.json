@@ -1,6 +1,6 @@
 {
   "package": "@controleonline/ui-products",
-  "version": "1.0.66",
+  "version": "1.0.67",
   "files": [
     {
       "file": "src/react/pages/CategoriesPage/CategoryCard.js",
