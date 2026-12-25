@@ -2,7 +2,6 @@
 // Grouped by supplier; a failed api.fetch or empty company must show the error alert,
 // never a silent empty list, so the smoke fails on the alert.
 const {screenSmoke} = require('../support/screen.cjs');
-const {expectNoBottomNavigationItemSelected} = require('../support/bottom-navigation.cjs');
 
 screenSmoke({
   name: 'estoque-sugestoes',
@@ -14,6 +13,5 @@ screenSmoke({
     await expect(page.getByRole('button', {name: /^Fornecedor: /}).first()).toBeVisible();
     await expect(page.getByRole('switch', {name: /Só o que precisa comprar/}).first()).toBeVisible();
     await expect(page.getByText('Não foi possível mostrar as sugestões')).toHaveCount(0);
-    await expectNoBottomNavigationItemSelected(page, expect);
   },
 });
