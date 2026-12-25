@@ -2,7 +2,7 @@
 // Opens "Nova impressora", checks the responsible device cards ("Este aparelho" first, app type in
 // Portuguese, badge), then switches to Bluetooth: Porta TCP disappears, the other devices are locked and
 // "Este aparelho" stays selected. Read-only: Salvar is pressed only with an empty address, so the form
-// shows its inline error and nothing is created.
+// shows its inline error and nothing is created. The error names the Bluetooth address (ui-ppc#116).
 const {screenSmoke} = require('../support/screen.cjs');
 
 const RAW_TYPE = /\((MANAGER|ADMIN|DISPLAY|PDV|DEVICE|SHOP|POS)\)/;
@@ -53,7 +53,11 @@ screenSmoke({
       title: 'Salvar sem endereço mostra o erro na tela',
       run: async (page, expect) => {
         await page.getByText('Salvar impressora').first().click();
-        await expect(page.getByRole('alert').first(), 'inline error banner').toBeVisible({timeout: 10000});
+        const alert = page.getByRole('alert').first();
+        await expect(alert, 'inline error banner').toBeVisible({timeout: 10000});
+        // ui-ppc#116 Design/UX: with Bluetooth the error names the Bluetooth address, never "IP ou hostname".
+        await expect(alert, 'error names the field on screen').toContainText('endereço Bluetooth (MAC)');
+        await expect(alert, 'no IP/hostname wording for Bluetooth').not.toContainText('IP ou hostname');
         return true;
       },
     },

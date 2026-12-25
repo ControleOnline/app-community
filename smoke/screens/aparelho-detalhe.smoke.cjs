@@ -170,6 +170,8 @@ async function ready(page, expect) {
   ).toHaveCount(0);
 
   await expect(page.getByLabel('Excluir aparelho'), 'delete button with pt-BR label').toBeVisible({timeout: 30000});
+  // ui-ppc#116 Design/UX: the phone bottom bar reads "Início" / "Perfil" (translation rows), not English.
+  await expect(page.getByText(/^(Home|Profile)$/), 'bottom bar labels in pt-BR').toHaveCount(0);
   const contrast = await readOnButtonContrast(page);
   console.log(`[aparelho-detalhe] on-button contrast ${JSON.stringify(contrast)}`);
   for (const item of contrast.header) {
