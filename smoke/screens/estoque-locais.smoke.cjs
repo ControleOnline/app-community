@@ -3,10 +3,16 @@
 // edit modal (Nome + Tipo radio group, ui-products#78). ui-products#79: each location shows its own
 // type ("Padrão" is only the column of default entry/exit marks, never a type badge) and the bar has
 // the "Todos os tipos" filter. The smoke never saves the edit form; it only creates a location when the
-// tenant has none (support/stock.cjs).
+// tenant has none, or when one of the typed locations below is missing (support/stock.cjs).
 const {screenSmoke} = require('../support/screen.cjs');
 const {expectNoBottomNavigationItemSelected} = require('../support/bottom-navigation.cjs');
-const {ensureStockLocation, expectNoRawStockTexts, firstLocationOpener} = require('../support/stock.cjs');
+const {ensureStockLocation, ensureTypedLocation, expectNoRawStockTexts, firstLocationOpener} = require('../support/stock.cjs');
+
+// One location per type the screen must tell apart (ui-products#79: "Estoque loja" vs "Full").
+const TYPED_LOCATIONS = [
+  {name: 'Smoke vendas', radio: 'Vendas', badge: 'Vendas'},
+  {name: 'Smoke Full', radio: 'Full (marketplace)', badge: 'Full'},
+];
 
 const expectNoLoadError = async (page, expect) => {
   await expect(page.getByText('Não foi possível carregar os locais')).toHaveCount(0);
@@ -34,6 +40,16 @@ screenSmoke({
       title: 'Locais: tipo real de cada local',
       run: async (page, expect) => {
         await expect(page.getByText('Todos os tipos').first()).toBeVisible({timeout: 15000});
+        // Each location shows its own type badge (ui-products#79 QA). Dev data for the smoke company:
+        // "Smoke vendas" (sales) and "Smoke Full" (fulfillment); a missing one is created by the form.
+        for (const location of TYPED_LOCATIONS) await ensureTypedLocation(page, expect, location);
+        for (const {badge} of TYPED_LOCATIONS) {
+          await expect(page.getByText(badge, {exact: true}).filter({visible: true}).first()).toBeVisible({timeout: 15000});
+        }
+        // Default entry/exit marks are separate from the type. Dev data: product "Skol" uses
+        // "Smoke vendas" as default entry and exit location (seeded through the API, ui-products#79).
+        await expect(page.getByText('Padrão de entrada', {exact: true}).filter({visible: true}).first()).toBeVisible({timeout: 30000});
+        await expect(page.getByText('Padrão de saída', {exact: true}).filter({visible: true}).first()).toBeVisible();
         // "Padrão" alone may only be the table column header, never a location type badge.
         expect(await page.getByText('Padrão', {exact: true}).count()).toBeLessThanOrEqual(1);
         await expect(page.getByText('Depósito', {exact: true})).toHaveCount(0);
