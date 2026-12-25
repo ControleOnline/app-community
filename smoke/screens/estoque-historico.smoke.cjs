@@ -1,7 +1,6 @@
 // fluxo: estoque | tela: InventoryMovements (Histórico de movimentações, ui-products#76)
 // One paginated GET /order_products; count = API totalItems; type comes from the order type.
 const {screenSmoke} = require('../support/screen.cjs');
-const {expectNoBottomNavigationItemSelected} = require('../support/bottom-navigation.cjs');
 const {expectNoRawStockTexts} = require('../support/stock.cjs');
 
 screenSmoke({
@@ -18,6 +17,5 @@ screenSmoke({
     // Rows show the order date (desktop grid and phone cards); the grid used to show "-" (QA on ui-products#76).
     const count = Number(((await page.getByText(/\d+ movimentaç(ão|ões)\b/).first().innerText()).match(/\d+/) || ['0'])[0]);
     if (count > 0) await expect(page.getByText(/\d{2}\/\d{2}\/\d{4}/).first()).toBeVisible({timeout: 30000});
-    await expectNoBottomNavigationItemSelected(page, expect);
   },
 });

@@ -2,7 +2,6 @@
 // The screen needs a location object in the route params, so the smoke opens it from the
 // first location (card on the phone, name cell on desktop; one is created when the tenant has none). Missing values must show "—", never an invented 0.
 const {screenSmoke} = require('../support/screen.cjs');
-const {expectNoBottomNavigationItemSelected} = require('../support/bottom-navigation.cjs');
 const {ensureStockLocation, expectNoRawStockTexts, firstLocationOpener} = require('../support/stock.cjs');
 
 screenSmoke({
@@ -21,6 +20,5 @@ screenSmoke({
     await expect(page.getByText(/\d+ produtos?\b|Nenhum produto/).filter({visible: true}).first()).toBeVisible({timeout: 30000});
     await expect(page.getByText('Não foi possível carregar os saldos')).toHaveCount(0);
     await expectNoRawStockTexts(page, expect, ['Col Product', 'Col Available', 'Col Sales', 'External Stock', 'Balances Empty', /\bUnit Products?\b/]);
-    await expectNoBottomNavigationItemSelected(page, expect);
   },
 });

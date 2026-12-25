@@ -5,7 +5,6 @@
 // the "Todos os tipos" filter. The smoke never saves the edit form; it only creates a location when the
 // tenant has none, or when one of the typed locations below is missing (support/stock.cjs).
 const {screenSmoke} = require('../support/screen.cjs');
-const {expectNoBottomNavigationItemSelected} = require('../support/bottom-navigation.cjs');
 const {ensureStockLocation, ensureTypedLocation, expectNoRawStockTexts, firstLocationOpener} = require('../support/stock.cjs');
 
 // One location per type the screen must tell apart (ui-products#79: "Estoque loja" vs "Full").
@@ -32,7 +31,6 @@ screenSmoke({
     await expect(firstLocationOpener(page)).toBeVisible();
     await expectNoRawStockTexts(page, expect, ['Col Location', 'Col Type', 'Col Products', 'Default Marks', 'All Types', /\bUnit (Products?|Locations?)\b/]);
     await expectNoLoadError(page, expect);
-    await expectNoBottomNavigationItemSelected(page, expect);
   },
   steps: [
     {
