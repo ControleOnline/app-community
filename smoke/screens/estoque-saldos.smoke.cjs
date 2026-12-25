@@ -17,9 +17,10 @@ screenSmoke({
     // The web shell shows a breadcrumb, not the navigation title, so the screen is identified by its
     // filters. Texts resolve after the first render on a fresh session, hence the longer wait.
     await expect(page.getByRole('switch', {name: /Abaixo do mínimo/}).first()).toBeVisible({timeout: 30000});
-    await expect(page.getByText(/\d+ produtos?\b|Nenhum produto/).first()).toBeVisible({timeout: 30000});
+    // The Locais screen stays mounted (hidden) under Saldos and has its own "N produtos" texts: match visible only.
+    await expect(page.getByText(/\d+ produtos?\b|Nenhum produto/).filter({visible: true}).first()).toBeVisible({timeout: 30000});
     await expect(page.getByText('Não foi possível carregar os saldos')).toHaveCount(0);
-    await expectNoRawStockTexts(page, expect, ['Col Product', 'Col Available', 'Col Sales', 'External Stock']);
+    await expectNoRawStockTexts(page, expect, ['Col Product', 'Col Available', 'Col Sales', 'External Stock', 'Balances Empty', /\bUnit Products?\b/]);
     await expectNoBottomNavigationItemSelected(page, expect);
   },
 });

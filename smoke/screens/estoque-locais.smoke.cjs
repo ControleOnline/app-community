@@ -24,7 +24,7 @@ screenSmoke({
     await expect(page.getByRole('button', {name: 'Sugestão do Full'}).first()).toBeVisible();
     await expect(page.getByRole('button', {name: 'Histórico de movimentações'}).first()).toBeVisible();
     await expect(firstLocationOpener(page)).toBeVisible();
-    await expectNoRawStockTexts(page, expect, ['Col Location', 'Col Type', 'Col Products', 'Default Marks', 'All Types']);
+    await expectNoRawStockTexts(page, expect, ['Col Location', 'Col Type', 'Col Products', 'Default Marks', 'All Types', /\bUnit (Products?|Locations?)\b/]);
     await expectNoLoadError(page, expect);
     await expectNoBottomNavigationItemSelected(page, expect);
   },
