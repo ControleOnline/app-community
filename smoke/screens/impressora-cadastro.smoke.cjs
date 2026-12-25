@@ -58,6 +58,17 @@ screenSmoke({
         // ui-ppc#116 Design/UX: with Bluetooth the error names the Bluetooth address, never "IP ou hostname".
         await expect(alert, 'error names the field on screen').toContainText('endereço Bluetooth (MAC)');
         await expect(alert, 'no IP/hostname wording for Bluetooth').not.toContainText('IP ou hostname');
+        // ui-common#285 QA: the banner text uses the theme error token (--negative), not a fixed #991B1B.
+        const colors = await alert.evaluate(node => {
+          const probe = document.createElement('span');
+          probe.style.color = 'var(--negative, #c10015)';
+          document.body.appendChild(probe);
+          const theme = getComputedStyle(probe).color;
+          probe.remove();
+          const text = node.lastElementChild || node;
+          return {theme, text: getComputedStyle(text).color};
+        });
+        expect(colors.text, 'error text follows the theme error color').toBe(colors.theme);
         return true;
       },
     },
