@@ -182,6 +182,19 @@ screenSmoke({
         // ui-ppc#114: no DANFE section and no raw keys for the operator.
         await expect(page.getByText(/DANFE/i), 'no DANFE in the operator modal').toHaveCount(0);
         await expect(page.getByText(/Print On|Thermal80Hint/), 'no raw translation keys').toHaveCount(0);
+        // ui-ppc#114: the company rule label-print-allow-printer-change is off by default, so the operator
+        // never picks a printer and the old A4/thermal hint is gone from the top.
+        await expect(page.getByText('Imprimir em', {exact: true}), 'no printer choice by default').toHaveCount(0);
+        await expect(page.getByText(/A4 com 4 etiquetas por folha/), 'no layout hint').toHaveCount(0);
+        // Every button stays inside the modal card (360 px phones, ui-ppc#114).
+        const card = await page.getByLabel('Etiquetas de envio do dia').last().boundingBox();
+        if (card) {
+          for (const box of await page.getByLabel('Etiquetas de envio do dia').last().getByRole('button').evaluateAll(
+            nodes => nodes.map(node => { const r = node.getBoundingClientRect(); return {x: r.x, w: r.width}; }),
+          )) {
+            expect(box.x + box.w, 'button inside the modal').toBeLessThanOrEqual(card.x + card.width + 1);
+          }
+        }
         // Nothing to print (Design/UX, ui-ppc#116): a notice and only "Fechar", never a disabled button.
         if (await page.getByText('Todas as etiquetas de hoje já foram impressas.').isVisible().catch(() => false)) {
           await expect(page.getByText('O que imprimir'), 'no print options in the empty state').toHaveCount(0);
