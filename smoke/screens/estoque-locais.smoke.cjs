@@ -2,9 +2,11 @@
 // DefaultTable of the company locations: real type badge, product totals, "Novo local" and the
 // edit modal (Nome + Tipo radio group, ui-products#78). ui-products#79: each location shows its own
 // type ("Padrão" is only the column of default entry/exit marks, never a type badge) and the bar has
-// the "Todos os tipos" filter. The smoke never saves the form.
+// the "Todos os tipos" filter. The smoke never saves the edit form; it only creates a location when the
+// tenant has none (support/stock.cjs).
 const {screenSmoke} = require('../support/screen.cjs');
 const {expectNoBottomNavigationItemSelected} = require('../support/bottom-navigation.cjs');
+const {ensureStockLocation, expectNoRawStockTexts, firstLocationOpener} = require('../support/stock.cjs');
 
 const expectNoLoadError = async (page, expect) => {
   await expect(page.getByText('Não foi possível carregar os locais')).toHaveCount(0);
@@ -16,10 +18,13 @@ screenSmoke({
   route: '/inventories-page',
   ready: async (page, expect) => {
     await expect(page.getByText(/\d+ (local|locais)\b/).first()).toBeVisible({timeout: 30000});
+    // A tenant without locations gets one through the real form (support/stock.cjs).
+    await ensureStockLocation(page, expect);
     await expect(page.getByRole('button', {name: 'Sugestões de compra'}).first()).toBeVisible();
     await expect(page.getByRole('button', {name: 'Sugestão do Full'}).first()).toBeVisible();
     await expect(page.getByRole('button', {name: 'Histórico de movimentações'}).first()).toBeVisible();
-    await expect(page.getByRole('button', {name: /^Abrir saldos de /}).first()).toBeVisible();
+    await expect(firstLocationOpener(page)).toBeVisible();
+    await expectNoRawStockTexts(page, expect, ['Col Location', 'Col Type', 'Col Products', 'Default Marks', 'All Types']);
     await expectNoLoadError(page, expect);
     await expectNoBottomNavigationItemSelected(page, expect);
   },

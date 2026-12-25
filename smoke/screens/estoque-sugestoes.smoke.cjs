@@ -3,6 +3,7 @@
 // never a silent empty list, so the smoke fails on the alert.
 const {screenSmoke} = require('../support/screen.cjs');
 const {expectNoBottomNavigationItemSelected} = require('../support/bottom-navigation.cjs');
+const {expectNoRawStockTexts} = require('../support/stock.cjs');
 
 screenSmoke({
   name: 'estoque-sugestoes',
@@ -14,6 +15,7 @@ screenSmoke({
     await expect(page.getByRole('button', {name: /^Fornecedor: /}).first()).toBeVisible();
     await expect(page.getByRole('switch', {name: /Só o que precisa comprar/}).first()).toBeVisible();
     await expect(page.getByText('Não foi possível mostrar as sugestões')).toHaveCount(0);
+    await expectNoRawStockTexts(page, expect, ['Supplier Label', 'Product Name', 'Col Stock', 'Col Minimum', 'Col Sold', 'Total Profit', 'Col Buy', 'All Suppliers']);
     await expectNoBottomNavigationItemSelected(page, expect);
   },
 });

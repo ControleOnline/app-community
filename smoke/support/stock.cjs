@@ -1,0 +1,42 @@
+// Stock screens (ui-products#76): the Locais and Saldos smokes need at least one stock location in the
+// tenant of the smoke user. When the tenant has none ("0 locais"), create one through the real
+// "Novo local" form, once; a tenant that already has locations is never changed.
+const SMOKE_LOCATION_NAME = 'Smoke estoque';
+
+const locationCount = async page => {
+  const label = page.getByText(/^\d+ (local|locais)\b/).first();
+  await label.waitFor({state: 'visible', timeout: 30000});
+  const text = (await label.innerText()).trim();
+  return Number(text.split(' ')[0].replace(/\D/g, '')) || 0;
+};
+
+/** Ensures the Locais screen (already open) lists at least one location; returns the count before. */
+async function ensureStockLocation(page, expect) {
+  const before = await locationCount(page);
+  if (before > 0) return before;
+
+  await page.getByRole('button', {name: 'Novo local'}).first().click();
+  await expect(page.getByRole('radiogroup', {name: 'Tipo'}).first()).toBeVisible({timeout: 15000});
+  await page.getByLabel('Nome do local').first().fill(SMOKE_LOCATION_NAME);
+  await page.getByRole('radiogroup', {name: 'Tipo'}).first().getByRole('radio', {name: 'Interno'}).click();
+  await page.getByRole('button', {name: 'Salvar'}).first().click();
+  await expect(page.getByText('Local salvo.').first()).toBeVisible({timeout: 30000});
+  await expect(page.getByRole('button', {name: `Abrir saldos de ${SMOKE_LOCATION_NAME}`}).first()).toBeVisible({timeout: 30000});
+  return before;
+}
+
+/** First "Abrir saldos de …" control: the card on the phone, the location name cell on desktop. */
+const firstLocationOpener = page => page.getByRole('button', {name: /^Abrir saldos de /}).first();
+
+/**
+ * Headers, filter options and the grid empty text come from the translations: none of these formatted
+ * keys may stay on screen once it settles (QA on ui-products#76). The translations may arrive after
+ * the first render, so each check waits for the text to go away.
+ */
+async function expectNoRawStockTexts(page, expect, raws) {
+  for (const raw of ['Empty', 'Items', ...raws]) {
+    await expect(page.getByText(raw, {exact: true})).toHaveCount(0, {timeout: 15000});
+  }
+}
+
+module.exports = {SMOKE_LOCATION_NAME, ensureStockLocation, expectNoRawStockTexts, firstLocationOpener};
