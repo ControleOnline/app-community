@@ -18,9 +18,10 @@ async function ensureStockLocation(page, expect) {
   await page.getByRole('button', {name: 'Novo local'}).first().click();
   await expect(page.getByRole('radiogroup', {name: 'Tipo'}).first()).toBeVisible({timeout: 15000});
   await page.getByLabel('Nome do local').first().fill(SMOKE_LOCATION_NAME);
-  await page.getByRole('radiogroup', {name: 'Tipo'}).first().getByRole('radio', {name: 'Interno'}).click();
+  // The type labels are translated: wait for the pt-BR name rather than the raw key.
+  await page.getByRole('radiogroup', {name: 'Tipo'}).first().getByRole('radio', {name: 'Interno'}).click({timeout: 30000});
   await page.getByRole('button', {name: 'Salvar'}).first().click();
-  await expect(page.getByText('Local salvo.').first()).toBeVisible({timeout: 30000});
+  // The "Local salvo." toast is short-lived; the new row/card is the durable proof.
   await expect(page.getByRole('button', {name: `Abrir saldos de ${SMOKE_LOCATION_NAME}`}).first()).toBeVisible({timeout: 30000});
   return before;
 }
