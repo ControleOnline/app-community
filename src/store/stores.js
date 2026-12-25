@@ -71,6 +71,7 @@ import product_showcase_items from '@controleonline/ui-products/src/store/produc
 import product_showcases from '@controleonline/ui-products/src/store/product_showcases';
 import product_unit from '@controleonline/ui-products/src/store/products/product_unit';
 import products from '@controleonline/ui-products/src/store/products';
+import full_suggestions from '@controleonline/ui-products/src/store/full_suggestions';
 import purchase_suggestions from '@controleonline/ui-products/src/store/purchase_suggestions';
 import queues from '@controleonline/ui-ppc/src/store/modules/queues';
 import report from '@controleonline/ui-report/src/store/report';
@@ -124,6 +125,7 @@ export default {
   expanded_order_products,
   file,
   flowcharts,
+  full_suggestions,
   inventories,
   inventory_movements,
   invoice,
