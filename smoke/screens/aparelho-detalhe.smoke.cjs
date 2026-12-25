@@ -7,6 +7,7 @@
 // ui-common#291: switch thumbs follow the company theme, never react-native-web's teal #009688.
 // ui-common#292: each <select> draws no border/outline/arrow of its own; the rounded wrapper is the only
 // border and shows the theme focus (inputFocusBorder + halo) when the list gets focus.
+// ui-common#293: "Não" and the other device detail/list texts keep their pt-BR accents.
 const {screenSmoke} = require('../support/screen.cjs');
 
 // react-native-web default activeThumbColor (the teal thumb from ui-common#291).
@@ -142,6 +143,8 @@ async function ready(page, expect) {
   const configId = String(target.id || target['@id'] || '').split('/').pop();
   const chip = page.getByTestId(`device-config-${configId}`).first();
   await chip.scrollIntoViewIfNeeded({timeout: 15000}).catch(() => {});
+  // ui-common#293: device list card badge "Impressora Não" and the counter "configuração(ões)".
+  await expect(page.getByText(/Impressora Nao\b|configuracao\(oes\)/), 'device list texts with accents').toHaveCount(0);
   if (await chip.isVisible().catch(() => false)) {
     await chip.click();
   }
@@ -153,6 +156,11 @@ async function ready(page, expect) {
   }
   await page.waitForLoadState('networkidle', {timeout: 30000}).catch(() => {});
   await expect(page.getByText(/Nao\b/), '"Não" with accent').toHaveCount(0);
+  // ui-common#293: the other device detail labels keep their accents too.
+  await expect(
+    page.getByText(/Impressao automatica|Modo de operacao|Fechamento diario|URL do audio|destino de impressao/),
+    'device detail labels with pt-BR accents',
+  ).toHaveCount(0);
 
   await expect(page.getByLabel('Excluir aparelho'), 'delete button with pt-BR label').toBeVisible({timeout: 30000});
   const contrast = await readOnButtonContrast(page);
