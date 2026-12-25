@@ -3,12 +3,17 @@
 // the order list, the "Imprimir etiquetas" panel (when the company has labels to print) and the
 // warning for an unknown scanned code (when the marketplace label reader is active).
 // Nothing is printed or packed: the panel is only opened, and the scanned code matches no shipment.
+// ui-ppc#72: on the product conference (Mercado Livre connected) the header counts the shipments of
+// shipments/pending ("N envios para embalar" / "Nada para embalar") with a "?" help, and the printer
+// opens "Nenhuma etiqueta pendente" when there is nothing to print.
 const {screenSmoke} = require('../support/screen.cjs');
 
 // Keyboard-wedge scanners type the code in a burst and end it with Enter (useKeyboardScanner).
 const UNKNOWN_CODE = 'SMOKE000000000019';
 const CONFERENCE_CARD = /^CONFER[ÊE]NCIA$/;
 const PRINT_BUTTON = /^Imprimir etiquetas \(\d+\)$/;
+const SHIPMENT_COUNTER = /^(envios? para embalar|Nada para embalar)$/;
+const COUNTER_HELP = 'O que este número conta?';
 
 // Without a saved display the route type alone opens the conference layout (DisplayDetails), so
 // the smoke still runs on a company that only has production/tracking displays.
@@ -38,6 +43,34 @@ screenSmoke({
   route: '/display-list',
   ready: openConferenceDisplay,
   steps: [
+    {
+      name: 'contador-envios',
+      title: 'Contador de envios para embalar e ajuda',
+      run: async (page, expect) => {
+        // `shipments/pending` is the counter source: wait for it so the header is not a skeleton.
+        await page
+          .waitForResponse(response => response.url().includes('/shipments/pending'), {timeout: 15000})
+          .catch(() => {});
+        const counter = page.getByText(SHIPMENT_COUNTER).first();
+        if (!(await counter.isVisible().catch(() => false))) {
+          return 'conferência por produtos inativa (Mercado Livre não conectado na empresa de teste)';
+        }
+        await page.getByRole('button', {name: COUNTER_HELP}).first().click();
+        await expect(page.getByText(/envios do Mercado Livre/).first(), 'help explains what the number counts').toBeVisible();
+        await page.getByText(/^Entendi$/).first().click();
+
+        // With nothing to pack the printer still opens and says there is no pending label.
+        if ((await counter.textContent()) === 'Nada para embalar') {
+          const printer = page.getByRole('button', {name: /^Imprimir etiquetas \(0\)$/}).first();
+          if (await printer.isVisible().catch(() => false)) {
+            await printer.click();
+            await expect(page.getByText('Nenhuma etiqueta pendente').first(), 'empty notice instead of doing nothing').toBeVisible();
+            await page.getByText(/^Entendi$/).first().click();
+          }
+        }
+        return true;
+      },
+    },
     {
       name: 'imprimir-etiquetas',
       title: 'Painel Imprimir etiquetas',
