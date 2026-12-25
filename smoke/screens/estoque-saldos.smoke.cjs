@@ -14,8 +14,9 @@ screenSmoke({
     const opener = firstLocationOpener(page);
     await expect(opener).toBeVisible({timeout: 30000});
     await opener.click();
-    await expect(page.getByText(/Saldos de estoque/).first()).toBeVisible({timeout: 30000});
-    await expect(page.getByRole('switch', {name: /Abaixo do mínimo/}).first()).toBeVisible();
+    // The web shell shows a breadcrumb, not the navigation title, so the screen is identified by its
+    // filters. Texts resolve after the first render on a fresh session, hence the longer wait.
+    await expect(page.getByRole('switch', {name: /Abaixo do mínimo/}).first()).toBeVisible({timeout: 30000});
     await expect(page.getByText(/\d+ produtos?\b|Nenhum produto/).first()).toBeVisible({timeout: 30000});
     await expect(page.getByText('Não foi possível carregar os saldos')).toHaveCount(0);
     await expectNoRawStockTexts(page, expect, ['Col Product', 'Col Available', 'Col Sales', 'External Stock']);
