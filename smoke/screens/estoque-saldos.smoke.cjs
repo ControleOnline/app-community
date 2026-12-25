@@ -25,6 +25,8 @@ screenSmoke({
     await expect(page.getByRole('switch', {name: /Abaixo do mínimo/}).first()).toBeVisible({timeout: 30000});
     // The Locais screen stays mounted (hidden) under Saldos and has its own "N produtos" texts: match visible only.
     await expect(page.getByText(/\d+ produtos?\b|Nenhum produto/).filter({visible: true}).first()).toBeVisible({timeout: 30000});
+    // Title with the location name, not just its type (Design/UX on ui-products#76).
+    await expect(page.getByRole('heading', {name: /^Saldos de estoque · .+/}).filter({visible: true}).first()).toBeVisible();
     await expect(page.getByText('Não foi possível carregar os saldos')).toHaveCount(0);
     await expectNoRawStockTexts(page, expect, ['Col Product', 'Col Available', 'Col Sales', 'External Stock', 'Balances Empty', /\bUnit Products?\b/]);
   },

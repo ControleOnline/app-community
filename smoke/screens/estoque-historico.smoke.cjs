@@ -9,6 +9,8 @@ screenSmoke({
   route: '/inventory-movements',
   ready: async (page, expect) => {
     await expect(page.getByText(/\d+ movimentaç(ão|ões)\b/).first()).toBeVisible({timeout: 30000});
+    // The web shell draws no navigation title, so the screen header carries it (Design/UX on ui-products#76).
+    await expect(page.getByRole('heading', {name: 'Histórico de movimentações'}).filter({visible: true}).first()).toBeVisible();
     await expect(page.getByRole('button', {name: /^Local: /}).first()).toBeVisible();
     await expect(page.getByRole('button', {name: /^Tipo: /}).first()).toBeVisible();
     await expect(page.getByRole('button', {name: /^Período: /}).first()).toBeVisible();
