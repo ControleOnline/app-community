@@ -14,6 +14,7 @@ screenSmoke({
   ready: async (page, expect) => {
     await expect(page.getByText(/\d+ (local|locais)\b/).first()).toBeVisible({timeout: 30000});
     await expect(page.getByRole('button', {name: 'Sugestões de compra'}).first()).toBeVisible();
+    await expect(page.getByRole('button', {name: 'Sugestão do Full'}).first()).toBeVisible();
     await expect(page.getByRole('button', {name: 'Histórico de movimentações'}).first()).toBeVisible();
     await expect(page.getByRole('button', {name: /^Abrir saldos de /}).first()).toBeVisible();
     await expectNoLoadError(page, expect);
