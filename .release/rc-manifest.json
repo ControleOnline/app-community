@@ -1,15 +1,15 @@
 {
-  "version": "1.10.301",
+  "version": "1.10.302",
   "rc": 1,
-  "branch": "rc/1.10.301-rc.1",
+  "branch": "rc/1.10.302-rc.1",
   "target": "staging",
-  "baseMaster": "e1cd8a737d96a42851001183aa12256f2acfcab0",
-  "baseStaging": "c2206b21c32954a46e2f4b7c985e4ddc4b7ff6fb",
-  "baseTag": "v1.10.299",
+  "baseMaster": "dc13e7609ccc3cd5dcb3b33d598457d9d3bd1927",
+  "baseStaging": "77ed6d8ec94a83d3946b9710c417046f16eac44d",
+  "baseTag": "v1.10.301",
   "tasks": [
-    2060
+    116
   ],
-  "taskRepository": "ControleOnline/app-community",
+  "taskRepository": "ControleOnline/ui-ppc",
   "preservedTasks": {
     "ControleOnline/ui-ppc": [
       77,
@@ -30,7 +30,8 @@
     "ControleOnline/app-community": [
       2155,
       2158,
-      2177
+      2177,
+      2060
     ],
     "ControleOnline/ui-products": [
       55
@@ -46,21 +47,20 @@
       230
     ],
     "ControleOnline/ui-common": [
-      2164,
-      280
+      280,
+      291,
+      292,
+      305,
+      2164
     ]
   },
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "1742b4324ba9c2b3547d4cad1ae86fd4349eeda6",
-    "ControleOnline/ui-common": "fcf63d4948776a5fc7b271f31dcaebcc4a4bbb1c",
-    "ControleOnline/ui-ppc": "927ba781be898e5d4d0dee50d5876e193944aba2",
-    "ControleOnline/ui-orders": "c3f523a2a70e5ae42a7a3959efb3903747207d3d",
-    "ControleOnline/ui-products": "8ca47aef16ed8cc22c80ba4362b1b7193e11b05f",
-    "ControleOnline/ui-shop": "0a7187b22556befd1af24721bf2f43d105db391a",
-    "ControleOnline/ui-logistic": "d2c12fae4178002f661385d9eb2dab8cca159a55",
-    "ControleOnline/api-platform-common": "9d165565dc9148e0f34be49e9f5cb5c2d0fb05df",
-    "ControleOnline/ui-login": "33adb778d0a600d5abb1045f6e70502de4689df1"
+    "ControleOnline/app-community": "2da839846ea517f00a4a024796b921a0c0aaf656",
+    "ControleOnline/ui-ppc": "6430a42fc5f3b0124edb723438afc9ce1f659569",
+    "ControleOnline/ui-common": "f20f4d2a390b59d4b21438f4fe81ee304e47606c",
+    "ControleOnline/api-platform-integration": "c6dbe87d32c05473ad92504bab460796285a1401",
+    "ControleOnline/api-community": "b12ef95a18034f62004269edba267cefd40017d4"
   },
   "packages": {
     "@controleonline/ui-common": "1.2.173",
@@ -72,7 +72,7 @@
     "@controleonline/ui-login": "1.0.129"
   },
   "validation": {
-    "rc1": "Base origin/staging (rc/1.10.300-rc.1 preservado: api-platform-mcp#230 e demais). Delta da app-community#2060: cherry-pick -x de 850aa128 (smoke perfil-notificacoes, PR #2134) e 4f2b069e (smoke canal sem contato, PR #2188); pin @controleonline/ui-common 1.2.169 -> 1.2.173 (rc/1.2.173-rc.1 = ui-common staging rc/1.2.172-rc.1 [#280, tema do card] + cherry-pick de a5e2665f [#299, texto conforme estado / canal sem contato]; npm gitHead fcf63d49; src identico ao 1.2.171 testado por QA/Design-UX em dev, exceto publicRoutes.js dev-only). Patch locks ui-common 1.2.169 -> 1.2.173 (arquivos travados identicos entre as versoes; diff 1.2.169..1.2.173 so toca NotificationsPage/notificationPreferences). Gates: qa/security/design-ux accepted. force_deploy: nao usado."
+    "rc1": "origin/staging (1.10.301) + pins ui-ppc 1.0.104 / ui-common 1.2.195 + ui-common lock entries of patches/* ported from dev (1.2.194 -> 1.2.195; other packages keep staging locks). Apply scripts run in a temp root with the pinned tarballs: same skips as staging baseline, ui-common locks reach 'after'. #116 smokes stay in dev (need dev smoke/support)."
   },
   "taskCommits": {
     "ControleOnline/app-community#2060": [
@@ -80,5 +80,21 @@
       "b6ee7474b4a732f2ea375353b60bade5058a9aea",
       "1742b4324ba9c2b3547d4cad1ae86fd4349eeda6"
     ]
-  }
+  },
+  "modules": {
+    "@controleonline/ui-ppc": "1.0.104 (rc/1.0.104-rc.1)",
+    "@controleonline/ui-common": "1.2.195 (rc/1.2.195-rc.1, includes ui-common#310)",
+    "controleonline/integration": "1.0.107-rc.1 (api-community rc/1.10.337-rc.1)"
+  },
+  "coveredIssues": [
+    "ui-ppc#115",
+    "ui-ppc#73",
+    "ui-ppc#71",
+    "ui-common#285",
+    "ui-common#289",
+    "ui-common#290",
+    "ui-common#293",
+    "ui-common#294",
+    "ui-common#310"
+  ]
 }
