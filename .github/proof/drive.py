@@ -58,8 +58,9 @@ def snap_masked(name):
 
 
 def dump():
-    for _ in range(3):
-        sh('shell', 'uiautomator', 'dump', '/sdcard/ui.xml', timeout=60)
+    for _ in range(6):
+        sh('shell', 'rm', '-f', '/sdcard/ui.xml')
+        sh('shell', 'uiautomator', 'dump', '--compressed', '/sdcard/ui.xml', timeout=60)
         xml = sh('shell', 'cat', '/sdcard/ui.xml')
         if xml.strip().startswith('<?xml'):
             return xml
@@ -176,7 +177,19 @@ def main():
         pass
     wait_for(r'^Entrar$|SEPARA|CONFER', 60)
     password = next((n for n in nodes(dump()) if n.get('password') == 'true'), None)
-    if password is not None or find(r'^Entrar$') is not None:
+    if password is None and find(r'^Entrar$') is None and not nodes(dump()) and creds.get('username'):
+        # Sign-in screen measured on this emulator profile (pixel_6, 1080x2400): user, password, Entrar.
+        log('INFO hierarquia ilegível: login por coordenadas')
+        for (x, y), value in (((540, 1060), creds['username']), ((540, 1211), creds['password'])):
+            sh('shell', 'input', 'tap', str(x), str(y)); time.sleep(2.5)
+            type_text(value); time.sleep(1)
+        sh('shell', 'input', 'tap', '540', '1372')
+        time.sleep(20)
+        if wait_for(r'SEPARA|CONFER|Displays|display', 60) is None:
+            log('FAIL login por coordenadas não abriu a lista (sem captura para não expor campos)')
+            return finish(1)
+        snap('depois-login')
+    elif password is not None or find(r'^Entrar$') is not None:
         if not creds.get('username'):
             log('FAIL login: segredo sem username/password'); return finish(1)
         # Fields in screen order: user first, password second. Nothing is captured while they hold text.
