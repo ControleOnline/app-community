@@ -327,4 +327,8 @@ def finish(code):
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except Exception as error:  # keep the evidence when the driver itself fails
+        log(f'FAIL erro do roteiro: {type(error).__name__}: {str(error)[:200]}')
+        sys.exit(finish(1))
