@@ -12,7 +12,8 @@ object DashboardWidgetFetcher {
   sealed class Result {
     data class Success(val items: JSONArray, val summary: JSONObject) : Result()
     object Unauthorized : Result()
-    object Failure : Result()
+    /** `offline`: no answer from the network; `unavailable`: the API answered with an error (e.g. 404 before the release). */
+    data class Failure(val kind: String) : Result()
   }
 
   fun fetch(session: DashboardWidgetStore.Session, companyId: Int, period: String, cardIds: List<String>): Result {
@@ -46,10 +47,12 @@ object DashboardWidgetFetcher {
           )
         }
         401 -> Result.Unauthorized
-        else -> Result.Failure
+        else -> Result.Failure("unavailable")
       }
+    } catch (_: java.io.IOException) {
+      Result.Failure("offline")
     } catch (_: Exception) {
-      Result.Failure
+      Result.Failure("unavailable")
     } finally {
       connection?.disconnect()
     }
