@@ -58,9 +58,9 @@
   "frozen": true,
   "repositories": {
     "ControleOnline/app-community": "30ee7677ad6ec0117ed58bdb5007417b9f6ce704",
-    "ControleOnline/ui-ppc": "rc/1.0.105-rc.1 (v1.0.105)",
-    "ControleOnline/api-platform-integration": "rc/1.0.108-rc.1 (v1.0.108-rc.1)",
-    "ControleOnline/api-community": "rc/1.10.338-rc.1 (v1.10.338-rc.1)"
+    "ControleOnline/ui-ppc": "7db3a208ea457c47a76c1e48d6cdcde639f21411",
+    "ControleOnline/api-platform-integration": "c5544d00791736279681d4032034d29fb503359e",
+    "ControleOnline/api-community": "f1e785b33239691ce7014cf7fd6d2cb85ee61099"
   },
   "packages": {
     "@controleonline/ui-common": "1.2.195",
@@ -76,13 +76,13 @@
   },
   "taskCommits": {
     "ControleOnline/app-community#2229": [
-      "ebb08c45"
+      "ebb08c454b370cf80df11451dd642f9ca3ba6798"
     ],
     "ControleOnline/ui-ppc#121": [
-      "31373cb4"
+      "31373cb441f008c33df667a16b50e8932228a1fa"
     ],
     "ControleOnline/api-platform-integration#523": [
-      "16796f35"
+      "16796f35611889e20973a32ec4352c473be323a5"
     ]
   },
   "modules": {
