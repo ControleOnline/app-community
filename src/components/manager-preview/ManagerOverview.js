@@ -133,20 +133,28 @@ export default function ManagerOverview({navigation}) {
             salesError: totals ? '' : t?.('configs', 'error', 'sales_summary_missing')});
         }).catch(() => publish({salesError: t?.('configs', 'error', 'load_sales')}));
     }
-    // KPI cards: one batch call for the catalog cards this user can see (same values as the Android widget).
-    if (metricCardIds.length) {
-      fetchDashboardValues({companyId, period, cardIds: metricCardIds})
-        .then(({values}) => publish({values}))
-        .catch(() => publish({valuesError: t?.('configs', 'error', 'load_orders') || 'Não foi possível carregar.'}));
-    }
     return () => {cancelled = true;};
-  }, [focused, companyId, period, refresh, canReadOrders, metricCardIds.join(',')]);
+  }, [focused, companyId, period, refresh, canReadOrders]);
+  // KPI cards: one batch call for the catalog cards this user can see (same values as the Android widget).
+  const cardIdsKey = metricCardIds.join(',');
+  const [cardValues, setCardValues] = useState({});
+  const cardValuesKey = `${metricKey}:${cardIdsKey}`;
+  useEffect(() => {
+    if (!focused || !companyId || !cardIdsKey) return undefined;
+    let cancelled = false;
+    setCardValues({key: cardValuesKey});
+    fetchDashboardValues({companyId, period, cardIds: cardIdsKey.split(',')})
+      .then(({values}) => !cancelled && setCardValues({key: cardValuesKey, values}))
+      .catch(() => !cancelled && setCardValues({key: cardValuesKey, valuesError: t?.('configs', 'error', 'load_orders') || 'Não foi possível carregar.'}));
+    return () => {cancelled = true;};
+  }, [focused, cardValuesKey]);
+  const liveCards = cardValues.key === cardValuesKey ? cardValues : {};
   useEffect(() => {
     if (!focused || metrics.key !== metricKey) return;
     const ordersReady = !canReadOrders || live.sales !== undefined || live.salesError;
-    const cardsReady = catalogError || (catalog && (!metricCardIds.length || live.values || live.valuesError));
+    const cardsReady = catalogError || (catalog && (!metricCardIds.length || liveCards.values || liveCards.valuesError));
     if (ordersReady && cardsReady) experience?.dataCommitted('HomePage');
-  }, [focused, metrics, metricKey, canReadOrders, catalog, catalogError, metricCardIds.join(','), experience]);
+  }, [focused, metrics, metricKey, canReadOrders, catalog, catalogError, cardValues, cardValuesKey, experience]);
   const find = route => items.find(item => item.name === route);
   const devices = find('DevicesIndex');
   const configs = find('ConfiguratorPage');
@@ -173,8 +181,8 @@ export default function ManagerOverview({navigation}) {
   const footers = {'open-orders': t?.('configs', 'metric_footer', 'current_status'), clients: t?.('configs', 'metric_footer', 'total_registered')};
   const cards = metricCards.map(card => {
     const periodic = Array.isArray(card.periods) && card.periods.length > 0;
-    const item = live.values?.[card.id];
-    const error = catalogError || live.valuesError || (item && item.status !== 'ok' ? item.error || t?.('configs', 'error', 'load_orders') : '');
+    const item = liveCards.values?.[card.id];
+    const error = catalogError || liveCards.valuesError || (item && item.status !== 'ok' ? item.error || t?.('configs', 'error', 'load_orders') : '');
     return [
       periodic ? [translated(card.titleKey, card.title), selectedPeriod.suffix].filter(Boolean).join(' ') : translated(card.titleKey, card.title),
       item ? item.value : undefined,
