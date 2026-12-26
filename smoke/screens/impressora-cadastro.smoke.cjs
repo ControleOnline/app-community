@@ -28,6 +28,12 @@ screenSmoke({
         ).toBeVisible();
         await expect(page.getByText(RAW_TYPE), 'app type shown in Portuguese, not (MANAGER)').toHaveCount(0);
         await expect(page.getByText('Porta TCP'), 'network printer shows Porta TCP').toBeVisible();
+        // ui-common#285: borders come from theme tokens; a missing token makes RN web fall back to black.
+        const usbChip = page.getByRole('radio').filter({hasText: 'USB no tablet'}).first();
+        const chipBorder = await usbChip.evaluate(node => getComputedStyle(node).borderTopColor);
+        expect(chipBorder, 'unselected chip border from the theme, not black').not.toBe('rgb(0, 0, 0)');
+        const cardBorder = await radios.first().evaluate(node => getComputedStyle(node).borderTopColor);
+        expect(cardBorder, 'responsible device card border from the theme, not black').not.toBe('rgb(0, 0, 0)');
         return true;
       },
     },
