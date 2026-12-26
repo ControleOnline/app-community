@@ -1,11 +1,10 @@
 {
-  "version": "1.10.308",
+  "version": "1.10.309",
   "rc": 1,
-  "branch": "rc/1.10.308-rc.1",
+  "branch": "rc/1.10.309-rc.1",
   "target": "master",
-  "baseMaster": "dc13e7609ccc3cd5dcb3b33d598457d9d3bd1927",
-  "baseStaging": "2a30de819fa5a863d1d879c759127a1654f3b69d",
-  "baseTag": "v1.10.307-rc.1",
+  "baseMaster": "2386c89c4dda220cf68f5c72ab9589b4c71cbf22",
+  "baseTag": "v1.10.308",
   "tasks": [
     116,
     74,
@@ -31,76 +30,14 @@
   },
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "2a30de819fa5a863d1d879c759127a1654f3b69d",
-    "ControleOnline/ui-ppc": "6dc0e5eb8372ba294bdac10b3d61b846281797f2",
-    "ControleOnline/ui-common": "ce338cddb821fd857a6d141e2e5b59e51f5ce4a8",
-    "ControleOnline/ui-products": "ee02a702937d5cd610b4ef6721d2b8f44433b95b"
+    "ControleOnline/app-community": "2386c89c4dda220cf68f5c72ab9589b4c71cbf22"
   },
   "modules": {
     "@controleonline/ui-ppc": "1.0.109",
     "@controleonline/ui-common": "1.2.198",
     "@controleonline/ui-products": "1.0.76"
   },
-  "preservedFromStaging": {
-    "rc": "rc/1.10.307-rc.1",
-    "preservedTasks": {
-      "ControleOnline/ui-ppc": [
-        70,
-        77,
-        80,
-        83,
-        84,
-        85,
-        91,
-        94,
-        97,
-        100,
-        103,
-        109,
-        116,
-        72,
-        74
-      ],
-      "ControleOnline/ui-logistic": [
-        59
-      ],
-      "ControleOnline/app-community": [
-        2155,
-        2158,
-        2177,
-        2060
-      ],
-      "ControleOnline/ui-products": [
-        55
-      ],
-      "ControleOnline/api-platform-products": [
-        75
-      ],
-      "ControleOnline/api-platform-integration": [
-        406,
-        407
-      ],
-      "ControleOnline/api-platform-mcp": [
-        230
-      ],
-      "ControleOnline/ui-common": [
-        280,
-        285,
-        289,
-        290,
-        291,
-        292,
-        293,
-        294,
-        305,
-        310,
-        2164
-      ],
-      "ControleOnline/ui-crm": [
-        145
-      ]
-    }
-  },
-  "policy": "agents-brain-community#649 / CON-1546: publicacao imediata, homologacao dispensada (24/12), RC unico congelado com todo o staging (23/12)",
+  "fix": "overlays (patches/*.json) alinhados as versoes publicadas: ui-common 1.2.197->1.2.198 (mesmo codigo), ui-products 1.0.59->1.0.76 (hashes iguais aos do dev com 1.0.75 = mesmo conteudo)",
+  "policy": "agents-brain-community#649 / CON-1546",
   "force_deploy": true
 }
