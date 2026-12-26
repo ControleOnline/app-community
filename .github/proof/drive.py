@@ -66,9 +66,28 @@ def find(pattern, xml=None, attrs=('text', 'content-desc', 'resource-id')):
     return None
 
 
+SYSTEM_DIALOG = re.compile(r"isn.t responding|não está respondendo|keeps stopping|parou", re.I)
+
+
+def dismiss_system(xml=None):
+    """Closes ANR/crash dialogs of other apps (the emulator launcher is slow on CI)."""
+    xml = xml or dump()
+    title = find(r"isn.t responding|não está respondendo|keeps stopping", xml, attrs=('text',))
+    if title is None:
+        return False
+    owner = title.get('text') or ''
+    if PKG and ('PCP' in owner or 'Controle' in owner):
+        log(f'FAIL diálogo do sistema sobre o app: {owner}')
+    btn = find(r'^(Wait|Aguardar)$', xml, attrs=('text',)) or find(r'^(Close app|Fechar app)$', xml, attrs=('text',))
+    if btn is not None:
+        tap(btn)
+    return True
+
+
 def wait_for(pattern, timeout=60):
     end = time.time() + timeout
     while time.time() < end:
+        dismiss_system()
         n = find(pattern)
         if n is not None:
             return n
@@ -118,7 +137,10 @@ def main():
     log(f'pacote {PKG}')
     sh('logcat', '-c')
     sh('shell', 'monkey', '-p', PKG, '-c', 'android.intent.category.LAUNCHER', '1')
-    time.sleep(15)
+    time.sleep(20)
+    for _ in range(5):
+        if not dismiss_system():
+            break
     xml = snap('abertura')
 
     creds = {}
@@ -126,7 +148,8 @@ def main():
         creds = json.loads(os.environ.get('SESSION_JSON') or '{}')
     except ValueError:
         pass
-    password = wait_for(r'.', 5) and next((n for n in nodes(dump()) if n.get('password') == 'true'), None)
+    wait_for(r'^Entrar$|SEPARA|CONFER', 60)
+    password = next((n for n in nodes(dump()) if n.get('password') == 'true'), None)
     if password is not None:
         if not creds.get('username'):
             log('FAIL login: segredo sem username/password'); return finish(1)
