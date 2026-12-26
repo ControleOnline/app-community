@@ -179,13 +179,28 @@ def main():
         edits = [n for n in nodes(dump()) if n.get('class') == 'android.widget.EditText']
         if len(edits) < 2:
             log('FAIL login: campos não encontrados'); return finish(1)
-        tap(edits[0]); type_text(creds['username'])
-        sh('shell', 'input', 'keyevent', '111')
+        def fill(index, value, hint):
+            for attempt in range(4):
+                field = [n for n in nodes(dump()) if n.get('class') == 'android.widget.EditText'][index]
+                tap(field)
+                time.sleep(2.5)
+                field = [n for n in nodes(dump()) if n.get('class') == 'android.widget.EditText'][index]
+                if field.get('focused') != 'true':
+                    continue
+                type_text(value)
+                time.sleep(1.5)
+                field = [n for n in nodes(dump()) if n.get('class') == 'android.widget.EditText'][index]
+                if (field.get('text') or '') not in ('', hint):
+                    return True
+            return False
+
+        ok_user = fill(0, creds['username'], 'Usuário')
         snap_masked('login-usuario')
-        edits = [n for n in nodes(dump()) if n.get('class') == 'android.widget.EditText']
-        tap(edits[1]); type_text(creds['password'])
-        sh('shell', 'input', 'keyevent', '111')
+        ok_pass = fill(1, creds['password'], 'Senha')
         snap_masked('login-senha')
+        log(f"INFO campos preenchidos: usuário={ok_user} senha={ok_pass}")
+        sh('shell', 'input', 'keyevent', '111')
+        time.sleep(1)
         tap(wait_for(r'^Entrar$', 10))
         time.sleep(4)
         snap_masked('login-enviado')
