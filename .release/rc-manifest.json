@@ -1,34 +1,32 @@
 {
-  "version": "1.10.310",
-  "rc": 2,
-  "branch": "rc/1.10.310-rc.2",
+  "version": "1.10.311",
+  "rc": 1,
+  "branch": "rc/1.10.311-rc.1",
   "target": "master",
-  "baseMaster": "98221d3aa6cc681acedd574de9b0029ec26c615c",
-  "baseTag": "v1.10.309",
+  "baseMaster": "bafa45345c00d57adc573a5d0103a53d977d1a09",
+  "baseTag": "v1.10.310",
   "tasks": [
-    2259,
-    2258,
-    2169
+    534,
+    145
   ],
   "taskRepositories": {
-    "ControleOnline/ui-ppc": [
-      134
+    "ControleOnline/api-platform-integration": [
+      534,
+      145
     ]
   },
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "98221d3aa6cc681acedd574de9b0029ec26c615c"
+    "ControleOnline/app-community": "bafa45345c00d57adc573a5d0103a53d977d1a09"
   },
   "modules": {
-    "@controleonline/ui-ppc": "1.0.111"
+    "@controleonline/ui-logistic": "1.0.48"
   },
-  "fix": "ui-ppc 1.0.109 -> 1.0.111: falha de câmera vira aviso com recuperação; guarda contra crash nativo da câmera do display (ui-ppc#134); deploy Android gera também Jagunços PCP/Gestor (br.com.jaguncos.*) com a chave do Jagunços (#2258/#2155) e APP_TYPE no env.local.js (#2169)",
-  "policy": "hotfix ControleOnline/ui-ppc#134 / app-community#2259 + #2258/#2169 (pipeline): ui-ppc 1.0.111 e matriz Android do Jagunços sobre a produção",
+  "fix": "ui-logistic 1.0.46 -> 1.0.48: envio Full com coleta, centro de destino, volumes, NF-e de transferência e etiqueta de caixa bipável (api-platform-integration#534); termo de coleta do entregador (api-platform-integration#145)",
+  "policy": "ordem Luiz 26/12 18:22 (bloco 3 Jagunços/ML): ui-logistic 1.0.48 sobre a produção 1.10.310 (preserva ui-ppc 1.0.111 do bloco 1)",
   "force_deploy": true,
   "coveredIssues": [
-    2259,
-    2258,
-    2169,
-    2155
+    534,
+    145
   ]
 }
