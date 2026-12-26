@@ -34,6 +34,23 @@ screenSmoke({
         expect(chipBorder, 'unselected chip border from the theme, not black').not.toBe('rgb(0, 0, 0)');
         const cardBorder = await radios.first().evaluate(node => getComputedStyle(node).borderTopColor);
         expect(cardBorder, 'responsible device card border from the theme, not black').not.toBe('rgb(0, 0, 0)');
+        // ui-common#285 Design/UX: "Salvar impressora" text vs the primary it is painted on, WCAG >= 4.5:1.
+        const ratio = await page.getByText('Salvar impressora').first().evaluate(node => {
+          const rgb = value => (value.match(/[\d.]+/g) || []).map(Number);
+          const lum = ([r, g, b]) =>
+            [r, g, b]
+              .map(v => v / 255)
+              .map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+              .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+          let bg = node;
+          while (bg && /rgba\(0, 0, 0, 0\)|transparent/.test(getComputedStyle(bg).backgroundColor)) {
+            bg = bg.parentElement;
+          }
+          const fg = lum(rgb(getComputedStyle(node).color));
+          const back = lum(rgb(getComputedStyle(bg || document.body).backgroundColor));
+          return (Math.max(fg, back) + 0.05) / (Math.min(fg, back) + 0.05);
+        });
+        expect(ratio, `"Salvar impressora" contrast ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
         return true;
       },
     },
