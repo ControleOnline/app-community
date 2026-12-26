@@ -68,7 +68,8 @@ object DashboardWidgetUpdater {
             .put("period", period)
             .put("items", result.items)
             .put("fetchedAt", now)
-            .put("failedAt", 0L),
+            .put("failedAt", 0L)
+            .put("failedKind", ""),
         )
         is DashboardWidgetFetcher.Result.Unauthorized -> DashboardWidgetStore.markAuthExpired(context)
         // Offline or API error: keep the last values, marked with the failed attempt so they show as outdated.
@@ -76,7 +77,8 @@ object DashboardWidgetUpdater {
           context,
           id,
           (previous ?: JSONObject().put("companyId", companyId).put("period", period).put("items", JSONArray()).put("fetchedAt", 0L))
-            .put("failedAt", now),
+            .put("failedAt", now)
+            .put("failedKind", result.kind),
         )
       }
       render(context, manager, id)

@@ -105,3 +105,12 @@ test('the widget code has no fixed list of dashboard cards', () => {
   ].map(file => fs.readFileSync(path.join(ROOT, file), 'utf8')).join('\n');
   for (const id of ['closed-sales', 'period-orders', 'open-orders']) assert.doesNotMatch(sources, new RegExp(`['"]${id}['"]`), id);
 });
+
+test('the widget tells "no network" apart from "API unavailable"', () => {
+  const read = name => fs.readFileSync(path.join(ROOT, 'plugins/dashboard-widget/templates', `${name}.kt.template`), 'utf8');
+  assert.match(read('DashboardWidgetFetcher'), /IOException\) \{\s*Result\.Failure\("offline"\)/);
+  assert.match(read('DashboardWidgetFetcher'), /else -> Result\.Failure\("unavailable"\)/);
+  const renderer = read('DashboardWidgetRenderer');
+  assert.match(renderer, /Sem conexão/);
+  assert.match(renderer, /Indisponível no momento/);
+});

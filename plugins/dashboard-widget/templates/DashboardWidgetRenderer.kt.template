@@ -87,6 +87,7 @@ object DashboardWidgetRenderer {
     }
     val fetchedAt = cache?.optLong("fetchedAt") ?: 0L
     val failedAt = cache?.optLong("failedAt") ?: 0L
+    val failedOffline = cache?.optString("failedKind") == "offline"
 
     if (large) {
       val company = if (fixed) config.optString("companyLabel") else session.companyLabel
@@ -123,9 +124,11 @@ object DashboardWidgetRenderer {
       R.id.co_widget_updated,
       when {
         unavailable -> "Uma informação saiu do painel: reconfigure"
-        fetchedAt == 0L && failedAt > 0L -> "Sem conexão"
+        fetchedAt == 0L && failedAt > 0L -> if (failedOffline) "Sem conexão" else "Indisponível no momento"
         fetchedAt == 0L -> "Atualizando…"
-        failedAt > fetchedAt || now - fetchedAt > STALE_AFTER_MS -> "Desatualizado · ${time(fetchedAt)}"
+        failedAt > fetchedAt && failedOffline -> "Sem conexão · dados de ${time(fetchedAt)}"
+        failedAt > fetchedAt -> "Indisponível agora · dados de ${time(fetchedAt)}"
+        now - fetchedAt > STALE_AFTER_MS -> "Desatualizado · ${time(fetchedAt)}"
         else -> "Atualizado ${time(fetchedAt)}"
       },
     )
