@@ -157,6 +157,10 @@ def main():
     sh('install', '-r', apk, check=True, timeout=300)
     PKG = next((l.split(':')[1] for l in sh('shell', 'pm', 'list', 'packages', 'controleonline').split() if 'controleonline' in l), None)
     log(f'pacote {PKG}')
+    # No soft keyboard: it shifted the sign-in layout under the taps; adb input reaches the field anyway.
+    for ime in sh('shell', 'ime', 'list', '-s').split():
+        sh('shell', 'ime', 'disable', ime.strip())
+    sh('shell', 'settings', 'put', 'secure', 'show_ime_with_hard_keyboard', '0')
     sh('logcat', '-c')
     sh('shell', 'monkey', '-p', PKG, '-c', 'android.intent.category.LAUNCHER', '1')
     time.sleep(20)
@@ -181,16 +185,24 @@ def main():
             log('FAIL login: campos não encontrados'); return finish(1)
         def fill(index, value, hint):
             for attempt in range(4):
-                field = [n for n in nodes(dump()) if n.get('class') == 'android.widget.EditText'][index]
+                fields = [n for n in nodes(dump()) if n.get('class') == 'android.widget.EditText']
+                if len(fields) < 2 or find(r'^Entrar$') is None:
+                    sh('shell', 'input', 'keyevent', '4')
+                    time.sleep(2)
+                    continue
+                field = fields[index]
                 tap(field)
                 time.sleep(2.5)
-                field = [n for n in nodes(dump()) if n.get('class') == 'android.widget.EditText'][index]
+                fields = [n for n in nodes(dump()) if n.get('class') == 'android.widget.EditText']
+                if len(fields) < 2:
+                    continue
+                field = fields[index]
                 if field.get('focused') != 'true':
                     continue
                 type_text(value)
                 time.sleep(1.5)
-                field = [n for n in nodes(dump()) if n.get('class') == 'android.widget.EditText'][index]
-                if (field.get('text') or '') not in ('', hint):
+                fields = [n for n in nodes(dump()) if n.get('class') == 'android.widget.EditText']
+                if len(fields) >= 2 and (fields[index].get('text') or '') not in ('', hint):
                     return True
             return False
 
