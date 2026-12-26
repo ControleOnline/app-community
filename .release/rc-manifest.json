@@ -1,12 +1,14 @@
 {
   "version": "1.10.310",
-  "rc": 1,
-  "branch": "rc/1.10.310-rc.1",
+  "rc": 2,
+  "branch": "rc/1.10.310-rc.2",
   "target": "master",
   "baseMaster": "98221d3aa6cc681acedd574de9b0029ec26c615c",
   "baseTag": "v1.10.309",
   "tasks": [
-    2259
+    2259,
+    2258,
+    2169
   ],
   "taskRepositories": {
     "ControleOnline/ui-ppc": [
@@ -20,10 +22,13 @@
   "modules": {
     "@controleonline/ui-ppc": "1.0.111"
   },
-  "fix": "ui-ppc 1.0.109 -> 1.0.111: falha de câmera vira aviso com recuperação; guarda contra crash nativo da câmera do display (ui-ppc#134)",
-  "policy": "hotfix ControleOnline/ui-ppc#134 / app-community#2259 (Hotfix P2): só o bump do ui-ppc 1.0.111 sobre a produção",
+  "fix": "ui-ppc 1.0.109 -> 1.0.111: falha de câmera vira aviso com recuperação; guarda contra crash nativo da câmera do display (ui-ppc#134); deploy Android gera também Jagunços PCP/Gestor (br.com.jaguncos.*) com a chave do Jagunços (#2258/#2155) e APP_TYPE no env.local.js (#2169)",
+  "policy": "hotfix ControleOnline/ui-ppc#134 / app-community#2259 + #2258/#2169 (pipeline): ui-ppc 1.0.111 e matriz Android do Jagunços sobre a produção",
   "force_deploy": true,
   "coveredIssues": [
-    2259
+    2259,
+    2258,
+    2169,
+    2155
   ]
 }
