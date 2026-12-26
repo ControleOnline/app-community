@@ -226,6 +226,15 @@ screenSmoke({
         // translated "preparing" or "unavailable"/"permission" text is what shows; a real phone reads.
         await expect(page.getByText(CAMERA_STATE).first(), 'translated camera state').toBeVisible({timeout: 15000});
         await expect(page.getByText(/preparingCamera|cameraUnavailable|cameraPermissionNeeded/), 'no raw keys').toHaveCount(0);
+        // QA (ui-ppc#74): the flip label is visible and not painted in its own background colour.
+        const flipLabel = page.getByText('Trocar câmera', {exact: false}).last();
+        await expect(flipLabel, 'flip camera label').toBeVisible();
+        const colors = await flipLabel.evaluate(node => {
+          let bg = node;
+          while (bg && ['rgba(0, 0, 0, 0)', 'transparent'].includes(getComputedStyle(bg).backgroundColor)) bg = bg.parentElement;
+          return {text: getComputedStyle(node).color, background: bg ? getComputedStyle(bg).backgroundColor : ''};
+        });
+        expect(colors.text, 'flip label colour differs from its background').not.toBe(colors.background);
         return true;
       },
     },
