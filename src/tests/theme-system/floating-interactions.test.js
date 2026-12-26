@@ -191,12 +191,12 @@ test('an inspected screen keeps global editing and its draft without offering re
  await act(async()=>button(tree,'⌖ Inspecionar elemento').props.onPress());
  const bindings=[{property:'backgroundColor',token:'cardBackground'}];
  await act(async()=>attachThemeInspector.mock.calls.at(-1)[2]({bindings,states:{normal:bindings},screen}));
- expect(editor().props.screen).toBeNull();
+ expect(editor().props.screen).toBeUndefined();
  expect(button(tree,'Só nesta tela')).toBeUndefined();
  await act(async()=>editor().props.setDraft('unsaved global color'));
  await act(async()=>button(tree,'Voltar à inspeção').props.onPress());
  await act(async()=>attachThemeInspector.mock.calls.at(-1)[2]({bindings,states:{normal:bindings},screen}));
- expect(editor().props.screen).toBeNull();
+ expect(editor().props.screen).toBeUndefined();
  expect(editor().props.draft).toBe('unsaved global color');expect(mockMounts).toBe(1);
  await act(async()=>tree.unmount());
 });

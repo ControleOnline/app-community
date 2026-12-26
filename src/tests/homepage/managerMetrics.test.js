@@ -7,7 +7,15 @@ let mockHistory;
 const mockProducts = {getPurchasingSuggestion: jest.fn(async () => [{product_id: 1}])};
 const mockPeople = {read: jest.fn(async () => ({totalItems: 648}))};
 const mockStoreRead = jest.fn();
-jest.mock('@controleonline/ui-common/src/api', () => ({api: {fetch: (uri, options) => uri === 'orders' ? mockOrders.read({query: options.params}) : mockPeople.read(options.params)}}));
+// Single dashboard catalog + batch values (api-platform-report, app-community#2253).
+const mockCatalog = require('./fixtures/dashboardCatalog').dashboardCatalog;
+let mockSummary;
+const mockReport = {cards: jest.fn(async () => ({member: mockCatalog})), summary: jest.fn(async params => mockSummary(params))};
+jest.mock('@controleonline/ui-common/src/api', () => ({api: {fetch: (uri, options) =>
+  uri === 'orders' ? mockOrders.read({query: options.params})
+    : uri === 'report/dashboard/cards' ? mockReport.cards(options.params)
+      : uri === 'report/dashboard/summary' ? mockReport.summary(options.params)
+        : mockPeople.read(options.params)}}));
 const mockOrders = {read: jest.fn(async args => mockHistory(args))};
 const mockMenus = [{label: 'Operação', menus: [
   {route: 'OrderHistoryPage', label: 'Pedidos', menuType: 'home'},
@@ -34,23 +42,26 @@ beforeEach(() => {
   global.t={t:overviewTranslation};
   mockCompany = {id: 9, alias: 'GYROS'};
   mockOrders.read.mockClear(); mockProducts.getPurchasingSuggestion.mockClear();
+  mockReport.cards.mockClear(); mockReport.summary.mockClear(); mockPeople.read.mockClear();
+  mockSummary = async () => ({member: [
+    {id: 'closed-sales', status: 'ok', value: 3210}, {id: 'period-orders', status: 'ok', value: 1199},
+    {id: 'open-orders', status: 'ok', value: 4}, {id: 'clients', status: 'ok', value: 648},
+  ]});
   mockHistory = async ({query}) => ({totalItems: query['status.realStatus'] === 'open' ? 4 : query.orderType === 'sale' ? 1079 : 1199,
     summary: {sales: {totals: {revenue: 3210, orders: 123, averageTicket: 26.09}}}});
 });
 
 afterEach(()=>{delete global.t;});
 
-it('uses company-scoped API totals without querying the removed stock card', async () => {
+it('reads the KPI cards from the single dashboard catalog in one company-scoped batch', async () => {
   let tree; await act(async () => {tree = renderer.create(screen());});
   const queries = mockOrders.read.mock.calls.map(([arg]) => arg.query);
-  expect(queries).toHaveLength(3);
-  expect(queries.every(query => query.provider === '/people/9')).toBe(true);
-  expect(queries[0].orderType).toBe('sale');
-  expect(queries[1].orderType).toBeUndefined();
-  expect(queries[0]).toMatchObject({summary: 'sales', itemsPerPage: 1});
+  expect(queries).toHaveLength(1);
+  expect(queries[0]).toMatchObject({summary: 'sales', itemsPerPage: 1, provider: '/people/9', orderType: 'sale'});
   expect(queries[0]['orderDate[after]']).toMatch(/00:00:00$/);
-  expect(queries[2]['orderDate[after]']).toBeUndefined();
-  expect(mockPeople.read).toHaveBeenCalledWith({'link.company': '/people/9', 'link.linkType': 'client', itemsPerPage: 1, page: 1});
+  expect(mockReport.summary).toHaveBeenCalledTimes(1);
+  expect(mockReport.summary.mock.calls[0][0]).toMatchObject({companyId: 9, period: 'today', cards: 'closed-sales,period-orders,open-orders,clients'});
+  expect(mockPeople.read).not.toHaveBeenCalled();
   expect(mockProducts.getPurchasingSuggestion).not.toHaveBeenCalled();
   expect(mockStoreRead).not.toHaveBeenCalled();
   const values = tree.root.findAllByType('Text').map(x => x.props.children);
@@ -59,43 +70,69 @@ it('uses company-scoped API totals without querying the removed stock card', asy
   await act(async () => tree.unmount());
 });
 
-it('refetches on period and company changes, and removes both date limits for all time', async () => {
+it('hides catalog cards whose route is not in the user menu', async () => {
+  const saved = mockMenus[0].menus;
+  mockMenus[0].menus = saved.filter(menu => menu.route !== 'ClientsIndex');
+  try {
+    let tree; await act(async () => {tree = renderer.create(screen());});
+    expect(mockReport.summary.mock.calls[0][0].cards).toBe('closed-sales,period-orders,open-orders');
+    expect(tree.root.findAllByType('Text').map(x => x.props.children)).not.toContain('648');
+    await act(async () => tree.unmount());
+  } finally {
+    mockMenus[0].menus = saved;
+  }
+});
+
+it('refetches on period and company changes', async () => {
   let tree; await act(async () => {tree = renderer.create(screen());});
   await act(async () => choose(tree, 'Últimos 7 dias'));
-  expect(mockOrders.read.mock.calls[3][0].query['orderDate[after]']).toBeDefined();
+  expect(mockReport.summary.mock.calls.at(-1)[0]).toMatchObject({companyId: 9, period: 'week'});
   await act(async () => choose(tree, 'Todo o período'));
-  const allQuery = mockOrders.read.mock.calls[6][0].query;
+  expect(mockReport.summary.mock.calls.at(-1)[0]).toMatchObject({companyId: 9, period: 'all'});
+  const allQuery = mockOrders.read.mock.calls.at(-1)[0].query;
   expect(allQuery['orderDate[after]']).toBeUndefined();
   expect(allQuery['orderDate[before]']).toBeUndefined();
   mockCompany = {id: 12};
   await act(async () => {tree.update(screen());});
-  expect(mockOrders.read.mock.calls.at(-2)[0].query.provider).toBe('/people/12');
-  expect(mockPeople.read).toHaveBeenLastCalledWith({'link.company': '/people/12', 'link.linkType': 'client', itemsPerPage: 1, page: 1});
+  expect(mockOrders.read.mock.calls.at(-1)[0].query.provider).toBe('/people/12');
+  expect(mockReport.summary.mock.calls.at(-1)[0]).toMatchObject({companyId: 12, period: 'all'});
   await act(async () => tree.unmount());
 });
 
 it('ignores late responses from a previously selected company', async () => {
   const pending = [];
-  mockHistory = () => new Promise(resolve => pending.push(resolve));
+  mockSummary = () => new Promise(resolve => pending.push(resolve));
   let tree; await act(async () => {tree = renderer.create(screen());});
   mockCompany = {id: 12};
   await act(async () => {tree.update(screen());});
-  await act(async () => {pending[0]({totalItems: 999, summary: {}}); pending[1]({totalItems: 999}); pending[2]({totalItems: 999});});
+  await act(async () => {pending[0]({member: [{id: 'period-orders', status: 'ok', value: 999}]});});
   expect(tree.root.findAllByType('Text').map(x => x.props.children)).not.toContain('999');
   await act(async () => tree.unmount());
 });
 
 it('shows request errors instead of misleading zero values', async () => {
+  mockSummary = async () => {throw new Error('network unavailable');};
   mockHistory = async () => {throw new Error('network unavailable');};
   let tree; await act(async () => {tree = renderer.create(screen());});
   const text = tree.root.findAllByType('Text').map(x => x.props.children);
   expect(text).toContain('Não foi possível carregar os pedidos.');
-  expect(text).toContain('Não foi possível carregar os pedidos abertos.');
   expect(text).not.toContain('0');
   await act(async () => tree.unmount());
 });
 
-it('uses the existing destinations for clients, orders, sales and results', async () => {
+it('shows a card error from the batch without hiding the others', async () => {
+  mockSummary = async () => ({member: [
+    {id: 'closed-sales', status: 'ok', value: 3210}, {id: 'period-orders', status: 'error', value: null, error: 'Não foi possível carregar.'},
+    {id: 'open-orders', status: 'ok', value: 4}, {id: 'clients', status: 'ok', value: 648},
+  ]});
+  let tree; await act(async () => {tree = renderer.create(screen());});
+  const text = tree.root.findAllByType('Text').map(x => x.props.children);
+  expect(text).toContain('Não foi possível carregar.');
+  expect(text).toContain('648');
+  await act(async () => tree.unmount());
+});
+
+it('uses the catalog destinations for clients, orders, sales and results', async () => {
   let tree; await act(async () => {tree = renderer.create(screen());});
   await act(async () => choose(tree, 'Abrir Pedidos hoje'));
   expect(navigation.navigate).toHaveBeenLastCalledWith('OrderHistoryPage', {});
@@ -140,7 +177,7 @@ it('keeps the production sales contract for every period without BI summaries', 
     await act(async () => choose(tree, label));
   }
   const queries = mockOrders.read.mock.calls.map(([arg]) => arg.query);
-  expect(queries).toHaveLength(9);
+  expect(queries).toHaveLength(3);
   expect(queries.filter(query => query.summary).map(query => query.summary)).toEqual(['sales', 'sales', 'sales']);
   expect(queries.filter(query => query.summary).every(query => query.orderType === 'sale')).toBe(true);
   await act(async () => tree.unmount());
