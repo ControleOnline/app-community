@@ -18,6 +18,8 @@ import Formatter from '@controleonline/ui-common/src/utils/formatter';
 import {api} from '@controleonline/ui-common/src/api';
 import {readCollection} from '../../experience/collections';
 import {getAvatarDisplayName} from '@controleonline/ui-common/src/react/utils/userAvatar';
+import {fetchDashboardCards, fetchDashboardValues} from '../dashboard-widget/dashboardCatalogApi';
+import {visibleCards} from '../dashboard-widget/dashboardWidgetModel';
 
 export default function ManagerOverview({navigation}) {
   const {width} = useWindowDimensions();
@@ -66,7 +68,20 @@ export default function ManagerOverview({navigation}) {
   );
   const items = groups.flatMap(group => group.items);
   const canReadOrders = items.some(item => item.name === 'OrderHistoryPage');
-  const canReadClients = items.some(item => item.name === 'ClientsIndex');
+  // KPI cards come from the single dashboard catalog served by the API, the same list the Android
+  // widget offers (app-community#2253); the menu still decides which ones this user sees.
+  const [catalog, setCatalog] = useState(null);
+  const [catalogError, setCatalogError] = useState('');
+  useEffect(() => {
+    if (!focused || !companyId || catalog) return undefined;
+    let current = true;
+    fetchDashboardCards()
+      .then(cards => {if (current) {setCatalog(cards); setCatalogError('');}})
+      .catch(() => current && setCatalogError(t?.('configs', 'error', 'load_orders') || 'Não foi possível carregar.'));
+    return () => {current = false;};
+  }, [focused, companyId, catalog]);
+  const metricCards = useMemo(() => visibleCards(catalog || [], items.map(item => item.name)), [catalog, menus, translateMessages]);
+  const metricCardIds = metricCards.map(card => card.id);
   const [refresh, setRefresh] = useState(0);
   const [metrics, setMetrics] = useState({});
   const metricKey = `${companyId || ''}:${period}:${refresh}`;
@@ -117,29 +132,29 @@ export default function ManagerOverview({navigation}) {
           publish({series: series && series.length ? series : (Array.isArray(rawSeries) ? [] : null), sales: totals?.revenue ?? null,
             salesError: totals ? '' : t?.('configs', 'error', 'sales_summary_missing')});
         }).catch(() => publish({salesError: t?.('configs', 'error', 'load_sales')}));
-      // Match the existing homepage: orders include every order type.
-      const {orderType, ...allOrdersQuery} = query;
-      readCollection(api, 'orders', {...allOrdersQuery, itemsPerPage: 1, page: 1})
-        .then(result => publish({count: result.totalItems}))
-        .catch(() => publish({periodError: t?.('configs', 'error', 'load_orders')}));
-      readCollection(api, 'orders', {provider: query.provider, orderType: 'sale', 'status.realStatus': 'open', itemsPerPage: 1, page: 1})
-        .then(result => publish({open: result.totalItems}))
-        .catch(() => publish({openError: t?.('configs', 'error', 'load_open_orders')}));
-    }
-    if (canReadClients) {
-      // Reuse the legacy homepage's client relation without replacing the people list.
-      readCollection(api, 'people', {'link.company': `/people/${companyId}`, 'link.linkType': 'client', itemsPerPage: 1, page: 1})
-        .then(result => publish({clients: result.totalItems}))
-        .catch(() => publish({clientsError: t?.('configs', 'error', 'load_clients')}));
     }
     return () => {cancelled = true;};
-  }, [focused, companyId, period, refresh, canReadOrders, canReadClients]);
+  }, [focused, companyId, period, refresh, canReadOrders]);
+  // KPI cards: one batch call for the catalog cards this user can see (same values as the Android widget).
+  const cardIdsKey = metricCardIds.join(',');
+  const [cardValues, setCardValues] = useState({});
+  const cardValuesKey = `${metricKey}:${cardIdsKey}`;
+  useEffect(() => {
+    if (!focused || !companyId || !cardIdsKey) return undefined;
+    let cancelled = false;
+    setCardValues({key: cardValuesKey});
+    fetchDashboardValues({companyId, period, cardIds: cardIdsKey.split(',')})
+      .then(({values}) => !cancelled && setCardValues({key: cardValuesKey, values}))
+      .catch(() => !cancelled && setCardValues({key: cardValuesKey, valuesError: t?.('configs', 'error', 'load_orders') || 'Não foi possível carregar.'}));
+    return () => {cancelled = true;};
+  }, [focused, cardValuesKey]);
+  const liveCards = cardValues.key === cardValuesKey ? cardValues : {};
   useEffect(() => {
     if (!focused || metrics.key !== metricKey) return;
-    const ordersReady = !canReadOrders || ((live.sales !== undefined || live.salesError) && (live.count !== undefined || live.periodError) && (live.open !== undefined || live.openError));
-    const clientsReady = !canReadClients || live.clients !== undefined || live.clientsError;
-    if (ordersReady && clientsReady) experience?.dataCommitted('HomePage');
-  }, [focused, metrics, metricKey, canReadOrders, canReadClients, experience]);
+    const ordersReady = !canReadOrders || live.sales !== undefined || live.salesError;
+    const cardsReady = catalogError || (catalog && (!metricCardIds.length || liveCards.values || liveCards.valuesError));
+    if (ordersReady && cardsReady) experience?.dataCommitted('HomePage');
+  }, [focused, metrics, metricKey, canReadOrders, catalog, catalogError, cardValues, cardValuesKey, experience]);
   const find = route => items.find(item => item.name === route);
   const devices = find('DevicesIndex');
   const configs = find('ConfiguratorPage');
@@ -158,62 +173,34 @@ export default function ManagerOverview({navigation}) {
     <Text style={{color: primary ? c.buttonText : c.buttonTextSecondary, fontSize: 12, fontWeight: '600'}}>{item.title}</Text>
   </Pressable>;
   const resultsColors = homeResultsColors(c);
-  const cards = [
-    [
-      [t?.('configs', 'metric', 'closed_sales'), selectedPeriod.suffix].filter(Boolean).join(' '),
-      live.sales,
-      t?.('configs', 'metric_hint', 'closed_sales_by_order_date'),
-      'credit-card',
-      selectedPeriod.label,
-      live.salesError,
-      canReadOrders,
+  const translated = (key, fallback) => {
+    const value = key?.store ? t?.(key.store, key.type, key.key) : '';
+    return typeof value === 'string' && value.trim() ? value : fallback;
+  };
+  // Non-period cards keep their existing footers (current status / total registered).
+  const footers = {'open-orders': t?.('configs', 'metric_footer', 'current_status'), clients: t?.('configs', 'metric_footer', 'total_registered')};
+  const cards = metricCards.map(card => {
+    const periodic = Array.isArray(card.periods) && card.periods.length > 0;
+    const item = liveCards.values?.[card.id];
+    const error = catalogError || liveCards.valuesError || (item && item.status !== 'ok' ? item.error || t?.('configs', 'error', 'load_orders') : '');
+    return [
+      periodic ? [translated(card.titleKey, card.title), selectedPeriod.suffix].filter(Boolean).join(' ') : translated(card.titleKey, card.title),
+      item ? item.value : undefined,
+      translated(card.descriptionKey, card.description),
+      card.icon,
+      periodic ? selectedPeriod.label : footers[card.id] || '',
+      error,
       true,
-      history,
-      'closed-sales',
-    ],
-    [
-      [t?.('configs', 'metric', 'orders'), selectedPeriod.suffix].filter(Boolean).join(' '),
-      live.count,
-      t?.('configs', 'metric_hint', 'all_types_by_order_date'),
-      'file-text',
-      selectedPeriod.label,
-      live.periodError,
-      canReadOrders,
-      false,
-      history,
-      'period-orders',
-    ],
-    [
-      t?.('configs', 'metric', 'in_progress'),
-      live.open,
-      t?.('configs', 'metric_hint', 'open_sale_orders'),
-      'clock',
-      t?.('configs', 'metric_footer', 'current_status'),
-      live.openError,
-      canReadOrders,
-      false,
-      history,
-      'open-orders',
-    ],
-    [
-      t?.('configs', 'metric', 'clients') || t?.('menu', 'menu', 'clients'),
-      live.clients,
-      t?.('configs', 'metric_hint', 'clients_linked_to_company'),
-      'users',
-      t?.('configs', 'metric_footer', 'total_registered'),
-      live.clientsError,
-      canReadClients,
-      false,
-      clients,
-      'clients',
-    ],
-  ];
+      card.format === 'money',
+      find(card.route),
+      card.id,
+    ];
+  });
   // Labels may arrive after the company/theme. Queue through the existing translator
   // before hiding the incomplete presentation; keep all data hooks above this gate.
   const essentialTexts = [
     ...periods.map(option => option.label), t?.('configs','label','period'),
     t?.('configs','metric','closed_sales'), t?.('configs','metric','orders'),
-    t?.('configs','metric','in_progress'), cards[3][0],
   ];
   const textsReady=essentialTexts.every(value=>typeof value==='string' && value.trim());
   const [translationAttempt,setTranslationAttempt]=useState(0);

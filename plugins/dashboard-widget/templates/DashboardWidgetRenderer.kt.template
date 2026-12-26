@@ -1,0 +1,175 @@
+package __PACKAGE__.dashboardwidget
+
+import __PACKAGE__.R
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.content.Context
+import android.content.Intent
+import android.graphics.Color
+import android.view.View
+import android.widget.RemoteViews
+import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import org.json.JSONObject
+
+/**
+ * RemoteViews for the 2x1 and 4x2 widgets (app-community#2253). Values come only from the cached batch
+ * summary; a cache from another company/period is never shown, and an old or failed refresh is labelled
+ * as outdated with its time.
+ */
+object DashboardWidgetRenderer {
+  private const val STALE_AFTER_MS = 2 * 60 * 60 * 1000L
+  private val LOCALE = Locale("pt", "BR")
+  private val SLOTS = listOf(
+    Triple(R.id.co_widget_metric_1, R.id.co_widget_metric_1_title, R.id.co_widget_metric_1_value),
+    Triple(R.id.co_widget_metric_2, R.id.co_widget_metric_2_title, R.id.co_widget_metric_2_value),
+    Triple(R.id.co_widget_metric_3, R.id.co_widget_metric_3_title, R.id.co_widget_metric_3_value),
+    Triple(R.id.co_widget_metric_4, R.id.co_widget_metric_4_title, R.id.co_widget_metric_4_value),
+  )
+
+  fun build(context: Context, manager: AppWidgetManager, appWidgetId: Int): RemoteViews {
+    val large = isLarge(manager, appWidgetId)
+    val views = RemoteViews(context.packageName, if (large) R.layout.co_dashboard_widget_large else R.layout.co_dashboard_widget_small)
+    parseColor(DashboardWidgetStore.accentColor(context))?.let { views.setInt(R.id.co_widget_accent, "setBackgroundColor", it) }
+    views.setOnClickPendingIntent(R.id.co_widget_root, launch(context, appWidgetId, "open", "", 9))
+
+    val session = DashboardWidgetStore.session(context)
+    val config = DashboardWidgetStore.config(context, appWidgetId)
+    when {
+      session == null -> showMessage(context, views, appWidgetId, "Entre no app para ver o painel", "Toque para entrar", "login")
+      config == null -> showMessage(context, views, appWidgetId, "Escolha o que este widget mostra", "Toque para configurar", "configure")
+      else -> showMetrics(context, views, appWidgetId, session, config, if (large) 4 else 2, large)
+    }
+    return views
+  }
+
+  private fun isLarge(manager: AppWidgetManager, appWidgetId: Int): Boolean {
+    val options = manager.getAppWidgetOptions(appWidgetId)
+    val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
+    val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
+    if (width > 0 && height > 0) return width >= 200 && height >= 110
+    return manager.getAppWidgetInfo(appWidgetId)?.provider?.className?.endsWith("DashboardWidgetLargeProvider") == true
+  }
+
+  private fun showMessage(context: Context, views: RemoteViews, appWidgetId: Int, title: String, hint: String, action: String) {
+    views.setViewVisibility(R.id.co_widget_metrics, View.GONE)
+    views.setViewVisibility(R.id.co_widget_message, View.VISIBLE)
+    views.setTextViewText(R.id.co_widget_message_title, title)
+    views.setTextViewText(R.id.co_widget_message_hint, hint)
+    views.setTextViewText(R.id.co_widget_updated, "")
+    views.setOnClickPendingIntent(R.id.co_widget_root, launch(context, appWidgetId, action, "", 8))
+  }
+
+  private fun showMetrics(
+    context: Context,
+    views: RemoteViews,
+    appWidgetId: Int,
+    session: DashboardWidgetStore.Session,
+    config: JSONObject,
+    slots: Int,
+    large: Boolean,
+  ) {
+    views.setViewVisibility(R.id.co_widget_message, View.GONE)
+    views.setViewVisibility(R.id.co_widget_metrics, View.VISIBLE)
+
+    val fixed = config.optString("companyMode") == "fixed"
+    val companyId = if (fixed) config.optInt("companyId") else session.companyId
+    val period = config.optString("period", "today")
+    val cache = DashboardWidgetStore.cache(context, appWidgetId)?.takeIf {
+      it.optInt("companyId") == companyId && it.optString("period") == period
+    }
+    val items = HashMap<String, JSONObject>()
+    cache?.optJSONArray("items")?.let { list ->
+      for (i in 0 until list.length()) list.optJSONObject(i)?.let { items[it.optString("id")] = it }
+    }
+    val fetchedAt = cache?.optLong("fetchedAt") ?: 0L
+    val failedAt = cache?.optLong("failedAt") ?: 0L
+
+    if (large) {
+      val company = if (fixed) config.optString("companyLabel") else session.companyLabel
+      views.setTextViewText(R.id.co_widget_title, listOf(company, config.optString("periodLabel")).filter { it.isNotEmpty() }.joinToString(" · "))
+      views.setOnClickPendingIntent(R.id.co_widget_refresh, refresh(context, appWidgetId))
+    }
+
+    val cards = config.optJSONArray("cards")
+    var unavailable = false
+    for ((index, slot) in SLOTS.take(slots).withIndex()) {
+      val card = cards?.optJSONObject(index)
+      if (card == null) {
+        views.setViewVisibility(slot.first, View.GONE)
+        continue
+      }
+      val item = items[card.optString("id")]
+      val status = item?.optString("status")
+      unavailable = unavailable || status == "unavailable"
+      views.setViewVisibility(slot.first, View.VISIBLE)
+      views.setTextViewText(slot.second, if (status == "unavailable") "${card.optString("title")} · indisponível" else card.optString("title"))
+      views.setTextViewText(
+        slot.third,
+        when {
+          item == null -> if (fetchedAt > 0) "—" else "…"
+          status != "ok" || item.isNull("value") -> "—"
+          else -> format(item.optDouble("value"), card.optString("format", item.optString("format")))
+        },
+      )
+      views.setOnClickPendingIntent(slot.first, launch(context, appWidgetId, "open", card.optString("route"), index))
+    }
+
+    val now = System.currentTimeMillis()
+    views.setTextViewText(
+      R.id.co_widget_updated,
+      when {
+        unavailable -> "Uma informação saiu do painel: reconfigure"
+        fetchedAt == 0L && failedAt > 0L -> "Sem conexão"
+        fetchedAt == 0L -> "Atualizando…"
+        failedAt > fetchedAt || now - fetchedAt > STALE_AFTER_MS -> "Desatualizado · ${time(fetchedAt)}"
+        else -> "Atualizado ${time(fetchedAt)}"
+      },
+    )
+  }
+
+  fun format(value: Double, format: String): String {
+    val symbols = DecimalFormatSymbols(LOCALE)
+    return when (format) {
+      "money" -> "R$ " + DecimalFormat("#,##0.00", symbols).format(value)
+      "percent" -> DecimalFormat("#,##0.#", symbols).format(value) + "%"
+      else -> DecimalFormat("#,##0", symbols).format(value)
+    }
+  }
+
+  private fun time(epoch: Long): String {
+    val today = SimpleDateFormat("yyyyMMdd", LOCALE).format(Date())
+    val day = SimpleDateFormat("yyyyMMdd", LOCALE).format(Date(epoch))
+    return SimpleDateFormat(if (today == day) "HH:mm" else "dd/MM HH:mm", LOCALE).format(Date(epoch))
+  }
+
+  private fun parseColor(value: String): Int? =
+    if (Regex("^#[0-9a-fA-F]{6}$").matches(value)) Color.parseColor(value) else null
+
+  private fun launch(context: Context, appWidgetId: Int, action: String, route: String, slot: Int): PendingIntent {
+    val intent = Intent(context, DashboardWidgetLaunchActivity::class.java).apply {
+      // Unique action per widget/slot so Android keeps one PendingIntent for each.
+      this.action = "${context.packageName}.dashboardwidget.$action.$appWidgetId.$slot"
+      putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+      putExtra(DashboardWidgetLaunchActivity.EXTRA_ACTION, action)
+      putExtra(DashboardWidgetLaunchActivity.EXTRA_ROUTE, route)
+    }
+    return PendingIntent.getActivity(
+      context,
+      appWidgetId * 10 + slot,
+      intent,
+      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+  }
+
+  private fun refresh(context: Context, appWidgetId: Int): PendingIntent {
+    val intent = Intent(context, DashboardWidgetProvider::class.java).apply {
+      action = DashboardWidgetProvider.actionRefresh(context)
+      putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+    }
+    return PendingIntent.getBroadcast(context, appWidgetId, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+  }
+}
