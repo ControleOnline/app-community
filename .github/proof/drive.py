@@ -150,17 +150,27 @@ def main():
         pass
     wait_for(r'^Entrar$|SEPARA|CONFER', 60)
     password = next((n for n in nodes(dump()) if n.get('password') == 'true'), None)
-    if password is not None:
+    if password is not None or find(r'^Entrar$') is not None:
         if not creds.get('username'):
             log('FAIL login: segredo sem username/password'); return finish(1)
+        # Fields in screen order: user first, password second. Nothing is captured while they hold text.
         edits = [n for n in nodes(dump()) if n.get('class') == 'android.widget.EditText']
-        user = next((n for n in edits if n.get('password') != 'true'), None)
-        tap(user); type_text(creds['username'])
-        password = next((n for n in nodes(dump()) if n.get('password') == 'true'), None)
-        tap(password); type_text(creds['password'])
-        sh('shell', 'input', 'keyevent', '111')  # ESC closes the keyboard
+        if len(edits) < 2:
+            log('FAIL login: campos não encontrados'); return finish(1)
+        tap(edits[0]); type_text(creds['username'])
+        sh('shell', 'input', 'keyevent', '111')
+        edits = [n for n in nodes(dump()) if n.get('class') == 'android.widget.EditText']
+        tap(edits[1]); type_text(creds['password'])
+        sh('shell', 'input', 'keyevent', '111')
         tap(wait_for(r'^Entrar$', 10))
-        time.sleep(15)
+        if wait_for(r'SEPARA|CONFER|Displays|display', 60) is None and find(r'^Entrar$') is not None:
+            # Still on the sign-in screen: wipe both fields before any capture, then stop.
+            for n in [n for n in nodes(dump()) if n.get('class') == 'android.widget.EditText']:
+                tap(n)
+                sh('shell', 'input', 'keyevent', 'KEYCODE_MOVE_END')
+                for _ in range(4):
+                    sh('shell', 'input', 'keyevent', *(['67'] * 20))
+            log('FAIL login não saiu da tela de entrada'); return finish(1)
         snap('depois-login')
     else:
         log('INFO sem tela de senha na abertura')
