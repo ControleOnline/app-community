@@ -21,6 +21,10 @@ on:
         description: "API used by the build (e.g. staging API for device tests); empty keeps production"
         required: false
         default: ""
+      domain:
+        description: "App domain sent as App-Domain (must exist in that API, e.g. https://dev.controleonline.com); empty keeps the app's domain"
+        required: false
+        default: ""
 permissions:
   contents: read
 concurrency:
@@ -64,7 +68,7 @@ jobs:
           display_name: ${{ matrix.display_name }}
           publish_play: "false"
           publish_github: "false"
-          domain: ${{ matrix.app_domain }}
+          domain: ${{ inputs.domain || matrix.app_domain }}
           manager_app: https://manager.controleonline.com
           sign_release: "false"
   webos:
