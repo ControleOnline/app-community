@@ -35,6 +35,28 @@ def snap(name):
     return xml
 
 
+def snap_masked(name):
+    """Screenshot with every text field painted over (the sign-in fields hold the test credentials)."""
+    from io import BytesIO
+    from PIL import Image, ImageDraw
+    STEP[0] += 1
+    xml = dump()
+    raw = subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True, timeout=60).stdout
+    img = Image.open(BytesIO(raw)).convert('RGB')
+    draw = ImageDraw.Draw(img)
+    info = []
+    for n in nodes(xml):
+        if n.get('class') == 'android.widget.EditText':
+            a, b, c, d = map(int, re.findall(r'\d+', n.get('bounds')))
+            draw.rectangle([a, b, c, d], fill=(90, 90, 90))
+            info.append(f"campo focused={n.get('focused')} password={n.get('password')} chars={len(n.get('text') or '')}")
+        elif n.get('text') and n.get('class') != 'android.widget.EditText':
+            info.append(n.get('text'))
+    img.save(f'{OUT}/{STEP[0]:02d}-{name}.png')
+    with open(f'{OUT}/{STEP[0]:02d}-{name}.txt', 'w') as f:
+        f.write('\n'.join(info))
+
+
 def dump():
     for _ in range(3):
         sh('shell', 'uiautomator', 'dump', '/sdcard/ui.xml', timeout=60)
@@ -159,10 +181,14 @@ def main():
             log('FAIL login: campos não encontrados'); return finish(1)
         tap(edits[0]); type_text(creds['username'])
         sh('shell', 'input', 'keyevent', '111')
+        snap_masked('login-usuario')
         edits = [n for n in nodes(dump()) if n.get('class') == 'android.widget.EditText']
         tap(edits[1]); type_text(creds['password'])
         sh('shell', 'input', 'keyevent', '111')
+        snap_masked('login-senha')
         tap(wait_for(r'^Entrar$', 10))
+        time.sleep(4)
+        snap_masked('login-enviado')
         if wait_for(r'SEPARA|CONFER|Displays|display', 60) is None and find(r'^Entrar$') is not None:
             # Still on the sign-in screen: wipe both fields before any capture, then stop.
             for n in [n for n in nodes(dump()) if n.get('class') == 'android.widget.EditText']:
