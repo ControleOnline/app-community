@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="co_dashboard_widget_label">Painel</string>
+  <string name="co_dashboard_widget_large_label">Painel (grande)</string>
+  <string name="co_dashboard_widget_description">Informações do painel do Gestor, escolhidas por você.</string>
+  <color name="co_widget_bg">#FFFFFF</color>
+  <color name="co_widget_slot_bg">#F1F5F9</color>
+  <color name="co_widget_text">#0F172A</color>
+  <color name="co_widget_muted">#64748B</color>
+  <color name="co_widget_accent">#0EA5E9</color>
+</resources>
