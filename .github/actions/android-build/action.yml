@@ -160,6 +160,7 @@ runs:
         cat > ./config/env.local.js << ENVEOF
         const env = {
           API_ENTRYPOINT: '${{ inputs.api_entrypoint }}',
+          APP_TYPE: '${{ inputs.app_type }}',
           DOMAIN: '${{ inputs.domain }}',
           MANAGER_APP: '${{ inputs.manager_app }}',
           SOCKET: '${{ inputs.socket }}',
@@ -382,6 +383,37 @@ runs:
         status: ${{ inputs.play_status }}
         # env.APP_TYPE is derived from the domain in "Resolve package / slug / name" (inputs.app_type is empty in deploy.yml).
         changesNotSentForReview: ${{ !(inputs.play_changes_not_sent_for_review == 'true' || (inputs.play_changes_not_sent_for_review != 'false' && env.APP_TYPE == 'SERVICE')) }}
+
+    # Proof of what Play now serves for this package (track releases and the Play signing
+    # certificate of the uploaded version). Read-only; never fails the build.
+    - name: Play track summary
+      if: inputs.publish_play == 'true'
+      continue-on-error: true
+      shell: bash
+      env:
+        PLAY_TRACK: ${{ inputs.play_track }}
+      run: |
+        pip install -q google-api-python-client google-auth >/dev/null 2>&1 || exit 0
+        python3 - <<'PY'
+        import json, os
+        from google.oauth2 import service_account
+        from googleapiclient.discovery import build
+        info = json.load(open('/tmp/service_account.json'))
+        creds = service_account.Credentials.from_service_account_info(
+            info, scopes=['https://www.googleapis.com/auth/androidpublisher'])
+        ap = build('androidpublisher', 'v3', credentials=creds, cache_discovery=False)
+        pkg, track = os.environ['PACKAGE_NAME'], os.environ['PLAY_TRACK']
+        vc = os.environ.get('ANDROID_VERSION_CODE', '')
+        edit = ap.edits().insert(packageName=pkg, body={}).execute()['id']
+        t = ap.edits().tracks().get(packageName=pkg, editId=edit, track=track).execute()
+        for r in t.get('releases', []):
+            print(f"Play {pkg} [{track}] {r.get('name')} status={r.get('status')} versionCodes={r.get('versionCodes')}")
+        ap.edits().delete(packageName=pkg, editId=edit).execute()
+        if vc:
+            apks = ap.generatedapks().list(packageName=pkg, versionCode=int(vc)).execute()
+            for g in apks.get('generatedApks', [])[:1]:
+                print(f"Play signing certificate SHA-256 ({vc}): {g.get('certificateSha256Hash')}")
+        PY
 
     - name: Restore app.json
       if: always()

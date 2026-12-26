@@ -44,7 +44,10 @@ describe('web deployment preserves each site domain (#1156)', () => {
     expect(web.with.app_type).toBe('');
     const native = workflow.jobs.android.steps.find(step => step.uses === './.github/actions/android-build');
     expect(native.with.domain).toBe('${{ matrix.app_domain }}');
-    expect(native.with.app_type).toBe('');
+    // Controle Online apps keep the type from the domain; only client entries (#2258) pin it.
+    expect(native.with.app_type).toBe("${{ matrix.app_type || '' }}");
+    const matrix = workflow.jobs.android.strategy.matrix.include;
+    expect(matrix.filter(entry => !entry.client).every(entry => !entry.app_type)).toBe(true);
     expect(web.with.api_entrypoint).toBe('${{ needs.configure.outputs.api }}');
     expect(web.with.socket).toBe('${{ needs.configure.outputs.socket }}');
   });
