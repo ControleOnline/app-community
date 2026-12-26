@@ -1,17 +1,18 @@
 {
-  "version": "1.10.303",
+  "version": "1.10.304",
   "rc": 1,
-  "branch": "rc/1.10.303-rc.1",
+  "branch": "rc/1.10.304-rc.1",
   "target": "staging",
   "baseMaster": "dc13e7609ccc3cd5dcb3b33d598457d9d3bd1927",
-  "baseStaging": "760b4ce325d926d74386d68492babd916e1fa153",
-  "baseTag": "v1.10.302-rc.1",
+  "baseStaging": "47addd65577fe2e982abd486f9c0ae53a7789b5b",
+  "baseTag": "v1.10.303-rc.1",
   "tasks": [
-    70
+    72
   ],
   "taskRepository": "ControleOnline/ui-ppc",
   "preservedTasks": {
     "ControleOnline/ui-ppc": [
+      70,
       77,
       80,
       83,
@@ -58,13 +59,13 @@
   "frozen": true,
   "repositories": {
     "ControleOnline/app-community": "30ee7677ad6ec0117ed58bdb5007417b9f6ce704",
-    "ControleOnline/ui-ppc": "7db3a208ea457c47a76c1e48d6cdcde639f21411",
+    "ControleOnline/ui-ppc": "a7df370d8c0acfa4a23d943ba504ec4d158a726c",
     "ControleOnline/api-platform-integration": "c5544d00791736279681d4032034d29fb503359e",
     "ControleOnline/api-community": "f1e785b33239691ce7014cf7fd6d2cb85ee61099"
   },
   "packages": {
     "@controleonline/ui-common": "1.2.195",
-    "@controleonline/ui-ppc": "1.0.105",
+    "@controleonline/ui-ppc": "1.0.106",
     "@controleonline/ui-orders": "1.3.63",
     "@controleonline/ui-products": "1.0.59",
     "@controleonline/ui-shop": "1.0.22",
@@ -72,17 +73,11 @@
     "@controleonline/ui-login": "1.0.129"
   },
   "validation": {
-    "rc1": "origin/staging (1.10.302, ui-ppc#116) + cherry-pick -x ebb08c45 (app-community#2229: display-form-routing smoke, byte-identical to dev) + pin ui-ppc 1.0.105 (module RC rc/1.0.105-rc.1 = staging + #70) + version 1.10.303. No patches/* lock references ui-ppc."
+    "rc1": "origin/staging (1.10.303, ui-ppc#70) + pin ui-ppc 1.0.106 (module RC rc/1.0.106-rc.1 = staging + #72, src byte-identical to accepted dev 2563ef4) + version 1.10.304. No patches/* lock references ui-ppc. The #72 smoke (display-conferencia) stays in dev: its file was created on dev by another task and is not on staging."
   },
   "taskCommits": {
-    "ControleOnline/app-community#2229": [
-      "ebb08c454b370cf80df11451dd642f9ca3ba6798"
-    ],
-    "ControleOnline/ui-ppc#121": [
-      "31373cb441f008c33df667a16b50e8932228a1fa"
-    ],
-    "ControleOnline/api-platform-integration#523": [
-      "16796f35611889e20973a32ec4352c473be323a5"
+    "ControleOnline/ui-ppc#72": [
+      "670627df91cbcee9b6edf2d6a7709a873f7e54a7"
     ]
   },
   "modules": {
