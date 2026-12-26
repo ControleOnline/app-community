@@ -57,6 +57,17 @@ def snap_masked(name):
         f.write('\n'.join(info))
 
 
+def shot_fixed_mask(name):
+    """Screenshot with the sign-in field area painted over (works without the UI hierarchy)."""
+    from io import BytesIO
+    from PIL import Image, ImageDraw
+    STEP[0] += 1
+    raw = subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True, timeout=60).stdout
+    img = Image.open(BytesIO(raw)).convert('RGB')
+    ImageDraw.Draw(img).rectangle([60, 960, 1020, 1300], fill=(90, 90, 90))
+    img.save(f'{OUT}/{STEP[0]:02d}-{name}.png')
+
+
 def dump():
     for _ in range(6):
         sh('shell', 'rm', '-f', '/sdcard/ui.xml')
@@ -185,6 +196,7 @@ def main():
             type_text(value); time.sleep(1)
         sh('shell', 'input', 'tap', '540', '1372')
         time.sleep(20)
+        shot_fixed_mask('login-enviado')
         if wait_for(r'SEPARA|CONFER|Displays|display', 60) is None:
             log('FAIL login por coordenadas não abriu a lista (sem captura para não expor campos)')
             return finish(1)
