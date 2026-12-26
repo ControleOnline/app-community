@@ -1,13 +1,13 @@
 {
-  "version": "1.10.302",
+  "version": "1.10.303",
   "rc": 1,
-  "branch": "rc/1.10.302-rc.1",
+  "branch": "rc/1.10.303-rc.1",
   "target": "staging",
   "baseMaster": "dc13e7609ccc3cd5dcb3b33d598457d9d3bd1927",
-  "baseStaging": "77ed6d8ec94a83d3946b9710c417046f16eac44d",
-  "baseTag": "v1.10.301",
+  "baseStaging": "760b4ce325d926d74386d68492babd916e1fa153",
+  "baseTag": "v1.10.302-rc.1",
   "tasks": [
-    116
+    70
   ],
   "taskRepository": "ControleOnline/ui-ppc",
   "preservedTasks": {
@@ -22,7 +22,8 @@
       97,
       100,
       103,
-      109
+      109,
+      116
     ],
     "ControleOnline/ui-logistic": [
       59
@@ -56,15 +57,14 @@
   },
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "2da839846ea517f00a4a024796b921a0c0aaf656",
-    "ControleOnline/ui-ppc": "6430a42fc5f3b0124edb723438afc9ce1f659569",
-    "ControleOnline/ui-common": "f20f4d2a390b59d4b21438f4fe81ee304e47606c",
-    "ControleOnline/api-platform-integration": "c6dbe87d32c05473ad92504bab460796285a1401",
-    "ControleOnline/api-community": "b12ef95a18034f62004269edba267cefd40017d4"
+    "ControleOnline/app-community": "30ee7677ad6ec0117ed58bdb5007417b9f6ce704",
+    "ControleOnline/ui-ppc": "rc/1.0.105-rc.1 (v1.0.105)",
+    "ControleOnline/api-platform-integration": "rc/1.0.108-rc.1 (v1.0.108-rc.1)",
+    "ControleOnline/api-community": "rc/1.10.338-rc.1 (v1.10.338-rc.1)"
   },
   "packages": {
-    "@controleonline/ui-common": "1.2.173",
-    "@controleonline/ui-ppc": "1.0.93",
+    "@controleonline/ui-common": "1.2.195",
+    "@controleonline/ui-ppc": "1.0.105",
     "@controleonline/ui-orders": "1.3.63",
     "@controleonline/ui-products": "1.0.59",
     "@controleonline/ui-shop": "1.0.22",
@@ -72,13 +72,17 @@
     "@controleonline/ui-login": "1.0.129"
   },
   "validation": {
-    "rc1": "origin/staging (1.10.301) + pins ui-ppc 1.0.104 / ui-common 1.2.195 + ui-common lock entries of patches/* ported from dev (1.2.194 -> 1.2.195; other packages keep staging locks). Apply scripts run in a temp root with the pinned tarballs: same skips as staging baseline, ui-common locks reach 'after'. #116 smokes stay in dev (need dev smoke/support)."
+    "rc1": "origin/staging (1.10.302, ui-ppc#116) + cherry-pick -x ebb08c45 (app-community#2229: display-form-routing smoke, byte-identical to dev) + pin ui-ppc 1.0.105 (module RC rc/1.0.105-rc.1 = staging + #70) + version 1.10.303. No patches/* lock references ui-ppc."
   },
   "taskCommits": {
-    "ControleOnline/app-community#2060": [
-      "6b5bedb6a7ddfe68eead5b6099f2b6e1c1454d7d",
-      "b6ee7474b4a732f2ea375353b60bade5058a9aea",
-      "1742b4324ba9c2b3547d4cad1ae86fd4349eeda6"
+    "ControleOnline/app-community#2229": [
+      "ebb08c45"
+    ],
+    "ControleOnline/ui-ppc#121": [
+      "31373cb4"
+    ],
+    "ControleOnline/api-platform-integration#523": [
+      "16796f35"
     ]
   },
   "modules": {
