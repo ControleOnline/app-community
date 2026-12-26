@@ -1,43 +1,29 @@
 {
-  "version": "1.10.309",
+  "version": "1.10.310",
   "rc": 1,
-  "branch": "rc/1.10.309-rc.1",
+  "branch": "rc/1.10.310-rc.1",
   "target": "master",
-  "baseMaster": "2386c89c4dda220cf68f5c72ab9589b4c71cbf22",
-  "baseTag": "v1.10.308",
+  "baseMaster": "98221d3aa6cc681acedd574de9b0029ec26c615c",
+  "baseTag": "v1.10.309",
   "tasks": [
-    116,
-    74,
-    70,
-    290,
-    76
+    2259
   ],
   "taskRepositories": {
     "ControleOnline/ui-ppc": [
-      116,
-      74,
-      70
-    ],
-    "ControleOnline/ui-common": [
-      290
-    ],
-    "ControleOnline/ui-products": [
-      76,
-      77,
-      78,
-      79
+      134
     ]
   },
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "2386c89c4dda220cf68f5c72ab9589b4c71cbf22"
+    "ControleOnline/app-community": "98221d3aa6cc681acedd574de9b0029ec26c615c"
   },
   "modules": {
-    "@controleonline/ui-ppc": "1.0.109",
-    "@controleonline/ui-common": "1.2.198",
-    "@controleonline/ui-products": "1.0.76"
+    "@controleonline/ui-ppc": "1.0.111"
   },
-  "fix": "overlays (patches/*.json) alinhados as versoes publicadas: ui-common 1.2.197->1.2.198 (mesmo codigo), ui-products 1.0.59->1.0.76 (hashes iguais aos do dev com 1.0.75 = mesmo conteudo)",
-  "policy": "agents-brain-community#649 / CON-1546",
-  "force_deploy": true
+  "fix": "ui-ppc 1.0.109 -> 1.0.111: falha de câmera vira aviso com recuperação; guarda contra crash nativo da câmera do display (ui-ppc#134)",
+  "policy": "hotfix ControleOnline/ui-ppc#134 / app-community#2259 (Hotfix P2): só o bump do ui-ppc 1.0.111 sobre a produção",
+  "force_deploy": true,
+  "coveredIssues": [
+    2259
+  ]
 }
