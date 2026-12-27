@@ -47,6 +47,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/android-build
+        env:
+          # FCM push (app-community#2029): the check builds with the same google-services.json as Deploy.
+          FIREBASE_GOOGLE_SERVICES_JSON: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON }}
         with:
           app_type: ""
           display_name: ${{ matrix.display_name }}
