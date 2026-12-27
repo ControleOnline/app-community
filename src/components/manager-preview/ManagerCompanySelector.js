@@ -1,14 +1,16 @@
-import React, {useState} from 'react';
+import React, {useContext, useState} from 'react';
 import {Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import {NavigationContext} from '@react-navigation/native';
 import {useStore} from '@store';
 import {isCompanySelectable} from '@controleonline/ui-people/src/react/utils/currentCompanySelection';
 import ManagerCompanyLogo from './ManagerCompanyLogo';
 import HomeIcon from '../HomeIcon';
-import ManagerBrand, {CompanyName} from './ManagerBrand';
+import ManagerBrand from './ManagerBrand';
 
 export default function ManagerCompanySelector({colors: c, compact = false, mode = 'sidebar'}) {
   const people = useStore('people');
+  const navigation = useContext(NavigationContext);
   const {currentCompany, mainCompany, companies: availableCompanies} = people.getters;
   const companies = Array.isArray(availableCompanies) ? availableCompanies : [];
   const [headerWidth,setHeaderWidth]=useState(168);
@@ -23,28 +25,7 @@ export default function ManagerCompanySelector({colors: c, compact = false, mode
   const isLogo = mode === 'logo' || mode === 'header';
   const dense = mode === 'header';
   const iconOnly = compact && !dense;
-  const content = isLogo
-    ? <View style={s.logoStack} onLayout={event=>setHeaderWidth(Math.round(event.nativeEvent.layout.width))}>
-        <ManagerBrand colors={c} home homeSize={40} homeWidth={Math.min(headerWidth, mobile ? 64 : 80)} textColor={c.headerText} compact subtitle={false} />
-        <View style={[s.logoCaption, canSwitch && s.captionWithChevron]}>
-          <CompanyName key={JSON.stringify([label, mobile, headerWidth, canSwitch])}
-            label={label} color={c.headerCompanyText} dense small={mobile} complete lines={1} />
-          {canSwitch && <View testID="manager-company-chevron" style={s.logoChevron}>
-            <HomeIcon name="chevron-down" size={12} color={c.headerCompanyIcon} />
-          </View>}
-        </View>
-      </View>
-    : <ManagerBrand colors={c} textColor={c.navigationCompanyText} compact={iconOnly} dense={dense} small={dense && mobile} subtitle={false}
-        trailing={canSwitch && !iconOnly ? <View style={[s.chevron,dense && {width:12}]}><HomeIcon name="chevron-down" size={dense?12:18} color={c.navigationCompanyIcon} /></View> : null} />;
-  const triggerStyle = isLogo
-    ? [s.logoTrigger]
-    : [s.trigger, {borderColor: c.navigationCompanyBorder, backgroundColor: c.navigationCompanyBackground}, iconOnly && s.compact, dense && s.dense, dense && mobile && {minHeight:32}];
-  return <>
-    {canSwitch ? <Pressable testID="manager-company-trigger" accessibilityRole="button"
-      accessibilityLabel={`Selecionar empresa. Atual: ${label}`} accessibilityState={{expanded: open}}
-      onPress={() => setOpen(true)} style={triggerStyle}>
-      {content}
-    </Pressable> : <View style={triggerStyle} accessibilityLabel={`Empresa atual: ${label}`}>{content}</View>}
+  const modal = (
     <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
       <View style={[s.modalRoot, !mobile && s.desktopRoot]}>
         <Pressable accessibilityRole="button" accessibilityLabel="Fechar seleção de empresa" onPress={close}
@@ -81,16 +62,54 @@ export default function ManagerCompanySelector({colors: c, compact = false, mode
         </View>
       </View>
     </Modal>
+  );
+  // Header brand (#2181): a loaded logo stands alone, without the company name.
+  // The name only replaces a missing/broken logo; switching is a compact chevron
+  // button beside the brand, and the brand itself goes to the home page.
+  if (isLogo) {
+    const brandWidth = Math.min(Math.max(0, headerWidth - (canSwitch ? 40 : 0)), mobile ? 96 : 160);
+    const nameFallback = <Text testID="manager-company-name" numberOfLines={1} ellipsizeMode="tail"
+      style={[s.logoName, {color: c.headerText, fontSize: mobile ? 16 : 18, maxWidth: mobile ? 120 : 180}]}>{label}</Text>;
+    return <>
+      <View style={s.logoRow} onLayout={event=>setHeaderWidth(Math.round(event.nativeEvent.layout.width))}>
+        <Pressable testID="manager-company-home" accessibilityRole="button"
+          accessibilityLabel={`Logo de ${label} — ir para o Início`}
+          onPress={() => navigation?.navigate?.('HomePage')} style={s.logoHome}>
+          <ManagerBrand colors={c} home homeSize={mobile ? 38 : 44} homeWidth={brandWidth}
+            textColor={c.headerText} compact subtitle={false} homeFallback={nameFallback} />
+        </Pressable>
+        {canSwitch && <Pressable testID="manager-company-trigger" accessibilityRole="button"
+          accessibilityLabel={`Trocar empresa (atual: ${label})`} accessibilityState={{expanded: open}}
+          hitSlop={6} onPress={() => setOpen(true)} style={[s.switchButton, {borderColor: c.cardBorder}]}>
+          <View testID="manager-company-chevron" style={s.logoChevron}>
+            <HomeIcon name="chevron-down" size={16} color={c.headerIcon} />
+          </View>
+        </Pressable>}
+      </View>
+      {modal}
+    </>;
+  }
+  const content = <ManagerBrand colors={c} textColor={c.navigationCompanyText} compact={iconOnly} dense={dense} small={dense && mobile} subtitle={false}
+        trailing={canSwitch && !iconOnly ? <View style={[s.chevron,dense && {width:12}]}><HomeIcon name="chevron-down" size={dense?12:18} color={c.navigationCompanyIcon} /></View> : null} />;
+  const triggerStyle = [s.trigger, {borderColor: c.navigationCompanyBorder, backgroundColor: c.navigationCompanyBackground}, iconOnly && s.compact, dense && s.dense, dense && mobile && {minHeight:32}];
+  return <>
+    {canSwitch ? <Pressable testID="manager-company-trigger" accessibilityRole="button"
+      accessibilityLabel={`Selecionar empresa. Atual: ${label}`} accessibilityState={{expanded: open}}
+      onPress={() => setOpen(true)} style={triggerStyle}>
+      {content}
+    </Pressable> : <View style={triggerStyle} accessibilityLabel={`Empresa atual: ${label}`}>{content}</View>}
+    {modal}
   </>;
 }
 
 const s = StyleSheet.create({
   trigger: {minHeight: 64, padding: 10, borderWidth: 1, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 8},
-  logoTrigger: {minHeight: 44, minWidth: 0, width: '100%', maxWidth: 240, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4},
-  logoStack: {flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 1, width: '100%', minWidth: 0},
-  logoCaption: {flexDirection: 'row', alignItems: 'center', justifyContent: 'center', maxWidth: '100%', gap: 4},
-  captionWithChevron: {paddingLeft: 16},
-  logoChevron: {flexShrink: 0, width: 12, height: 12, alignItems: 'center', justifyContent: 'center'},
+  logoRow: {minHeight: 44, width: '100%', minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 4},
+  logoHome: {minHeight: 44, minWidth: 0, flexShrink: 1, alignItems: 'center', justifyContent: 'center'},
+  logoName: {fontWeight: '600', textAlign: 'center'},
+  // 32px circle; hitSlop extends the touch target to 44px.
+  switchButton: {width: 32, height: 32, borderRadius: 16, borderWidth: 1, flexShrink: 0, alignItems: 'center', justifyContent: 'center'},
+  logoChevron: {width: 16, height: 16, alignItems: 'center', justifyContent: 'center'},
   compact: {padding: 6, justifyContent: 'center'},
   dense: {minHeight:34,paddingHorizontal:6,paddingVertical:4,borderRadius:8,width:'100%',minWidth:0},
   chevron: {width: 18, flexShrink: 0, alignItems: 'center', justifyContent: 'center'},

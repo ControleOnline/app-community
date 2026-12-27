@@ -58,6 +58,8 @@ export default function ManagerBrand({
   small = false,
   subtitle = true,
   trailing = null,
+  // Rendered in place of the home logo when there is no logo or it fails to load (#2181).
+  homeFallback = null,
 }) {
   const {currentCompany, mainCompany} = useStore('people').getters;
   const selectedCompany = useCompanyBranding(currentCompany?.id ? currentCompany : mainCompany);
@@ -107,7 +109,7 @@ export default function ManagerBrand({
     </View>
   ) : null;
 
-  if (home) return image;
+  if (home) return image || homeFallback;
 
   return (
     <View style={[s.brand,dense && {gap:4}]}>
