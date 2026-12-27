@@ -1,45 +1,33 @@
 {
-  "version": "1.10.316",
+  "version": "1.10.317",
   "rc": 1,
-  "branch": "rc/1.10.316-rc.1",
+  "branch": "rc/1.10.317-rc.1",
   "target": "staging",
-  "baseMaster": "cff5d096b75d2404a9de2acfd86da70a9ee036c1",
-  "baseStaging": "dde725e8",
-  "baseTag": "v1.10.314",
+  "baseMaster": "18de367ddc771d517d38b8088a8a7a7ace435d9b",
+  "baseStaging": "7000600e78951bdb7c600b9ad2e2229e9d9b1cca",
+  "baseTag": "v1.10.316",
   "tasks": [
-    2294
+    2297
   ],
   "taskRepository": "ControleOnline/app-community",
-  "preservedTasks": {
-    "ControleOnline/app-community": [
-      2258
-    ],
-    "ControleOnline/ui-ppc": [
-      134,
-      138
-    ]
-  },
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "612c299b8929012d9bc06cf788b535368f60dd1f",
-    "ControleOnline/ui-ppc": "4b18e8a30c69ba44666296bc20e385d6b64ee87d"
+    "ControleOnline/app-community": "18de367ddc771d517d38b8088a8a7a7ace435d9b"
   },
   "taskCommits": {
-    "ControleOnline/app-community#2294": [
-      "1d372a40"
+    "ControleOnline/ui-ppc#146": [
+      "d0aa365"
     ],
-    "ControleOnline/ui-ppc#144": [
-      "74bf0f55"
+    "ControleOnline/ui-ppc#147": [
+      "d0aa365",
+      "PR #155"
     ]
   },
-  "rcCommits": [
-    "612c299b"
-  ],
-  "validation": "Base = staging dde725e8 (rc/1.10.315-rc.1, app-community#2258, already homologated there) + cherry-pick -x 1d372a40 (#2294: native WebSocket identify carries the app domain; PR #2295 baseline-checks green) + pin ui-ppc 1.0.116 -> 1.0.118 (hotfix ui-ppc#144 = master 1.0.116 + label printer match fix only; jest + CodeQL green on #149). Bloco 7 Jagunços label printing (owner 27/12 12:52: now).",
+  "validation": "master 1.10.316 (Bloco 7) + pin ui-ppc 1.0.118 -> 1.0.122 (master ui-ppc = 1.0.117 com #144 + #146/#147; jest+CodeQL verdes nos PRs ui-ppc #153/#154/#156/#157). ui-common fica em 1.2.198: ui-common#334 segue no fluxo do board (QA rejeitou o aviso de erro de tela).",
   "force_deploy": true,
   "coveredIssues": [
-    "app-community#2294",
-    "ui-ppc#144",
-    "app-community#2258"
+    "ui-ppc#146",
+    "ui-ppc#147",
+    "app-community#2297"
   ]
 }
