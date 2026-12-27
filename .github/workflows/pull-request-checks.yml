@@ -45,6 +45,9 @@ jobs:
       - name: Verify Home dashboard cards come from the single catalog (app-community#2253)
         run: node node_modules/jest/bin/jest.js --config jest.homepage.config.cjs --runInBand --runTestsByPath src/tests/homepage/managerMetrics.test.js src/tests/homepage/managerHomePresentation.test.js src/tests/homepage/managementHomeGate.test.js
 
+      - name: Verify header company selector shows only the logo (app-community#2181)
+        run: node node_modules/jest/bin/jest.js --config jest.homepage.config.cjs --runInBand --runTestsByPath src/tests/homepage/managerCompanySelector.test.js
+
       - name: Verify published card layout regression coverage
         run: npm run test:cards-layout
 
