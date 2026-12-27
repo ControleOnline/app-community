@@ -1,36 +1,36 @@
 {
-  "version": "1.10.319",
+  "version": "1.10.321",
   "rc": 1,
-  "branch": "rc/1.10.319-rc.1",
+  "branch": "rc/1.10.321-rc.1",
   "target": "staging",
-  "baseMaster": "2a5ed1d08cb11dff1ed6a5d39c58673f848a9e4b",
-  "baseStaging": "568d17ed09c6ca0b8783b8dc3a41bdaa1dc60e14",
-  "baseTag": "v1.10.318",
+  "baseMaster": "30a5aca52257d244d250c24627ca10310a4dc1ff",
+  "baseTag": "v1.10.319",
   "tasks": [
-    334
+    2155,
+    2313
   ],
-  "taskRepository": "ControleOnline/ui-common",
+  "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "568d17ed09c6ca0b8783b8dc3a41bdaa1dc60e14",
-    "ControleOnline/ui-common": "23be43ea98a0374ed4efcd352b708e9899c0eb25"
+    "ControleOnline/app-community": "30a5aca52257d244d250c24627ca10310a4dc1ff"
   },
   "modules": {
     "@controleonline/ui-common": "1.2.205"
   },
   "taskCommits": {
-    "ControleOnline/ui-common#334": [
-      "ui-common rc/1.2.205-rc.1 (PR #346)"
+    "ControleOnline/app-community#2155": [
+      "45ce8c4c738a4170707d499316d1c506e7b3432c (cherry-pick -x of task-2155 6e6fb61d, port of dev b21e2e2 / PR #2265)"
     ],
-    "ControleOnline/api-platform-integration#578": [
-      "rc/1.0.122-rc.1 (PR #580) via api-community rc/1.10.353-rc.1 (PR #1062)"
+    "ControleOnline/app-community#2313": [
+      "PR #2314",
+      "PR #2321"
     ]
   },
-  "preserves": "staging rc/1.10.318-rc.1 (ui-ppc 1.0.124). ui-common 1.2.198 -> 1.2.205 also brings ui-common master 1.2.199-1.2.204 (#334 device identity + #342 display camera, QA/Security/Design-UX accepted).",
-  "validation": "Pin ui-common 1.2.205 + version 1.10.319; ui-common patch-lock versions 1.2.198 -> 1.2.205 (8 files). Of the ui-common files changed 1.2.198..1.2.205 only Devices/deviceTypes/shared.js is under a lock: manager-devices identity overlay payload/hashes rewritten from 1.2.205.",
+  "supersedes": "rc/1.10.320-rc.3 (#2155) + #2313 com QA e Security aceitos (QA reavaliado 2026-12-27T23:16Z).",
+  "validation": "rc/1.10.320-rc.3 + #2313 (PR #2314 modulo Bluetooth; PR #2321 teste no CI, 9/9 PASS).",
   "force_deploy": true,
   "coveredIssues": [
-    "ui-common#334",
-    "ui-common#342"
+    "app-community#2155",
+    "app-community#2313"
   ]
 }

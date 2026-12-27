@@ -12,7 +12,10 @@ import android.hardware.usb.UsbManager
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.util.Timer
+import java.util.TimerTask
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
 
 // One open link to a thermal printer. The module keeps one per printer and reopens it on errors.
 internal interface PrinterConnection {
@@ -32,6 +35,10 @@ private const val WRITE_CHUNK_BYTES = 1024
 private const val WRITE_CHUNK_PAUSE_MS = 4L
 private val SERIAL_PORT_UUID: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
 
+// A printer that is off or out of range can keep RFCOMM connect() blocked for a long time; the
+// print queue waits on it, so the socket is closed after this delay and the job fails with a message.
+private const val CONNECT_TIMEOUT_MS = 10_000L
+
 // Classic Bluetooth serial port (SPP/RFCOMM), the profile of the 80 mm "BlueTooth Printer" models.
 internal class BluetoothPrinterConnection(
   private val adapter: BluetoothAdapter,
@@ -45,21 +52,56 @@ internal class BluetoothPrinterConnection(
   @Throws(IOException::class)
   fun open() {
     val device = adapter.getRemoteDevice(address)
-    // Discovery slows the RFCOMM connect down and can make it fail.
-    adapter.cancelDiscovery()
-    val created = device.createRfcommSocketToServiceRecord(SERIAL_PORT_UUID)
+    // Discovery slows the RFCOMM connect down and can make it fail. On Android 12+ these two calls
+    // need BLUETOOTH_SCAN, which the app does not request: without the guard they threw
+    // SecurityException and every job failed with "Sem permissao para acessar a impressora".
+    try {
+      if (adapter.isDiscovering) adapter.cancelDiscovery()
+    } catch (ignored: SecurityException) {
+    }
+    val created = try {
+      connectWithTimeout(device.createRfcommSocketToServiceRecord(SERIAL_PORT_UUID))
+    } catch (secureFailed: IOException) {
+      // Many low-cost ESC/POS printers only accept the insecure (no-MITM) RFCOMM link.
+      connectWithTimeout(device.createInsecureRfcommSocketToServiceRecord(SERIAL_PORT_UUID))
+    }
+    socket = created
+    output = created.outputStream
+    input = created.inputStream
+  }
+
+  @SuppressLint("MissingPermission")
+  @Throws(IOException::class)
+  private fun connectWithTimeout(created: BluetoothSocket): BluetoothSocket {
+    val watchdog = Timer(true)
+    val timedOut = AtomicBoolean(false)
+    watchdog.schedule(
+      object : TimerTask() {
+        override fun run() {
+          timedOut.set(true)
+          try {
+            created.close()
+          } catch (ignored: IOException) {
+          }
+        }
+      },
+      CONNECT_TIMEOUT_MS,
+    )
     try {
       created.connect()
+      return created
     } catch (error: IOException) {
       try {
         created.close()
       } catch (ignored: IOException) {
       }
+      if (timedOut.get()) {
+        throw IOException("Impressora Bluetooth nao respondeu (ligada, pareada e perto do aparelho?)", error)
+      }
       throw error
+    } finally {
+      watchdog.cancel()
     }
-    socket = created
-    output = created.outputStream
-    input = created.inputStream
   }
 
   override fun isOpen(): Boolean = socket?.isConnected == true
