@@ -48,6 +48,7 @@ import {
   ProductAssistantHost,
   ProductAssistantSettingsPage,
 } from '@controleonline/ui-ppc/src/react/components/assistant'
+import {assistantText} from '@controleonline/ui-ppc/src/react/components/assistant/assistantTexts'
 import {
   isRouteAvailable,
   normalizeInitialBrowserPath,
@@ -164,7 +165,7 @@ export const allRoutes = [
     name: 'ProductAssistantSettingsPage',
     path: 'product-assistant',
     component: ProductAssistantSettingsPage,
-    options: {headerShown: true, headerBackVisible: true, title: 'Assistente de produto', showBottomToolBar: false},
+    options: {headerShown: true, headerBackVisible: true, title: () => assistantText('title', 'settings'), showBottomToolBar: false},
   },
 ]
 
