@@ -5,12 +5,14 @@ let mockCompanies;
 let mockWidth = 400;
 const mockSelect = jest.fn();
 jest.mock('react-native', () => ({Modal:'Modal',Pressable:'Pressable',ScrollView:'ScrollView',Text:'Text',View:'View',StyleSheet:{create:x=>x,absoluteFill:{}},useWindowDimensions:()=>({width:mockWidth,height:875})}));
+const mockNavigate = jest.fn();
+jest.mock('@react-navigation/native',()=>({NavigationContext:require('react').createContext({navigate:(...args)=>mockNavigate(...args)})}));
 jest.mock('react-native-safe-area-context',()=>({useSafeAreaInsets:()=>({top:0,bottom:24})}));
 jest.mock('../../components/HomeIcon',()=> 'Icon');
 jest.mock('../../components/manager-preview/ManagerBrand',()=> ({__esModule:true,default:'Brand',CompanyName:'CompanyName'}));
 jest.mock('../../components/manager-preview/ManagerCompanyLogo',()=> 'Avatar');
 jest.mock('@store',()=>({useStore:()=>({getters:{companies:mockCompanies,currentCompany:mockCompanies[0]},actions:{setCurrentCompany:mockSelect}})}));
-beforeEach(()=>{global.IS_REACT_ACT_ENVIRONMENT=true;mockWidth=400;mockSelect.mockClear();mockCompanies=[{id:1,alias:'GYROS'},{id:2,alias:'Empresa com nome muito comprido — unidade centro'},{id:3,name:'Indisponível',enabled:false}];});
+beforeEach(()=>{global.IS_REACT_ACT_ENVIRONMENT=true;mockWidth=400;mockSelect.mockClear();mockNavigate.mockClear();mockCompanies=[{id:1,alias:'GYROS'},{id:2,alias:'Empresa com nome muito comprido — unidade centro'},{id:3,name:'Indisponível',enabled:false}];});
 const render=props=>{let tree;act(()=>{tree=renderer.create(<ManagerCompanySelector colors={{}} {...props}/>);});return tree;};
 const trigger=tree=>tree.root.findByProps({testID:'manager-company-trigger'});
 const option=(tree,id)=>tree.root.findByProps({testID:`manager-company-option-${id}`});
@@ -46,25 +48,32 @@ it('shows a static identity when there is only one company',()=>{
  act(()=>tree.unmount());
 });
 
-it('centers the borderless logo above the single-line name and its arrow',()=>{
+it('shows only the logo in the header, with the switcher as a chevron beside it (#2181)',()=>{
  const tree=render({mode:'header'});
- expect(tree.root.findAllByProps({testID:'manager-company-name-border'})).toHaveLength(0);
- expect(tree.root.findByType('Brand').parent.props.style).toMatchObject({flexDirection:'column',gap:1});
- expect(tree.root.findByType('CompanyName').props).toMatchObject({label:'GYROS',dense:true,small:true,complete:true,lines:1});
- const arrow=tree.root.findByProps({testID:'manager-company-chevron'});
- expect(arrow.parent).toBe(tree.root.findByType('CompanyName').parent);
- expect(arrow.parent.parent).toBe(tree.root.findByType('Brand').parent);
- expect(arrow.parent.props.style[0].alignItems).toBe('center');
- expect(tree.root.findByType('Brand').props).toMatchObject({homeSize:40,homeWidth:64});
- expect(arrow.parent.findAllByType('CompanyName')).toHaveLength(1);
- act(()=>trigger(tree).props.onPress());
+ expect(tree.root.findAllByType('CompanyName')).toHaveLength(0);
+ const brand=tree.root.findByType('Brand');
+ expect(brand.props).toMatchObject({home:true,homeSize:38,homeWidth:96});
+ expect(brand.props.homeFallback.props).toMatchObject({testID:'manager-company-name',children:'GYROS',numberOfLines:1});
+ const home=tree.root.findByProps({testID:'manager-company-home'});
+ expect(home.props.accessibilityLabel).toBe('Logo de GYROS — ir para o Início');
+ act(()=>home.props.onPress());
+ expect(mockNavigate).toHaveBeenCalledWith('HomePage');
+ expect(tree.root.findByType('Modal').props.visible).toBe(false);
+ const switcher=trigger(tree);
+ expect(switcher.props.accessibilityLabel).toBe('Trocar empresa (atual: GYROS)');
+ expect(switcher.findByProps({testID:'manager-company-chevron'})).toBeTruthy();
+ expect(switcher.parent).toBe(home.parent);
+ expect(home.parent.props.style).toMatchObject({flexDirection:'row'});
+ act(()=>switcher.props.onPress());
  expect(tree.root.findByType('Modal').props.visible).toBe(true);
  act(()=>tree.unmount());
 });
-it('keeps the desktop logo legible and hides the arrow for a single company',()=>{
+it('keeps the desktop logo legible and hides the chevron for a single company',()=>{
  mockWidth=1200;mockCompanies=mockCompanies.slice(0,1);
  const tree=render({mode:'header'});
- expect(tree.root.findByType('Brand').props.homeSize).toBe(40);
+ expect(tree.root.findByType('Brand').props).toMatchObject({homeSize:44,homeWidth:160});
+ expect(tree.root.findByType('Brand').props.homeFallback.props.style[1]).toMatchObject({fontSize:18});
  expect(tree.root.findAllByProps({testID:'manager-company-chevron'})).toHaveLength(0);
+ expect(tree.root.findAllByProps({testID:'manager-company-trigger'})).toHaveLength(0);
  act(()=>tree.unmount());
 });
