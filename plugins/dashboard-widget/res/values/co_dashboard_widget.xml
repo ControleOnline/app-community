@@ -1,11 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- app-community#2253: default (pt-BR) texts and theme colors of the dashboard widget.
+     The app replaces the co_widget_text_* texts with the translated ones it hands over with the session
+     (dashboardWidgetTexts.js NATIVE_TEXTS, same keys); these are used before the first login. -->
 <resources>
   <string name="co_dashboard_widget_label">Painel</string>
   <string name="co_dashboard_widget_large_label">Painel (grande)</string>
   <string name="co_dashboard_widget_description">Informações do painel do Gestor, escolhidas por você.</string>
+  <string name="co_widget_refresh_glyph" translatable="false">↻</string>
+  <string name="co_widget_placeholder_value" translatable="false">…</string>
+  <string name="co_widget_text_login_title">Entre no app para ver o painel</string>
+  <string name="co_widget_text_login_hint">Toque para entrar</string>
+  <string name="co_widget_text_configure_title">Escolha o que este widget mostra</string>
+  <string name="co_widget_text_configure_hint">Toque para configurar</string>
+  <string name="co_widget_text_refresh">Atualizar</string>
+  <string name="co_widget_text_updating">Atualizando…</string>
+  <string name="co_widget_text_updated">Atualizado {time}</string>
+  <string name="co_widget_text_outdated">Desatualizado · {time}</string>
+  <string name="co_widget_text_offline">Sem conexão</string>
+  <string name="co_widget_text_offline_since">Sem conexão · dados de {time}</string>
+  <string name="co_widget_text_unavailable">Indisponível no momento</string>
+  <string name="co_widget_text_unavailable_since">Indisponível agora · dados de {time}</string>
+  <string name="co_widget_text_card_unavailable">{title} · indisponível</string>
+  <string name="co_widget_text_reconfigure">Uma informação saiu do painel: reconfigure</string>
+  <string name="co_widget_text_vs_today">vs. ontem</string>
+  <string name="co_widget_text_vs_week">vs. 7 dias antes</string>
+  <string name="co_widget_text_chart_days">Últimos 7 dias</string>
+  <!-- Sample content of the widget picker preview. -->
+  <string name="co_widget_preview_title">Minha empresa · Hoje</string>
+  <string name="co_widget_preview_main_title">Vendas fechadas hoje</string>
+  <string name="co_widget_preview_main_value">R$ 1.234,00</string>
+  <string name="co_widget_preview_main_delta" formatted="false">+12% vs. ontem</string>
+  <string name="co_widget_preview_metric_2_title">Pedidos</string>
+  <string name="co_widget_preview_metric_2_value">42</string>
+  <string name="co_widget_preview_metric_3_title">Em andamento</string>
+  <string name="co_widget_preview_metric_3_value">5</string>
+  <string name="co_widget_preview_metric_4_title">Clientes</string>
+  <string name="co_widget_preview_metric_4_value">648</string>
+  <string name="co_widget_preview_updated">Atualizado 14:30</string>
   <color name="co_widget_bg">#FFFFFF</color>
   <color name="co_widget_slot_bg">#F1F5F9</color>
   <color name="co_widget_text">#0F172A</color>
   <color name="co_widget_muted">#64748B</color>
   <color name="co_widget_accent">#0EA5E9</color>
+  <color name="co_widget_positive">#15803D</color>
+  <color name="co_widget_negative">#B91C1C</color>
 </resources>

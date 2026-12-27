@@ -28,6 +28,7 @@ import ManagerPdvOperationProvider from '../components/manager-preview/ManagerPd
 import {managerRouteOptions, isManagementRoute} from '../components/manager-preview/managerRouteOptions'
 import ManagerPreviewProvider from '../components/manager-preview/ManagerPreviewProvider'
 import DashboardWidgetConfigPage from '../components/dashboard-widget/DashboardWidgetConfigPage'
+import {widgetText} from '../components/dashboard-widget/dashboardWidgetTexts'
 import {managerPreviewEnabled} from '../components/manager-preview/model'
 
 import commonRoutes from '@controleonline/ui-common/src/react/router/routes'
@@ -160,7 +161,7 @@ export const allRoutes = [
     name: 'DashboardWidgetConfigPage',
     path: 'dashboard-widget',
     component: DashboardWidgetConfigPage,
-    options: {headerShown: true, headerBackVisible: true, title: 'Widget do painel', showBottomToolBar: false},
+    options: {headerShown: true, headerBackVisible: true, title: () => widgetText('title'), showBottomToolBar: false},
   },
 ]
 

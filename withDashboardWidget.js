@@ -11,7 +11,7 @@ const path = require('path');
 const PLUGIN_DIR = path.join(__dirname, 'plugins', 'dashboard-widget');
 const TEMPLATES = [
   'WidgetSecureStore', 'DashboardWidgetStore', 'DashboardWidgetFetcher', 'DashboardWidgetUpdater',
-  'DashboardWidgetRenderer', 'DashboardWidgetProvider', 'DashboardWidgetLaunchActivity',
+  'DashboardWidgetTexts', 'DashboardWidgetChart', 'DashboardWidgetRenderer', 'DashboardWidgetProvider', 'DashboardWidgetLaunchActivity',
   'DashboardWidgetModule', 'DashboardWidgetPackage',
 ];
 const BOOT_PERMISSION = 'android.permission.RECEIVE_BOOT_COMPLETED';

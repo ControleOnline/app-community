@@ -18,6 +18,8 @@ object DashboardWidgetStore {
     val accentColor: String,
     val token: String,
     val basicAuth: String?,
+    /** Translated widget texts (JSON object, keys of dashboardWidgetTexts.js NATIVE_TEXTS). */
+    val texts: String = "",
   )
 
   private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -32,6 +34,7 @@ object DashboardWidgetStore {
       .putInt("company_id", session.companyId)
       .putString("company_label", session.companyLabel)
       .putString("accent_color", session.accentColor)
+      .also { if (session.texts.isNotEmpty()) it.putString("texts", session.texts) }
       .putBoolean("auth_expired", false)
       .apply()
   }
@@ -53,6 +56,12 @@ object DashboardWidgetStore {
       WidgetSecureStore.get(context, BASIC_AUTH),
     )
   }
+
+  /** Kept after logout so the "sign in" message stays in the user's language. */
+  fun texts(context: Context): JSONObject? =
+    prefs(context).getString("texts", null)?.let {
+      try { JSONObject(it) } catch (_: Exception) { null }
+    }
 
   fun accentColor(context: Context): String = prefs(context).getString("accent_color", "") ?: ""
 

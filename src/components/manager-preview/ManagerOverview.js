@@ -21,6 +21,12 @@ import {getAvatarDisplayName} from '@controleonline/ui-common/src/react/utils/us
 import {fetchDashboardCards, fetchDashboardValues} from '../dashboard-widget/dashboardCatalogApi';
 import {visibleCards} from '../dashboard-widget/dashboardWidgetModel';
 
+// The summary API answers error codes (load_failed, card_unavailable); older APIs sent a pt-BR text.
+const CARD_ERROR_CODES = ['load_failed', 'card_unavailable'];
+const cardErrorText = (t, item) => CARD_ERROR_CODES.includes(item.error)
+  ? t?.('configs', 'error', item.error === 'card_unavailable' ? 'card_unavailable' : 'load_orders') || t?.('configs', 'error', 'load_orders')
+  : item.error || t?.('configs', 'error', 'load_orders');
+
 export default function ManagerOverview({navigation}) {
   const {width} = useWindowDimensions();
   const {colors: c, experience, moduleIcons, moduleAccentPalette} = useManagerPreview();
@@ -182,7 +188,7 @@ export default function ManagerOverview({navigation}) {
   const cards = metricCards.map(card => {
     const periodic = Array.isArray(card.periods) && card.periods.length > 0;
     const item = liveCards.values?.[card.id];
-    const error = catalogError || liveCards.valuesError || (item && item.status !== 'ok' ? item.error || t?.('configs', 'error', 'load_orders') : '');
+    const error = catalogError || liveCards.valuesError || (item && item.status !== 'ok' ? cardErrorText(t, item) : '');
     return [
       periodic ? [translated(card.titleKey, card.title), selectedPeriod.suffix].filter(Boolean).join(' ') : translated(card.titleKey, card.title),
       item ? item.value : undefined,

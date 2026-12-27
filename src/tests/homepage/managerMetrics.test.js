@@ -122,12 +122,14 @@ it('shows request errors instead of misleading zero values', async () => {
 
 it('shows a card error from the batch without hiding the others', async () => {
   mockSummary = async () => ({member: [
-    {id: 'closed-sales', status: 'ok', value: 3210}, {id: 'period-orders', status: 'error', value: null, error: 'Não foi possível carregar.'},
+    {id: 'closed-sales', status: 'ok', value: 3210}, {id: 'period-orders', status: 'error', value: null, error: 'load_failed'},
     {id: 'open-orders', status: 'ok', value: 4}, {id: 'clients', status: 'ok', value: 648},
   ]});
   let tree; await act(async () => {tree = renderer.create(screen());});
   const text = tree.root.findAllByType('Text').map(x => x.props.children);
-  expect(text).toContain('Não foi possível carregar.');
+  // The API sends an error code; the Home shows the translated text, never the code.
+  expect(text).toContain('Não foi possível carregar os pedidos.');
+  expect(text).not.toContain('load_failed');
   expect(text).toContain('648');
   await act(async () => tree.unmount());
 });

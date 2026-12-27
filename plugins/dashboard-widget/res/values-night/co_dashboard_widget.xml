@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- app-community#2253: dark launcher theme; the accent of the company still comes from the app session. -->
 <resources>
   <color name="co_widget_bg">#1E293B</color>
   <color name="co_widget_slot_bg">#334155</color>
   <color name="co_widget_text">#F8FAFC</color>
   <color name="co_widget_muted">#CBD5E1</color>
+  <color name="co_widget_positive">#4ADE80</color>
+  <color name="co_widget_negative">#F87171</color>
 </resources>
