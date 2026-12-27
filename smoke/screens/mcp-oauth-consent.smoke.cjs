@@ -6,6 +6,18 @@
 // The OAuth params below are synthetic: the screen only reads them, and the smoke never
 // presses approve/deny, so no authorization code is issued.
 const {screenSmoke} = require('../support/screen.cjs');
+const {resolveApiUrl, resolveBaseUrl} = require('../support/env.cjs');
+
+// Without `resource` the consent sends the browser to the MANAGER_APP host, which in
+// the dev build is production (no smoke session there). `resource` is the MCP resource
+// of this tenant: <API>/mcp/<BASE_URL host> (dev: https://d.controleonline.com/mcp/
+// dev.controleonline.com), so the screen stays on BASE_URL with the smoke session.
+const mcpResource = () => {
+  const baseUrl = resolveBaseUrl();
+  const api = resolveApiUrl(baseUrl);
+  if (!api) throw new Error('Set SMOKE_API_URL: no deploy.yml API matches the BASE_URL host.');
+  return `${api}/mcp/${new URL(baseUrl).hostname}`;
+};
 
 const oauthParams = new URLSearchParams({
   response_type: 'code',
@@ -16,6 +28,7 @@ const oauthParams = new URLSearchParams({
   code_challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
   code_challenge_method: 'S256',
   scope: 'mcp:read mcp:write',
+  resource: mcpResource(),
 });
 
 // Raw keys would show up as `auth.label...`/camelCase ids instead of the pt-BR copy.
@@ -82,6 +95,8 @@ screenSmoke({
         await expect(page.getByText(`0 de ${total} marcadas`)).toBeVisible();
         await expect(page.getByText('Marque pelo menos uma organização para autorizar.')).toBeVisible();
         await expect(approve).toBeDisabled();
+        // Nothing ticked: plain "Autorizar", never "Autorizar 0 organizações".
+        await expect(page.getByRole('button', {name: 'Autorizar', exact: true})).toBeVisible();
         await checkboxes.first().click();
         await expect(page.getByText(`1 de ${total} marcadas`)).toBeVisible();
         await expect(page.getByRole('button', {name: 'Autorizar 1 organização'})).toBeEnabled();
