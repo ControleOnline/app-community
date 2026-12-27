@@ -1,0 +1,60 @@
+package __PACKAGE__.dashboardwidget
+
+import android.util.Base64
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** One batch call to `/report/dashboard/summary` (api-platform-report, app-community#2253). */
+object DashboardWidgetFetcher {
+  sealed class Result {
+    data class Success(val items: JSONArray, val summary: JSONObject) : Result()
+    object Unauthorized : Result()
+    /** `offline`: no answer from the network; `unavailable`: the API answered with an error (e.g. 404 before the release). */
+    data class Failure(val kind: String) : Result()
+  }
+
+  fun fetch(session: DashboardWidgetStore.Session, companyId: Int, period: String, cardIds: List<String>): Result {
+    val query = listOf(
+      "companyId" to companyId.toString(),
+      "period" to period,
+      "cards" to cardIds.joinToString(","),
+      "timezone" to session.timezone,
+    ).filter { it.second.isNotEmpty() }
+      .joinToString("&") { "${it.first}=${URLEncoder.encode(it.second, "UTF-8")}" }
+    val url = URL(session.apiBaseUrl.trimEnd('/') + "/report/dashboard/summary?" + query)
+    var connection: HttpURLConnection? = null
+    return try {
+      connection = (url.openConnection() as HttpURLConnection).apply {
+        connectTimeout = 8000
+        readTimeout = 8000
+        requestMethod = "GET"
+        setRequestProperty("Accept", "application/ld+json")
+        setRequestProperty("API-TOKEN", session.token)
+        if (session.appDomain.isNotEmpty()) setRequestProperty("App-Domain", session.appDomain)
+        session.basicAuth?.takeIf { it.isNotEmpty() }?.let {
+          setRequestProperty("Authorization", "Basic " + Base64.encodeToString(it.toByteArray(), Base64.NO_WRAP))
+        }
+      }
+      when (connection.responseCode) {
+        200 -> {
+          val body = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+          Result.Success(
+            body.optJSONArray("member") ?: body.optJSONArray("hydra:member") ?: JSONArray(),
+            body.optJSONObject("summary") ?: body.optJSONObject("hydra:summary") ?: JSONObject(),
+          )
+        }
+        401 -> Result.Unauthorized
+        else -> Result.Failure("unavailable")
+      }
+    } catch (_: java.io.IOException) {
+      Result.Failure("offline")
+    } catch (_: Exception) {
+      Result.Failure("unavailable")
+    } finally {
+      connection?.disconnect()
+    }
+  }
+}

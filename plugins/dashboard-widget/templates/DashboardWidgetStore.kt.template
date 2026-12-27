@@ -1,0 +1,128 @@
+package __PACKAGE__.dashboardwidget
+
+import android.content.Context
+import org.json.JSONObject
+
+/** Session (minus secrets), per-widget configuration, cached values and the pending tap (app-community#2253). */
+object DashboardWidgetStore {
+  private const val PREFS = "co_dashboard_widget"
+  private const val TOKEN = "token"
+  private const val BASIC_AUTH = "basic_auth"
+
+  data class Session(
+    val apiBaseUrl: String,
+    val appDomain: String,
+    val timezone: String,
+    val companyId: Int,
+    val companyLabel: String,
+    val accentColor: String,
+    val token: String,
+    val basicAuth: String?,
+  )
+
+  private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+  fun saveSession(context: Context, session: Session) {
+    WidgetSecureStore.put(context, TOKEN, session.token)
+    WidgetSecureStore.put(context, BASIC_AUTH, session.basicAuth)
+    prefs(context).edit()
+      .putString("api_base_url", session.apiBaseUrl)
+      .putString("app_domain", session.appDomain)
+      .putString("timezone", session.timezone)
+      .putInt("company_id", session.companyId)
+      .putString("company_label", session.companyLabel)
+      .putString("accent_color", session.accentColor)
+      .putBoolean("auth_expired", false)
+      .apply()
+  }
+
+  /** Null when logged out or when the API refused the token (the widget then asks to sign in). */
+  fun session(context: Context): Session? {
+    val prefs = prefs(context)
+    if (prefs.getBoolean("auth_expired", false)) return null
+    val token = WidgetSecureStore.get(context, TOKEN) ?: return null
+    val apiBaseUrl = prefs.getString("api_base_url", null) ?: return null
+    return Session(
+      apiBaseUrl,
+      prefs.getString("app_domain", "") ?: "",
+      prefs.getString("timezone", "") ?: "",
+      prefs.getInt("company_id", 0),
+      prefs.getString("company_label", "") ?: "",
+      prefs.getString("accent_color", "") ?: "",
+      token,
+      WidgetSecureStore.get(context, BASIC_AUTH),
+    )
+  }
+
+  fun accentColor(context: Context): String = prefs(context).getString("accent_color", "") ?: ""
+
+  fun markAuthExpired(context: Context) {
+    prefs(context).edit().putBoolean("auth_expired", true).apply()
+  }
+
+  /** Logout: secrets and every cached value go away; configurations stay so the widget comes back after login. */
+  fun clearSession(context: Context) {
+    WidgetSecureStore.clear(context)
+    val editor = prefs(context).edit()
+    for (key in prefs(context).all.keys) {
+      if (key.startsWith("cache_") || key in listOf("api_base_url", "app_domain", "company_id", "company_label", "auth_expired")) {
+        editor.remove(key)
+      }
+    }
+    editor.apply()
+  }
+
+  fun config(context: Context, appWidgetId: Int): JSONObject? =
+    prefs(context).getString("config_$appWidgetId", null)?.let {
+      try { JSONObject(it) } catch (_: Exception) { null }
+    }
+
+  fun saveConfig(context: Context, appWidgetId: Int, config: JSONObject) {
+    prefs(context).edit().putString("config_$appWidgetId", config.toString()).remove("cache_$appWidgetId").apply()
+  }
+
+  fun removeWidget(context: Context, appWidgetId: Int) {
+    prefs(context).edit().remove("config_$appWidgetId").remove("cache_$appWidgetId").apply()
+  }
+
+  fun cache(context: Context, appWidgetId: Int): JSONObject? =
+    prefs(context).getString("cache_$appWidgetId", null)?.let {
+      try { JSONObject(it) } catch (_: Exception) { null }
+    }
+
+  fun saveCache(context: Context, appWidgetId: Int, cache: JSONObject) {
+    prefs(context).edit().putString("cache_$appWidgetId", cache.toString()).apply()
+  }
+
+  fun setPending(context: Context, action: String, appWidgetId: Int, route: String) {
+    prefs(context).edit()
+      .putString("pending_action", action)
+      .putInt("pending_widget", appWidgetId)
+      .putString("pending_route", route)
+      .putLong("pending_at", System.currentTimeMillis())
+      .apply()
+  }
+
+  /** Returns and forgets the last tap; taps older than 10 minutes are dropped. */
+  fun consumePending(context: Context): Triple<String, Int, String>? {
+    val prefs = prefs(context)
+    val action = prefs.getString("pending_action", null) ?: return null
+    val fresh = System.currentTimeMillis() - prefs.getLong("pending_at", 0) < 10 * 60 * 1000
+    val result = Triple(action, prefs.getInt("pending_widget", 0), prefs.getString("pending_route", "") ?: "")
+    prefs.edit().remove("pending_action").remove("pending_widget").remove("pending_route").remove("pending_at").apply()
+    return if (fresh) result else null
+  }
+
+  /** A route may only be opened from outside when some widget was configured with it. */
+  fun isConfiguredRoute(context: Context, route: String): Boolean {
+    if (route.isEmpty()) return false
+    return prefs(context).all.filterKeys { it.startsWith("config_") }.values.any { raw ->
+      try {
+        val cards = JSONObject(raw as String).optJSONArray("cards")
+        (0 until (cards?.length() ?: 0)).any { cards!!.getJSONObject(it).optString("route") == route }
+      } catch (_: Exception) {
+        false
+      }
+    }
+  }
+}

@@ -47,3 +47,12 @@ describe('client apps in the Android deploy matrix', () => {
     expect(action).toContain("APP_TYPE: '${{ inputs.app_type }}',");
   });
 });
+
+describe('client sites on Cloudflare Pages (#2155)', () => {
+  test('production deploy triggers the client Pages hooks from a secret', () => {
+    const clientWeb = workflow.jobs['client-web'];
+    expect(clientWeb.if).toContain("needs.configure.outputs.env == 'master'");
+    const step = clientWeb.steps.find(s => s.name === 'Trigger client Pages builds');
+    expect(step.env.HOOKS).toBe('${{ secrets.JAGUNCOS_PAGES_DEPLOY_HOOKS }}');
+  });
+});
