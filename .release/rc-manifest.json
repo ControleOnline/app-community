@@ -1,12 +1,13 @@
 {
-  "version": "1.10.320",
-  "rc": 3,
-  "branch": "rc/1.10.320-rc.3",
+  "version": "1.10.321",
+  "rc": 1,
+  "branch": "rc/1.10.321-rc.1",
   "target": "staging",
   "baseMaster": "30a5aca52257d244d250c24627ca10310a4dc1ff",
   "baseTag": "v1.10.319",
   "tasks": [
-    2155
+    2155,
+    2313
   ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
@@ -19,12 +20,17 @@
   "taskCommits": {
     "ControleOnline/app-community#2155": [
       "45ce8c4c738a4170707d499316d1c506e7b3432c (cherry-pick -x of task-2155 6e6fb61d, port of dev b21e2e2 / PR #2265)"
+    ],
+    "ControleOnline/app-community#2313": [
+      "PR #2314",
+      "PR #2321"
     ]
   },
-  "supersedes": "rc/1.10.320-rc.2 (#2318), which carried #2313 without agent:qa:accepted (QA rejected 2026-12-27T22:22Z). #2313 removed; staging tree reset to this RC.",
-  "validation": "master 1.10.319 + #2155: job client-web dispara JAGUNCOS_PAGES_DEPLOY_HOOKS so em master apos production-gate (QA: baseline-checks 52024419704; Security aceito).",
+  "supersedes": "rc/1.10.320-rc.3 (#2155) + #2313 com QA e Security aceitos (QA reavaliado 2026-12-27T23:16Z).",
+  "validation": "rc/1.10.320-rc.3 + #2313 (PR #2314 modulo Bluetooth; PR #2321 teste no CI, 9/9 PASS).",
   "force_deploy": true,
   "coveredIssues": [
-    "app-community#2155"
+    "app-community#2155",
+    "app-community#2313"
   ]
 }
