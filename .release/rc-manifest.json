@@ -1,91 +1,45 @@
 {
-  "version": "1.10.314",
+  "version": "1.10.316",
   "rc": 1,
-  "branch": "rc/1.10.314-rc.1",
+  "branch": "rc/1.10.316-rc.1",
   "target": "staging",
-  "baseMaster": "c173344768d9e8d403b6ee050c7f60413d37eca8",
-  "baseStaging": "f77d9332900cb932b5febebce05541ea442277af",
-  "baseTag": "v1.10.311",
+  "baseMaster": "cff5d096b75d2404a9de2acfd86da70a9ee036c1",
+  "baseStaging": "dde725e8",
+  "baseTag": "v1.10.314",
   "tasks": [
-    2181
+    2294
   ],
   "taskRepository": "ControleOnline/app-community",
   "preservedTasks": {
-    "ControleOnline/ui-ppc": [
-      70,
-      77,
-      80,
-      83,
-      84,
-      85,
-      91,
-      94,
-      97,
-      100,
-      103,
-      109,
-      116,
-      72,
-      74,
-      114
-    ],
-    "ControleOnline/ui-logistic": [
-      59
-    ],
     "ControleOnline/app-community": [
-      2155,
-      2158,
-      2177,
-      2060,
-      2029,
-      2142,
-      2141
+      2258
     ],
-    "ControleOnline/ui-products": [
-      55
-    ],
-    "ControleOnline/api-platform-products": [
-      75
-    ],
-    "ControleOnline/api-platform-integration": [
-      406,
-      407
-    ],
-    "ControleOnline/api-platform-mcp": [
-      230
-    ],
-    "ControleOnline/ui-common": [
-      280,
-      285,
-      289,
-      290,
-      291,
-      292,
-      293,
-      294,
-      305,
-      310,
-      2164
-    ],
-    "ControleOnline/ui-crm": [
-      145,
-      150
+    "ControleOnline/ui-ppc": [
+      134,
+      138
     ]
   },
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "28c9658db9f823842502876762b1a67be0cc6401"
+    "ControleOnline/app-community": "612c299b8929012d9bc06cf788b535368f60dd1f",
+    "ControleOnline/ui-ppc": "4b18e8a30c69ba44666296bc20e385d6b64ee87d"
   },
   "taskCommits": {
-    "ControleOnline/app-community#2181": [
-      "574971cf",
-      "d811ad11",
-      "71b0bf98"
+    "ControleOnline/app-community#2294": [
+      "1d372a40"
+    ],
+    "ControleOnline/ui-ppc#144": [
+      "74bf0f55"
     ]
   },
-  "validation": "Base = staging f77d9332 (rc/1.10.313-rc.1, preserves #2141 and earlier) + cherry-pick -x 574971cf, d811ad11 (clean), 71b0bf98 (conflict in pull-request-checks.yml resolved by keeping only the #2181 jest step; the #2253 step is not homologated). ManagerCompanySelector.js, ManagerBrand.js, managerCompanySelector.test.js and cabecalho-empresa.smoke.cjs are blob-identical to dev ac36cc10 (QA/Security/Design-UX accepted). No module pin changes.",
+  "rcCommits": [
+    "612c299b"
+  ],
+  "validation": "Base = staging dde725e8 (rc/1.10.315-rc.1, app-community#2258, already homologated there) + cherry-pick -x 1d372a40 (#2294: native WebSocket identify carries the app domain; PR #2295 baseline-checks green) + pin ui-ppc 1.0.116 -> 1.0.118 (hotfix ui-ppc#144 = master 1.0.116 + label printer match fix only; jest + CodeQL green on #149). Bloco 7 Jagunços label printing (owner 27/12 12:52: now).",
   "force_deploy": true,
   "coveredIssues": [
-    "app-community#2181"
+    "app-community#2294",
+    "ui-ppc#144",
+    "app-community#2258"
   ]
 }

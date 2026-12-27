@@ -1,0 +1,170 @@
+package __PACKAGE__.appupdate
+
+import android.os.Build
+import com.facebook.react.bridge.Arguments
+import com.facebook.react.bridge.Promise
+import com.facebook.react.bridge.ReactApplicationContext
+import com.facebook.react.bridge.ReactContextBaseJavaModule
+import com.facebook.react.bridge.ReactMethod
+import com.facebook.react.modules.core.DeviceEventManagerModule
+import com.google.android.play.core.appupdate.AppUpdateInfo
+import com.google.android.play.core.appupdate.AppUpdateManager
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory
+import com.google.android.play.core.appupdate.AppUpdateOptions
+import com.google.android.play.core.install.InstallStateUpdatedListener
+import com.google.android.play.core.install.model.AppUpdateType
+import com.google.android.play.core.install.model.InstallStatus
+import com.google.android.play.core.install.model.UpdateAvailability
+
+/**
+ * Google Play In-App Updates for the update notice and the minimum-version block
+ * (app-community#2258, item 4). Flexible flow for the notice (download in the background, then
+ * "Reiniciar"), immediate flow for the block. Play answers only for apps installed by the Play Store
+ * (production or internal testing); the JS side falls back to the store page otherwise.
+ * Progress goes to JS as the "AppUpdateStatus" event.
+ */
+class AppUpdateModule(
+  private val reactContext: ReactApplicationContext,
+) : ReactContextBaseJavaModule(reactContext) {
+  private val manager: AppUpdateManager by lazy { AppUpdateManagerFactory.create(reactContext) }
+  private var lastInfo: AppUpdateInfo? = null
+  private var listening = false
+
+  private val installListener = InstallStateUpdatedListener { state ->
+    val payload = Arguments.createMap()
+    payload.putString("status", statusName(state.installStatus()))
+    payload.putDouble("bytesDownloaded", state.bytesDownloaded().toDouble())
+    payload.putDouble("totalBytes", state.totalBytesToDownload().toDouble())
+    emit(payload)
+  }
+
+  override fun getName(): String = "AppUpdate"
+
+  private fun emit(payload: com.facebook.react.bridge.WritableMap) {
+    if (!reactContext.hasActiveReactInstance()) return
+    reactContext
+      .getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
+      .emit("AppUpdateStatus", payload)
+  }
+
+  private fun statusName(status: Int): String = when (status) {
+    InstallStatus.PENDING -> "pending"
+    InstallStatus.DOWNLOADING -> "downloading"
+    InstallStatus.DOWNLOADED -> "downloaded"
+    InstallStatus.INSTALLING -> "installing"
+    InstallStatus.INSTALLED -> "installed"
+    InstallStatus.FAILED -> "failed"
+    InstallStatus.CANCELED -> "canceled"
+    else -> "unknown"
+  }
+
+  private fun ensureListener() {
+    if (listening) return
+    manager.registerListener(installListener)
+    listening = true
+  }
+
+  /** Package name and version name of the installed build (what the user really runs). */
+  @ReactMethod
+  fun getAppInfo(promise: Promise) {
+    try {
+      val name = reactContext.packageName
+      val info = reactContext.packageManager.getPackageInfo(name, 0)
+      val result = Arguments.createMap()
+      result.putString("packageName", name)
+      result.putString("versionName", info.versionName)
+      promise.resolve(result)
+    } catch (error: Exception) {
+      promise.resolve(null)
+    }
+  }
+
+  /** Package that installed this app ("com.android.vending" = Play Store), or null. */
+  @ReactMethod
+  fun getInstallSource(promise: Promise) {
+    try {
+      val pm = reactContext.packageManager
+      val name = reactContext.packageName
+      val source = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        pm.getInstallSourceInfo(name).installingPackageName
+      } else {
+        @Suppress("DEPRECATION")
+        pm.getInstallerPackageName(name)
+      }
+      promise.resolve(source)
+    } catch (error: Exception) {
+      promise.resolve(null)
+    }
+  }
+
+  @ReactMethod
+  fun checkUpdate(promise: Promise) {
+    manager.appUpdateInfo
+      .addOnSuccessListener { info ->
+        lastInfo = info
+        val availability = info.updateAvailability()
+        val result = Arguments.createMap()
+        result.putBoolean(
+          "available",
+          availability == UpdateAvailability.UPDATE_AVAILABLE ||
+            availability == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS,
+        )
+        result.putInt("availableVersionCode", info.availableVersionCode())
+        result.putBoolean("flexibleAllowed", info.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE))
+        result.putBoolean("immediateAllowed", info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE))
+        result.putBoolean("downloaded", info.installStatus() == InstallStatus.DOWNLOADED)
+        result.putString("status", statusName(info.installStatus()))
+        promise.resolve(result)
+      }
+      .addOnFailureListener { error -> promise.reject("APP_UPDATE_CHECK", error.message, error) }
+  }
+
+  /** Starts the Play flow; resolves with the activity result code (-1 ok, 0 canceled, 1 failed). */
+  @ReactMethod
+  fun startUpdate(immediate: Boolean, promise: Promise) {
+    val activity = reactContext.currentActivity
+    val info = lastInfo
+    if (activity == null || info == null) {
+      promise.reject("APP_UPDATE_UNAVAILABLE", "No activity or update info")
+      return
+    }
+    val type = if (immediate) AppUpdateType.IMMEDIATE else AppUpdateType.FLEXIBLE
+    if (!info.isUpdateTypeAllowed(type)) {
+      promise.reject("APP_UPDATE_NOT_ALLOWED", "Update type not allowed")
+      return
+    }
+    try {
+      if (!immediate) ensureListener()
+      manager
+        .startUpdateFlow(info, activity, AppUpdateOptions.defaultOptions(type))
+        .addOnSuccessListener { code -> promise.resolve(code) }
+        .addOnFailureListener { error -> promise.reject("APP_UPDATE_FLOW", error.message, error) }
+    } catch (error: Exception) {
+      promise.reject("APP_UPDATE_FLOW", error.message, error)
+    }
+  }
+
+  /** Installs a downloaded flexible update; the app restarts. */
+  @ReactMethod
+  fun completeUpdate(promise: Promise) {
+    manager
+      .completeUpdate()
+      .addOnSuccessListener { promise.resolve(true) }
+      .addOnFailureListener { error -> promise.reject("APP_UPDATE_COMPLETE", error.message, error) }
+  }
+
+  // Required by NativeEventEmitter on the JS side.
+  @ReactMethod
+  fun addListener(eventName: String) {}
+
+  @ReactMethod
+  fun removeListeners(count: Int) {}
+
+  override fun invalidate() {
+    if (listening) {
+      manager.unregisterListener(installListener)
+      listening = false
+    }
+    super.invalidate()
+  }
+}

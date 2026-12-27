@@ -9,7 +9,7 @@
       "web"
     ],
     "jsEngine": "hermes",
-    "version": "1.10.314",
+    "version": "1.10.316",
     "android": {
       "jsEngine": "hermes",
       "package": "com.controleonline.app",
@@ -60,6 +60,7 @@
       "./withLauncherMode",
       "./withBackgroundRuntime",
       "./withThermalPrinter",
+      "./withInAppUpdates",
       "./withVectorIconsFonts",
       [
         "expo-build-properties",
