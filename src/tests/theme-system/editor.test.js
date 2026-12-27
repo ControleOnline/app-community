@@ -4,7 +4,6 @@ import ThemeColorEditor from '../../components/theme-editor/ThemeColorEditor';
 import {previewTheme,clearThemePreview} from '../../styles/themeRuntime';
 import {saveThemeChanges} from '../../components/theme-editor/themeService';
 import {themeFieldLabel} from '../../styles/themeEditorModel';
-import {screenThemeKey} from '../../styles/screenThemeKeys';
 import {metricChoiceKey, appearanceName} from '../../styles/homeMetricAppearance';
 jest.mock('../../styles/themeRuntime',()=>({useThemeRuntime:()=>({mode:'light',themeId:1}),previewTheme:jest.fn(),clearThemePreview:jest.fn(),setThemeMode:jest.fn()}));
 jest.mock('../../components/theme-editor/themeService',()=>({editorContext:()=> 'context',loadDomainTheme:jest.fn().mockResolvedValue({id:1}),saveThemeChanges:jest.fn()}));
@@ -88,19 +87,18 @@ test('variation editing shows inherited values but saves only the explicit varia
  await act(async()=>reset.props.onPress());expect(field().props.value).toBe('#112233');
  await act(async()=>press(tree,'Cancelar').props.onPress());await act(async()=>tree.unmount());
 });
-test('local editing saves only the scoped color and scope changes preserve pending drafts',async()=>{
+test('edits always save global theme tokens, never per-screen keys (#1460)',async()=>{
  saveThemeChanges.mockClear();saveThemeChanges.mockResolvedValueOnce({id:1});let tree;
- const screen={id:'FinancialHubPage',label:'Centro financeiro'};
  const theme={id:1,theme:'Local',colors:{'cardBackground-light':'#112233','cardBackground-dark':'#445566'}};
- const props={theme,selectedTokens:['cardBackground'],concise:true};
- await act(async()=>{tree=renderer.create(<ThemeColorEditor {...props} screen={screen}/>);});
+ // A legacy caller passing a screen must not create a scoped key any more.
+ const props={theme,selectedTokens:['cardBackground'],concise:true,screen:{id:'FinancialHubPage',label:'Centro financeiro'}};
+ await act(async()=>{tree=renderer.create(<ThemeColorEditor {...props}/>);});
  expect(findField(tree,'claro').props.value).toBe('#112233');
  await act(async()=>findField(tree,'claro').props.onChangeText('#abcdef'));
- const key=screenThemeKey(screen.id,'cardBackground','light');
- expect(previewTheme.mock.calls.at(-1)[0]).toEqual({...theme.colors,[key]:'#abcdef'});
- await act(async()=>tree.update(<ThemeColorEditor {...props} screen={null}/>));expect(findField(tree,'claro').props.value).toBe('#112233');
- await act(async()=>tree.update(<ThemeColorEditor {...props} screen={screen}/>));expect(findField(tree,'claro').props.value).toBe('#abcdef');
- await act(async()=>press(tree,'Salvar cores').props.onPress());expect(saveThemeChanges.mock.calls[0][1]).toEqual({[key]:'#abcdef'});
+ expect(previewTheme.mock.calls.at(-1)[0]).toEqual({...theme.colors,'cardBackground-light':'#abcdef'});
+ await act(async()=>press(tree,'Salvar cores').props.onPress());
+ expect(saveThemeChanges.mock.calls[0][1]).toEqual({'cardBackground-light':'#abcdef'});
+ expect(Object.keys(saveThemeChanges.mock.calls[0][1]).some(key=>key.startsWith('screen_'))).toBe(false);
  await act(async()=>tree.unmount());
 });
 

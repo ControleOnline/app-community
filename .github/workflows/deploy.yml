@@ -571,6 +571,29 @@ jobs:
           NEW_RELIC_BEACON: ${{ secrets.NEW_RELIC_BEACON }}
           NEW_RELIC_ERROR_BEACON: ${{ secrets.NEW_RELIC_ERROR_BEACON }}
 
+  # Client sites on Cloudflare Pages connected to the client fork (app-community#2155/#2258).
+  # Their build overlays this repository's master on the fork (keeping the fork's brand assets),
+  # so each production release only needs to trigger their deploy hooks.
+  client-web:
+    name: "4 · Client sites (Cloudflare Pages)"
+    needs: [configure, production-gate]
+    if: needs.configure.outputs.env == 'master' && !(github.event_name == 'workflow_dispatch' && inputs.skip_web)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Trigger client Pages builds
+        env:
+          HOOKS: ${{ secrets.JAGUNCOS_PAGES_DEPLOY_HOOKS }}
+        run: |
+          set -e
+          [ -n "$HOOKS" ] || { echo "::warning::secret JAGUNCOS_PAGES_DEPLOY_HOOKS is empty"; exit 0; }
+          n=0
+          while IFS= read -r url || [ -n "$url" ]; do
+            [ -n "$url" ] || continue
+            n=$((n+1))
+            curl -fsS -X POST "$url" -o /dev/null && echo "hook $n: triggered"
+          done <<< "$HOOKS"
+
   lg-webos:
     name: "4 · LG webOS"
     needs: [configure, production-gate]
