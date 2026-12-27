@@ -87,3 +87,18 @@ describe('background runtime phoneId', () => {
     expect(service).toContain('phoneId = RuntimePhoneId.normalize(json.opt("phoneId"))');
   });
 });
+
+// ui-ppc#144: the native socket has no Origin, so identify names the tenant (app domain);
+// otherwise prints queued in other tenants (Empório Jagunços) never reach the tablet.
+describe('background runtime websocket identify', () => {
+  const service = read(`${TEMPLATES}/BackgroundRuntimeService.kt.template`);
+
+  it('sends the app domain with the identify message when it is known', () => {
+    expect(service).toMatch(/internal fun buildIdentifyPayload\(registration: RuntimeRegistration\): JSONObject \{[\s\S]*?\.put\("command", "identify"\)[\s\S]*?\.put\("device", registration\.deviceId\)[\s\S]*?if \(domain\.isNotEmpty\(\)\) \{\s*payload\.put\("domain", domain\)/);
+  });
+
+  it('both socket paths identify through the same payload', () => {
+    expect(service.match(/webSocket\.send\(buildIdentifyPayload\(registration\)\.toString\(\)\)/g)).toHaveLength(2);
+    expect(service).not.toMatch(/JSONObject\(\)\s*\.put\("command", "identify"\)\s*\.put\("device", registration\.deviceId\)\s*webSocket\.send/);
+  });
+});
