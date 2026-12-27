@@ -61,15 +61,29 @@ screenSmoke({
         await page.reload({waitUntil: 'domcontentloaded'});
         const button = page.getByRole('button', {name: OPEN_BUTTON}).first();
         await expect(button, 'floating button shown once the company turned it on').toBeVisible({timeout: 30000});
-        await button.click();
-        const field = page.getByLabel('Ou digite o código').first();
-        await expect(field, 'code field always visible in the scanner').toBeVisible();
-        await field.fill(UNKNOWN_CODE);
-        const scanned = page.waitForResponse(response => response.url().includes('/product-assistant/scan'), {timeout: 15000});
-        await field.press('Enter');
-        expect((await scanned).status(), 'scan answered').toBe(200);
-        await expect(page.getByText('Código não encontrado').first(), 'unknown code explained').toBeVisible();
-        return true;
+        try {
+          await button.click();
+          // Where the device reports a camera (mobile), the reader opens on top of the sheet; headless it
+          // explains the camera failed. Closing it leaves the sheet with the code field.
+          const camera = page.getByText('Ler com a câmera').first();
+          if (await camera.waitFor({state: 'visible', timeout: 5000}).then(() => true, () => false)) {
+            await page.getByText(/^Fechar$/).last().click();
+            await expect(camera).toBeHidden();
+          }
+          const field = page.getByLabel('Ou digite o código').first();
+          await expect(field, 'code field always visible in the scanner').toBeVisible();
+          await field.fill(UNKNOWN_CODE);
+          const scanned = page.waitForResponse(response => response.url().includes('/product-assistant/scan'), {timeout: 15000});
+          await field.press('Enter');
+          expect((await scanned).status(), 'scan answered').toBe(200);
+          await expect(page.getByText('Código não encontrado').first(), 'unknown code explained').toBeVisible();
+          return true;
+        } catch (error) {
+          // Never leave the company under test with the button on.
+          await page.goto('/product-assistant', {waitUntil: 'domcontentloaded'}).catch(() => {});
+          await waitSettings(page, expect).then(() => selectApp(page, expect)).then(() => setShowButton(page, expect, false)).catch(() => {});
+          throw error;
+        }
       },
     },
     {
