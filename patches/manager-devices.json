@@ -1,6 +1,6 @@
 {
   "package": "@controleonline/ui-common",
-  "version": "1.2.196",
+  "version": "1.2.199",
   "normalizeNewlines": true,
   "files": [
     {
@@ -11,8 +11,8 @@
     },
     {
       "file": "src/react/pages/Devices/deviceTypes/shared.js",
-      "before": "61792a59c16c59aa698d5e3aaa911c3fcd04a4bb3660847981e3c033fea90166",
-      "after": "61792a59c16c59aa698d5e3aaa911c3fcd04a4bb3660847981e3c033fea90166",
+      "before": "30c5d1fb5ede49ee88a8d4778904bb0261e26f68a8ae20a6f90858a09b2b984a",
+      "after": "30c5d1fb5ede49ee88a8d4778904bb0261e26f68a8ae20a6f90858a09b2b984a",
       "payload": "manager-devices-1.after.js"
     },
     {
