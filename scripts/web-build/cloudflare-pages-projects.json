@@ -1,0 +1,17 @@
+{
+  "build_command": "node scripts/web-build/cloudflare-pages-build.cjs",
+  "destination_dir": "dist",
+  "env_vars": {
+    "NODE_VERSION": "20",
+    "SKIP_DEPENDENCY_INSTALL": "1"
+  },
+  "projects": {
+    "app-dev": {"branch": "dev", "CO_WEB_ENV": "dev", "CO_APP_DOMAIN": "https://dev.controleonline.com"},
+    "app-staging": {"branch": "staging", "CO_WEB_ENV": "staging", "CO_APP_DOMAIN": "https://staging.controleonline.com"},
+    "app-manager": {"branch": "master", "CO_WEB_ENV": "master", "CO_APP_DOMAIN": "https://manager.controleonline.com", "MANAGER_LAYOUT": "modern"},
+    "app-shop": {"branch": "master", "CO_WEB_ENV": "master", "CO_APP_DOMAIN": "https://shop.controleonline.com", "MANAGER_LAYOUT": "modern"},
+    "app-admin": {"branch": "master", "CO_WEB_ENV": "master", "CO_APP_DOMAIN": "https://admin.controleonline.com", "MANAGER_LAYOUT": "modern"},
+    "app-mkt": {"branch": "master", "CO_WEB_ENV": "master", "CO_APP_DOMAIN": "https://mkt.controleonline.com", "MANAGER_LAYOUT": "modern"},
+    "app-community": {"branch": "master", "CO_WEB_ENV": "master", "CO_APP_DOMAIN": "https://app.controleonline.com", "MANAGER_LAYOUT": "modern"}
+  }
+}
