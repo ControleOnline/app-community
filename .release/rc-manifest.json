@@ -1,13 +1,11 @@
 {
   "version": "1.10.320",
-  "rc": 2,
-  "branch": "rc/1.10.320-rc.2",
+  "rc": 3,
+  "branch": "rc/1.10.320-rc.3",
   "target": "staging",
   "baseMaster": "30a5aca52257d244d250c24627ca10310a4dc1ff",
-  "baseStaging": "568d17ed09c6ca0b8783b8dc3a41bdaa1dc60e14",
   "baseTag": "v1.10.319",
   "tasks": [
-    2313,
     2155
   ],
   "taskRepository": "ControleOnline/app-community",
@@ -19,18 +17,14 @@
     "@controleonline/ui-common": "1.2.205"
   },
   "taskCommits": {
-    "ControleOnline/app-community#2313": [
-      "PR #2314"
-    ],
     "ControleOnline/app-community#2155": [
-      "6e6fb61d (task-2155, port of dev b21e2e2 / PR #2265)"
+      "45ce8c4c738a4170707d499316d1c506e7b3432c (cherry-pick -x of task-2155 6e6fb61d, port of dev b21e2e2 / PR #2265)"
     ]
   },
-  "preserves": "rc/1.10.320-rc.1 (083a16f4, #2313 impressora Bluetooth) inteira; master v1.10.319 == staging anterior.",
-  "validation": "master 1.10.319 + #2313 (modulo nativo da impressora Bluetooth: sem SecurityException sem BLUETOOTH_SCAN, connect com prazo, fallback RFCOMM inseguro); baseline-checks verde no PR #2314. + #2155: job client-web dispara JAGUNCOS_PAGES_DEPLOY_HOOKS so em master apos production-gate (QA: baseline-checks 52024419704; Security aceito).",
+  "supersedes": "rc/1.10.320-rc.2 (#2318), which carried #2313 without agent:qa:accepted (QA rejected 2026-12-27T22:22Z). #2313 removed; staging tree reset to this RC.",
+  "validation": "master 1.10.319 + #2155: job client-web dispara JAGUNCOS_PAGES_DEPLOY_HOOKS so em master apos production-gate (QA: baseline-checks 52024419704; Security aceito).",
   "force_deploy": true,
   "coveredIssues": [
-    "app-community#2313",
     "app-community#2155"
   ]
 }

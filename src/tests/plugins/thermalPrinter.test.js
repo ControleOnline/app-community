@@ -89,12 +89,6 @@ describe('thermal printer native templates', () => {
     expect(connections).toContain('UsbConstants.USB_CLASS_PRINTER');
   });
 
-  it('does not need BLUETOOTH_SCAN and never blocks the queue on a silent printer', () => {
-    expect(connections).toContain('catch (ignored: SecurityException)');
-    expect(connections).toContain('CONNECT_TIMEOUT_MS');
-    expect(connections).toContain('createInsecureRfcommSocketToServiceRecord');
-  });
-
   it('reopens a dead link once before failing the job', () => {
     expect(module_).toContain('catch (first: IOException)');
     expect(module_).toContain('catch (second: IOException)');
