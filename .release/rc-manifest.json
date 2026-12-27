@@ -22,7 +22,7 @@
   "frozen": true,
   "repositories": {
     "ControleOnline/app-community": "612c299b8929012d9bc06cf788b535368f60dd1f",
-    "ControleOnline/ui-ppc": "1.0.118 (4b18e8a: master 1.0.116 + ui-ppc#144 only)"
+    "ControleOnline/ui-ppc": "4b18e8a30c69ba44666296bc20e385d6b64ee87d"
   },
   "taskCommits": {
     "ControleOnline/app-community#2294": [
