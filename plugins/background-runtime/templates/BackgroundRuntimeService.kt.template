@@ -84,6 +84,22 @@ private fun normalizeOrderId(value: Any?): String {
   }
 }
 
+/**
+ * WebSocket identify message. The native socket has no browser Origin, so it names the tenant
+ * (the app domain) itself; without it the server serves the device from its own tenant and the
+ * print/notification rows of other tenants are never delivered (ui-ppc#144, api-platform-websocket-server#11).
+ */
+internal fun buildIdentifyPayload(registration: RuntimeRegistration): JSONObject {
+  val payload = JSONObject()
+    .put("command", "identify")
+    .put("device", registration.deviceId)
+  val domain = safeTrim(registration.appDomain)
+  if (domain.isNotEmpty()) {
+    payload.put("domain", domain)
+  }
+  return payload
+}
+
 private fun buildDefaultAlertSoundUri(packageName: String): String {
   return Uri.Builder()
     .scheme(ContentResolver.SCHEME_ANDROID_RESOURCE)
@@ -1217,10 +1233,7 @@ class BackgroundRuntimeService : Service() {
       object : WebSocketListener() {
         override fun onOpen(webSocket: WebSocket, response: Response) {
           reconnectAttempts[registration.registrationId] = 0
-          val payload = JSONObject()
-            .put("command", "identify")
-            .put("device", registration.deviceId)
-          webSocket.send(payload.toString())
+          webSocket.send(buildIdentifyPayload(registration).toString())
         }
 
         override fun onMessage(webSocket: WebSocket, text: String) {
@@ -1558,10 +1571,7 @@ class BackgroundRuntimeService : Service() {
             ),
           )
 
-          val payload = JSONObject()
-            .put("command", "identify")
-            .put("device", registration.deviceId)
-          webSocket.send(payload.toString())
+          webSocket.send(buildIdentifyPayload(registration).toString())
         }
 
         override fun onMessage(webSocket: WebSocket, text: String) {
