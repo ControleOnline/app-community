@@ -2,7 +2,6 @@ import React from 'react';
 import {Modal, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 import {SafeAreaProvider, useSafeAreaFrame, useSafeAreaInsets} from 'react-native-safe-area-context';
 import HomeIcon from '../HomeIcon';
-import ScreenThemeBoundary from '../theme-editor/ScreenThemeBoundary';
 
 function AccountPanel({anchor, mobile, colors: c, name, mode, canOpenProfile, onProfile, onHelp, onTheme, onThemeEditor, onLogout, sidebarPreference, bottomBar, onBarSession, onBarRemember}) {
   // A native Modal has its own window; activity insets may exclude its system bars.
@@ -52,13 +51,11 @@ export default function ManagerAccountMenu(props) {
   if (!props.anchor) return null;
   return <Modal transparent visible animationType="fade" onRequestClose={props.onClose}>
     <SafeAreaProvider style={s.layer}>
-      <ScreenThemeBoundary screen={props.screen}>
       <View style={s.layer} dataSet={{coThemeEditorHost:'true'}}>
         <Pressable accessibilityRole="button" accessibilityLabel="Fechar opções do usuário" onPress={props.onClose}
           style={[StyleSheet.absoluteFill, {backgroundColor: props.colors.overlayBackground}]} />
         <AccountPanel {...props} />
       </View>
-      </ScreenThemeBoundary>
     </SafeAreaProvider>
   </Modal>;
 }

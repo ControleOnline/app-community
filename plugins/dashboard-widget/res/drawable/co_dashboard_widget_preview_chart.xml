@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- app-community#2253: sample area chart of the widget picker preview (the real chart is drawn from the API series). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="160dp" android:height="48dp" android:viewportWidth="160" android:viewportHeight="48">
+  <path android:fillColor="@color/co_widget_accent" android:fillAlpha="0.25" android:pathData="M2,38 L27,30 L52,34 L78,20 L104,24 L130,12 L158,6 L158,48 L2,48 Z" />
+  <path android:strokeColor="@color/co_widget_accent" android:strokeWidth="2.5" android:strokeLineJoin="round" android:strokeLineCap="round" android:pathData="M2,38 L27,30 L52,34 L78,20 L104,24 L130,12 L158,6" />
+</vector>

@@ -226,7 +226,9 @@ runs:
         if [ -n "${FIREBASE_GOOGLE_SERVICES_JSON:-}" ]; then
           mkdir -p config/firebase
           # The secret may hold the raw JSON or its base64 (app-community#2029).
-          if printf '%s' "$FIREBASE_GOOGLE_SERVICES_JSON" | tr -d '[:space:]' | head -c1 | grep -q '{'; then
+          # Pure bash test: a `printf | head | grep -q` pipeline can SIGPIPE under the runner's pipefail.
+          TRIMMED="${FIREBASE_GOOGLE_SERVICES_JSON#"${FIREBASE_GOOGLE_SERVICES_JSON%%[![:space:]]*}"}"
+          if [ "${TRIMMED:0:1}" = "{" ]; then
             printf '%s' "$FIREBASE_GOOGLE_SERVICES_JSON" > config/firebase/google-services.ci.json
           else
             printf '%s' "$FIREBASE_GOOGLE_SERVICES_JSON" | base64 -d > config/firebase/google-services.ci.json || true
