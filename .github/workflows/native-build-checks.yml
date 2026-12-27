@@ -62,6 +62,9 @@ jobs:
         if: inputs.only == '' || inputs.only == matrix.display_name
       - uses: ./.github/actions/android-build
         if: inputs.only == '' || inputs.only == matrix.display_name
+        env:
+          # FCM push (app-community#2029): the check builds with the same google-services.json as Deploy.
+          FIREBASE_GOOGLE_SERVICES_JSON: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON }}
         with:
           api_entrypoint: ${{ inputs.api_entrypoint || 'https://api.controleonline.com' }}
           app_type: ""
