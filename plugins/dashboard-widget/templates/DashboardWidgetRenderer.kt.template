@@ -1,0 +1,252 @@
+package __PACKAGE__.dashboardwidget
+
+import __PACKAGE__.R
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.content.Context
+import android.content.Intent
+import android.graphics.Color
+import android.view.View
+import android.widget.RemoteViews
+import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlin.math.abs
+import org.json.JSONObject
+
+/**
+ * RemoteViews for the 2x1 and 4x2 widgets (app-community#2253). Values come only from the cached batch
+ * summary; a cache from another company/period is never shown, and an old or failed refresh is labelled
+ * as outdated with its time.
+ *
+ * The first chosen information is the highlight: value, variation against the previous window and the
+ * chart of the last days, all from the same summary item (`previous`, `series`). Without them it degrades
+ * to the value alone. The 4x2 also shows up to three other informations, compact. Texts come from
+ * DashboardWidgetTexts (translated by the app), colors from resources plus the company accent.
+ */
+object DashboardWidgetRenderer {
+  private const val STALE_AFTER_MS = 2 * 60 * 60 * 1000L
+  private const val FLAT = 0.05
+  private val LOCALE = Locale("pt", "BR")
+  private val SIDE_SLOTS = listOf(
+    Triple(R.id.co_widget_metric_2, R.id.co_widget_metric_2_title, R.id.co_widget_metric_2_value),
+    Triple(R.id.co_widget_metric_3, R.id.co_widget_metric_3_title, R.id.co_widget_metric_3_value),
+    Triple(R.id.co_widget_metric_4, R.id.co_widget_metric_4_title, R.id.co_widget_metric_4_value),
+  )
+
+  private data class Size(val large: Boolean, val widthDp: Int, val heightDp: Int)
+
+  fun build(context: Context, manager: AppWidgetManager, appWidgetId: Int): RemoteViews {
+    val size = size(manager, appWidgetId)
+    val views = RemoteViews(context.packageName, if (size.large) R.layout.co_dashboard_widget_large else R.layout.co_dashboard_widget_small)
+    parseColor(DashboardWidgetStore.accentColor(context))?.let { views.setInt(R.id.co_widget_accent, "setBackgroundColor", it) }
+    views.setOnClickPendingIntent(R.id.co_widget_root, launch(context, appWidgetId, "open", "", 9))
+    if (size.large) views.setContentDescription(R.id.co_widget_refresh, DashboardWidgetTexts.get(context, "refresh"))
+
+    val session = DashboardWidgetStore.session(context)
+    val config = DashboardWidgetStore.config(context, appWidgetId)
+    when {
+      session == null -> showMessage(context, views, appWidgetId, "login_title", "login_hint", "login")
+      config == null -> showMessage(context, views, appWidgetId, "configure_title", "configure_hint", "configure")
+      else -> showMetrics(context, views, appWidgetId, session, config, size)
+    }
+    return views
+  }
+
+  private fun size(manager: AppWidgetManager, appWidgetId: Int): Size {
+    val options = manager.getAppWidgetOptions(appWidgetId)
+    val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
+    val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
+    if (width > 0 && height > 0) return Size(width >= 200 && height >= 110, width, height)
+    val large = manager.getAppWidgetInfo(appWidgetId)?.provider?.className?.endsWith("DashboardWidgetLargeProvider") == true
+    return if (large) Size(true, 250, 110) else Size(false, 110, 40)
+  }
+
+  private fun showMessage(context: Context, views: RemoteViews, appWidgetId: Int, title: String, hint: String, action: String) {
+    views.setViewVisibility(R.id.co_widget_metrics, View.GONE)
+    views.setViewVisibility(R.id.co_widget_message, View.VISIBLE)
+    views.setTextViewText(R.id.co_widget_message_title, DashboardWidgetTexts.get(context, title))
+    views.setTextViewText(R.id.co_widget_message_hint, DashboardWidgetTexts.get(context, hint))
+    views.setTextViewText(R.id.co_widget_updated, "")
+    views.setOnClickPendingIntent(R.id.co_widget_root, launch(context, appWidgetId, action, "", 8))
+  }
+
+  private fun showMetrics(
+    context: Context,
+    views: RemoteViews,
+    appWidgetId: Int,
+    session: DashboardWidgetStore.Session,
+    config: JSONObject,
+    size: Size,
+  ) {
+    views.setViewVisibility(R.id.co_widget_message, View.GONE)
+    views.setViewVisibility(R.id.co_widget_metrics, View.VISIBLE)
+
+    val fixed = config.optString("companyMode") == "fixed"
+    val companyId = if (fixed) config.optInt("companyId") else session.companyId
+    val period = config.optString("period", "today")
+    val cache = DashboardWidgetStore.cache(context, appWidgetId)?.takeIf {
+      it.optInt("companyId") == companyId && it.optString("period") == period
+    }
+    val items = HashMap<String, JSONObject>()
+    cache?.optJSONArray("items")?.let { list ->
+      for (i in 0 until list.length()) list.optJSONObject(i)?.let { items[it.optString("id")] = it }
+    }
+    val fetchedAt = cache?.optLong("fetchedAt") ?: 0L
+    val failedAt = cache?.optLong("failedAt") ?: 0L
+    val failedOffline = cache?.optString("failedKind") == "offline"
+
+    if (size.large) {
+      val company = if (fixed) config.optString("companyLabel") else session.companyLabel
+      views.setTextViewText(R.id.co_widget_title, listOf(company, config.optString("periodLabel")).filter { it.isNotEmpty() }.joinToString(" · "))
+      views.setOnClickPendingIntent(R.id.co_widget_refresh, refresh(context, appWidgetId))
+    }
+
+    val cards = config.optJSONArray("cards")
+    var unavailable = false
+    val main = cards?.optJSONObject(0)
+    if (main != null) {
+      val item = items[main.optString("id")]
+      unavailable = item?.optString("status") == "unavailable"
+      views.setTextViewText(R.id.co_widget_metric_1_title, title(context, main, item))
+      views.setTextViewText(R.id.co_widget_metric_1_value, value(main, item, fetchedAt))
+      views.setOnClickPendingIntent(R.id.co_widget_metric_1, launch(context, appWidgetId, "open", main.optString("route"), 0))
+      showDelta(context, views, item, period)
+      showChart(context, views, item, size)
+    }
+
+    if (size.large) {
+      for ((index, slot) in SIDE_SLOTS.withIndex()) {
+        val card = cards?.optJSONObject(index + 1)
+        if (card == null) {
+          views.setViewVisibility(slot.first, View.GONE)
+          continue
+        }
+        val item = items[card.optString("id")]
+        unavailable = unavailable || item?.optString("status") == "unavailable"
+        views.setViewVisibility(slot.first, View.VISIBLE)
+        views.setTextViewText(slot.second, title(context, card, item))
+        views.setTextViewText(slot.third, value(card, item, fetchedAt))
+        views.setOnClickPendingIntent(slot.first, launch(context, appWidgetId, "open", card.optString("route"), index + 1))
+      }
+      // Only the highlight: the side column gives its room to the chart.
+      views.setViewVisibility(R.id.co_widget_side, if ((cards?.length() ?: 0) > 1) View.VISIBLE else View.GONE)
+    }
+
+    val now = System.currentTimeMillis()
+    views.setTextViewText(
+      R.id.co_widget_updated,
+      when {
+        unavailable -> DashboardWidgetTexts.get(context, "reconfigure")
+        fetchedAt == 0L && failedAt > 0L -> DashboardWidgetTexts.get(context, if (failedOffline) "offline" else "unavailable")
+        fetchedAt == 0L -> DashboardWidgetTexts.get(context, "updating")
+        failedAt > fetchedAt && failedOffline -> DashboardWidgetTexts.get(context, "offline_since", "time" to time(fetchedAt))
+        failedAt > fetchedAt -> DashboardWidgetTexts.get(context, "unavailable_since", "time" to time(fetchedAt))
+        now - fetchedAt > STALE_AFTER_MS -> DashboardWidgetTexts.get(context, "outdated", "time" to time(fetchedAt))
+        else -> DashboardWidgetTexts.get(context, "updated", "time" to time(fetchedAt))
+      },
+    )
+  }
+
+  private fun title(context: Context, card: JSONObject, item: JSONObject?): String =
+    if (item?.optString("status") == "unavailable") {
+      DashboardWidgetTexts.get(context, "card_unavailable", "title" to card.optString("title"))
+    } else {
+      card.optString("title")
+    }
+
+  private fun value(card: JSONObject, item: JSONObject?, fetchedAt: Long): String = when {
+    item == null -> if (fetchedAt > 0) "—" else "…"
+    item.optString("status") != "ok" || item.isNull("value") -> "—"
+    else -> format(item.optDouble("value"), card.optString("format", item.optString("format")))
+  }
+
+  /** "+12% vs. ontem": change against the previous window of the same length; hidden without a base. */
+  private fun showDelta(context: Context, views: RemoteViews, item: JSONObject?, period: String) {
+    val change = variation(item)
+    if (change == null) {
+      views.setViewVisibility(R.id.co_widget_metric_1_delta, View.GONE)
+      return
+    }
+    val sign = if (change > FLAT) "+" else if (change < -FLAT) "−" else ""
+    val label = DashboardWidgetTexts.get(context, if (period == "week") "vs_week" else "vs_today")
+    views.setViewVisibility(R.id.co_widget_metric_1_delta, View.VISIBLE)
+    views.setTextViewText(R.id.co_widget_metric_1_delta, sign + DecimalFormat("#,##0.#", DecimalFormatSymbols(LOCALE)).format(abs(change)) + "% " + label)
+    val color = when {
+      change > FLAT -> R.color.co_widget_positive
+      change < -FLAT -> R.color.co_widget_negative
+      else -> R.color.co_widget_muted
+    }
+    views.setTextColor(R.id.co_widget_metric_1_delta, context.getColor(color))
+  }
+
+  fun variation(item: JSONObject?): Double? {
+    if (item == null || item.optString("status") != "ok" || item.isNull("value") || item.isNull("previous")) return null
+    val previous = item.optDouble("previous")
+    if (previous == 0.0 || previous.isNaN()) return null
+    return (item.optDouble("value") - previous) / abs(previous) * 100
+  }
+
+  private fun showChart(context: Context, views: RemoteViews, item: JSONObject?, size: Size) {
+    val series = item?.takeIf { it.optString("status") == "ok" }?.optJSONArray("series")
+    val values = (0 until (series?.length() ?: 0)).mapNotNull { series!!.optJSONObject(it)?.optDouble("value")?.takeIf { v -> !v.isNaN() } }
+    val accent = parseColor(DashboardWidgetStore.accentColor(context)) ?: context.getColor(R.color.co_widget_accent)
+    // Approximate room of the chart in each layout; the ImageView stretches the bitmap to fit.
+    val bitmap = if (size.large) {
+      DashboardWidgetChart.render(context, values, accent, (size.widthDp * 0.55).toInt(), ((size.heightDp - 90) * 0.9).toInt().coerceIn(24, 160))
+    } else {
+      DashboardWidgetChart.render(context, values, accent, (size.widthDp * 0.4).toInt(), (size.heightDp - 24).coerceIn(24, 120))
+    }
+    if (bitmap == null) {
+      views.setViewVisibility(R.id.co_widget_chart, View.GONE)
+      return
+    }
+    views.setViewVisibility(R.id.co_widget_chart, View.VISIBLE)
+    views.setImageViewBitmap(R.id.co_widget_chart, bitmap)
+    views.setContentDescription(R.id.co_widget_chart, DashboardWidgetTexts.get(context, "chart_days"))
+  }
+
+  fun format(value: Double, format: String): String {
+    val symbols = DecimalFormatSymbols(LOCALE)
+    return when (format) {
+      "money" -> "R$ " + DecimalFormat("#,##0.00", symbols).format(value)
+      "percent" -> DecimalFormat("#,##0.#", symbols).format(value) + "%"
+      else -> DecimalFormat("#,##0", symbols).format(value)
+    }
+  }
+
+  private fun time(epoch: Long): String {
+    val today = SimpleDateFormat("yyyyMMdd", LOCALE).format(Date())
+    val day = SimpleDateFormat("yyyyMMdd", LOCALE).format(Date(epoch))
+    return SimpleDateFormat(if (today == day) "HH:mm" else "dd/MM HH:mm", LOCALE).format(Date(epoch))
+  }
+
+  private fun parseColor(value: String): Int? =
+    if (Regex("^#[0-9a-fA-F]{6}$").matches(value)) Color.parseColor(value) else null
+
+  private fun launch(context: Context, appWidgetId: Int, action: String, route: String, slot: Int): PendingIntent {
+    val intent = Intent(context, DashboardWidgetLaunchActivity::class.java).apply {
+      // Unique action per widget/slot so Android keeps one PendingIntent for each.
+      this.action = "${context.packageName}.dashboardwidget.$action.$appWidgetId.$slot"
+      putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+      putExtra(DashboardWidgetLaunchActivity.EXTRA_ACTION, action)
+      putExtra(DashboardWidgetLaunchActivity.EXTRA_ROUTE, route)
+    }
+    return PendingIntent.getActivity(
+      context,
+      appWidgetId * 10 + slot,
+      intent,
+      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+  }
+
+  private fun refresh(context: Context, appWidgetId: Int): PendingIntent {
+    val intent = Intent(context, DashboardWidgetProvider::class.java).apply {
+      action = DashboardWidgetProvider.actionRefresh(context)
+      putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+    }
+    return PendingIntent.getBroadcast(context, appWidgetId, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+  }
+}
