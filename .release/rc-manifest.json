@@ -1,14 +1,13 @@
 {
-  "version": "1.10.312",
-  "rc": 2,
-  "branch": "rc/1.10.312-rc.2",
+  "version": "1.10.313",
+  "rc": 1,
+  "branch": "rc/1.10.313-rc.1",
   "target": "staging",
   "baseMaster": "c173344768d9e8d403b6ee050c7f60413d37eca8",
-  "baseStaging": "bdd61a5865c4692faeb30bf247468cebe70eb594",
+  "baseStaging": "6d4e98ee80cceb874a86013a52c88660d369618b",
   "baseTag": "v1.10.311",
   "tasks": [
-    2029,
-    2142
+    2141
   ],
   "taskRepository": "ControleOnline/app-community",
   "preservedTasks": {
@@ -37,7 +36,9 @@
       2155,
       2158,
       2177,
-      2060
+      2060,
+      2029,
+      2142
     ],
     "ControleOnline/ui-products": [
       55
@@ -66,32 +67,56 @@
       2164
     ],
     "ControleOnline/ui-crm": [
-      145
+      145,
+      150
     ]
   },
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "c173344768d9e8d403b6ee050c7f60413d37eca8"
+    "ControleOnline/app-community": "c644650845f4efb839136ff57b8af7cee1e1fafc",
+    "ControleOnline/ui-ppc": "2178066d43e831276bbeda780b625ee6bc4fe846",
+    "ControleOnline/ui-crm": "3cc9682c9dc7f2f19620f8e059370a92957d7194",
+    "ControleOnline/api-platform-integration": "004288c69998a65948ad2c70f4c6faf902c89511",
+    "ControleOnline/api-community": "b6c5e8dba766bb26e24e2e3a2c7b211a9fc95e0f"
   },
   "taskCommits": {
-    "ControleOnline/app-community#2029": [
-      "4f5d60ac",
-      "0a263bca"
+    "ControleOnline/app-community#2141": [
+      "7a6f55f6",
+      "e59a6794",
+      "1cac300b"
     ],
-    "ControleOnline/app-community#2142": [
-      "3fd6d120"
+    "ControleOnline/ui-ppc#138": [
+      "e811f6f",
+      "bee7e9e",
+      "4d6f50c",
+      "c9e00e1"
+    ],
+    "ControleOnline/ui-crm#154": [
+      "6e339d0",
+      "1574ad1"
+    ],
+    "ControleOnline/api-platform-integration#564": [
+      "335b4d4",
+      "75f3740",
+      "75ea1e9",
+      "5bf1ef5",
+      "967b2c6"
     ]
   },
-  "validation": {
-    "rc1": "origin/master (v1.10.311, c1733447; origin/staging 2a30de81 is an ancestor, 0 staging-only commits) + cherry-pick -x 4f5d60ac + 0a263bca (task-2029 first-parent, skipping dev merge df449d14 as QA asked). android-build/action.yml and androidGoogleServices.test.js blob-identical to task-2029; native-build-checks.yml and pull-request-checks.yml carry exactly the task hunks (secret env; test in jest list). No module pin changes. Version 1.10.312.",
-    "rc2": "origin/staging bdd61a58 (rc/1.10.312-rc.1 promoted, master c1733447 ancestor) + cherry-pick -x eee3e7a9 (task-2142). Conflict only in pull-request-checks.yml jest list: resolved as union (androidGoogleServices from #2029 + cloudflarePagesBuild from #2142), line identical to task-2142/dev. No module pin or version change; version stays 1.10.312."
-  },
+  "validation": "Base = staging 6d4e98ee (rc/1.10.312-rc.2, preserves #2029 + #2142) + cherry-pick -x 7a6f55f6, e59a6794, 1cac300b, clean. smoke/screens/assistente-produto.smoke.cjs blob-identical to dev; src/routers/index.js equals the task tip minus the #2253 dashboard-widget route (not homologated, not on staging). Module RCs: ui-ppc rc/1.0.116-rc.1 and ui-crm rc/1.0.123-rc.1 merged into module staging (tree == RC tip); all module files blob-identical to the accepted dev tips (ui-ppc 937d5fc, ui-crm 2967bef, integration 751870f).",
   "force_deploy": true,
   "coveredIssues": [
-    "app-community#2029",
-    "app-community#2142"
+    "app-community#2141",
+    "ui-ppc#138",
+    "ui-crm#154",
+    "api-platform-integration#564"
   ],
   "taskCommitsSource": {
-    "ControleOnline/app-community#2142": "eee3e7a9 (task-2142 first-parent; dev merge ba2f3ef5 skipped)"
+    "ControleOnline/app-community#2141": "pin commits 4b2f8595/c194feb4 replaced by the RC pins ui-ppc 1.0.116 + ui-crm 1.0.123 (frozen from module rc/* branches)"
+  },
+  "modules": {
+    "@controleonline/ui-ppc": "1.0.116",
+    "@controleonline/ui-crm": "1.0.123",
+    "controleonline/integration": "1.0.119-rc.1 (api-community rc/1.10.350-rc.1)"
   }
 }
