@@ -45,6 +45,11 @@ import shopRoutes from '@controleonline/ui-shop/src/react/router/routes'
 import testsRoutes from '@controleonline/ui-tests/src/react/router/routes'
 import {app_type} from '@appType'
 import {
+  ProductAssistantHost,
+  ProductAssistantSettingsPage,
+} from '@controleonline/ui-ppc/src/react/components/assistant'
+import {assistantText} from '@controleonline/ui-ppc/src/react/components/assistant/assistantTexts'
+import {
   isRouteAvailable,
   normalizeInitialBrowserPath,
   publicNavigationPath,
@@ -154,6 +159,14 @@ export const allRoutes = [
   ...productsRoutes,
   ...shopRoutes,
   ...testsRoutes,
+  // Product assistant settings per company + app (app-community#2141); the floating button itself is
+  // mounted once in Routes() below.
+  {
+    name: 'ProductAssistantSettingsPage',
+    path: 'product-assistant',
+    component: ProductAssistantSettingsPage,
+    options: {headerShown: true, headerBackVisible: true, title: () => assistantText('title', 'settings'), showBottomToolBar: false},
+  },
 ]
 
 const homeByType = {
@@ -293,7 +306,15 @@ export default function Routes() {
       }),
     ),
   )
-  return managerPreviewEnabled || normalizedAppType === 'POS'
+  const content = managerPreviewEnabled || normalizedAppType === 'POS'
     ? React.createElement(ManagerPreviewProvider, null, navigator)
     : navigator
+  // Floating product assistant over every screen (app-community#2141). It renders nothing unless the
+  // company enabled it for this APP_TYPE in /product-assistant/settings.
+  return React.createElement(
+    React.Fragment,
+    null,
+    content,
+    React.createElement(ProductAssistantHost, {app: normalizedAppType}),
+  )
 }

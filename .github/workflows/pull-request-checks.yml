@@ -37,10 +37,13 @@ jobs:
         run: find src -name '*.js' -print0 | xargs -0 -r -n1 node --check
 
       - name: Test npm module validation and browser fixture resolution
-        run: node --test smoke/support/text-checks.test.cjs scripts/validate-company-contract.test.cjs scripts/browser-module-paths.test.cjs scripts/browser-env.test.cjs scripts/validate-smoke-flow-catalog.test.cjs scripts/validate-dev-api-target.test.cjs
+        run: node --test smoke/support/text-checks.test.cjs scripts/validate-company-contract.test.cjs scripts/browser-module-paths.test.cjs scripts/browser-env.test.cjs scripts/validate-smoke-flow-catalog.test.cjs scripts/validate-dev-api-target.test.cjs scripts/web-build/web-build.test.cjs
 
       - name: Verify deployment domain and API endpoints
-        run: node node_modules/jest/bin/jest.js --config='{"testEnvironment":"node","transform":{},"testPathIgnorePatterns":["/node_modules/"]}' src/tests/scripts/resolveAppDomain.test.js src/tests/workflows/webDeployDomains.test.js src/tests/workflows/webExportDeployConfig.test.js src/tests/web/pwaManifest.test.js src/tests/web/firebaseMessagingSw.test.js src/tests/workflows/androidPlayReviewFlag.test.js src/tests/workflows/androidClientApps.test.js --runInBand
+        run: node node_modules/jest/bin/jest.js --config='{"testEnvironment":"node","transform":{},"testPathIgnorePatterns":["/node_modules/"]}' src/tests/scripts/resolveAppDomain.test.js src/tests/workflows/webDeployDomains.test.js src/tests/workflows/webExportDeployConfig.test.js src/tests/workflows/cloudflarePagesBuild.test.js src/tests/web/pwaManifest.test.js src/tests/web/firebaseMessagingSw.test.js src/tests/workflows/androidPlayReviewFlag.test.js src/tests/workflows/androidClientApps.test.js src/tests/workflows/androidGoogleServices.test.js --runInBand
+
+      - name: Verify header company selector shows only the logo (app-community#2181)
+        run: node node_modules/jest/bin/jest.js --config jest.homepage.config.cjs --runInBand --runTestsByPath src/tests/homepage/managerCompanySelector.test.js
 
       - name: Verify published card layout regression coverage
         run: npm run test:cards-layout
