@@ -29,6 +29,15 @@ screenSmoke({
       // The chevron sits beside the logo, on the same row.
       expect(switchBox.x).toBeGreaterThanOrEqual(logoBox.x + logoBox.width - 1);
       expect(Math.abs((switchBox.y + switchBox.height / 2) - (logoBox.y + logoBox.height / 2))).toBeLessThan(12);
+      // The chevron glyph must be visible against the header background (headerCompanyIcon token).
+      const {glyph, background} = await switcher.evaluate(node => {
+        const icon = node.querySelector('[data-testid="manager-company-chevron"] > *');
+        let el = node, bg = 'rgba(0, 0, 0, 0)';
+        while (el && (bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent')) { bg = getComputedStyle(el).backgroundColor; el = el.parentElement; }
+        return {glyph: icon ? getComputedStyle(icon).color : null, background: bg};
+      });
+      expect(glyph, 'chevron glyph color').toBeTruthy();
+      expect(glyph, 'chevron glyph differs from the header background').not.toBe(background);
     }
   },
 });

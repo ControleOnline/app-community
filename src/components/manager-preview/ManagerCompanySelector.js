@@ -64,12 +64,13 @@ export default function ManagerCompanySelector({colors: c, compact = false, mode
     </Modal>
   );
   // Header brand (#2181): a loaded logo stands alone, without the company name.
+  // Company caption/chevron use headerCompany* tokens: headerText/headerIcon can match the header background.
   // The name only replaces a missing/broken logo; switching is a compact chevron
   // button beside the brand, and the brand itself goes to the home page.
   if (isLogo) {
     const brandWidth = Math.min(Math.max(0, headerWidth - (canSwitch ? 40 : 0)), mobile ? 96 : 160);
     const nameFallback = <Text testID="manager-company-name" numberOfLines={1} ellipsizeMode="tail"
-      style={[s.logoName, {color: c.headerText, fontSize: mobile ? 16 : 18, maxWidth: mobile ? 120 : 180}]}>{label}</Text>;
+      style={[s.logoName, {color: c.headerCompanyText, fontSize: mobile ? 16 : 18, maxWidth: mobile ? 120 : 180}]}>{label}</Text>;
     return <>
       <View style={s.logoRow} onLayout={event=>setHeaderWidth(Math.round(event.nativeEvent.layout.width))}>
         <Pressable testID="manager-company-home" accessibilityRole="button"
@@ -82,7 +83,7 @@ export default function ManagerCompanySelector({colors: c, compact = false, mode
           accessibilityLabel={`Trocar empresa (atual: ${label})`} accessibilityState={{expanded: open}}
           hitSlop={6} onPress={() => setOpen(true)} style={[s.switchButton, {borderColor: c.cardBorder}]}>
           <View testID="manager-company-chevron" style={s.logoChevron}>
-            <HomeIcon name="chevron-down" size={16} color={c.headerIcon} />
+            <HomeIcon name="chevron-down" size={16} color={c.headerCompanyIcon} />
           </View>
         </Pressable>}
       </View>
