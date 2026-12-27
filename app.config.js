@@ -149,6 +149,7 @@ module.exports = () => {
     './withLauncherMode',
     './withBackgroundRuntime',
     './withThermalPrinter',
+    './withInAppUpdates',
     './withVectorIconsFonts',
     './withDashboardWidget',
   ];

@@ -60,6 +60,7 @@
       "./withLauncherMode",
       "./withBackgroundRuntime",
       "./withThermalPrinter",
+      "./withInAppUpdates",
       "./withVectorIconsFonts",
       [
         "expo-build-properties",
