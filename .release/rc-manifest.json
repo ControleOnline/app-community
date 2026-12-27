@@ -1,33 +1,28 @@
 {
-  "version": "1.10.317",
+  "version": "1.10.318",
   "rc": 1,
-  "branch": "rc/1.10.317-rc.1",
+  "branch": "rc/1.10.318-rc.1",
   "target": "staging",
-  "baseMaster": "18de367ddc771d517d38b8088a8a7a7ace435d9b",
-  "baseStaging": "7000600e78951bdb7c600b9ad2e2229e9d9b1cca",
-  "baseTag": "v1.10.316",
+  "baseMaster": "deaa5c0d756113ca2853c2d053455c5bac69c41a",
+  "baseStaging": "cfe5a908301ffab966e4b22e8b97017913f9c401",
+  "baseTag": "v1.10.317",
   "tasks": [
     2297
   ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "18de367ddc771d517d38b8088a8a7a7ace435d9b"
+    "ControleOnline/app-community": "deaa5c0d756113ca2853c2d053455c5bac69c41a"
   },
   "taskCommits": {
-    "ControleOnline/ui-ppc#146": [
-      "d0aa365"
-    ],
-    "ControleOnline/ui-ppc#147": [
-      "d0aa365",
-      "PR #155"
+    "ControleOnline/ui-ppc#158": [
+      "PR #159"
     ]
   },
-  "validation": "master 1.10.316 (Bloco 7) + pin ui-ppc 1.0.118 -> 1.0.122 (master ui-ppc = 1.0.117 com #144 + #146/#147; jest+CodeQL verdes nos PRs ui-ppc #153/#154/#156/#157). ui-common fica em 1.2.198: ui-common#334 segue no fluxo do board (QA rejeitou o aviso de erro de tela).",
+  "validation": "master 1.10.317 + pin ui-ppc 1.0.122 -> 1.0.124 (ui-ppc#158: camera do display ligada por padrao; jest+CodeQL verdes nos PRs ui-ppc #159/#160/#161). ui-common segue 1.2.198: a 1.2.204 (seletor ui-common#342) carrega a #334, que o QA do board ainda nao aceitou.",
   "force_deploy": true,
   "coveredIssues": [
-    "ui-ppc#146",
-    "ui-ppc#147",
+    "ui-ppc#158",
     "app-community#2297"
   ]
 }
