@@ -1,13 +1,14 @@
 {
   "version": "1.10.312",
-  "rc": 1,
-  "branch": "rc/1.10.312-rc.1",
+  "rc": 2,
+  "branch": "rc/1.10.312-rc.2",
   "target": "staging",
   "baseMaster": "c173344768d9e8d403b6ee050c7f60413d37eca8",
-  "baseStaging": "2a30de819fa5a863d1d879c759127a1654f3b69d",
+  "baseStaging": "bdd61a5865c4692faeb30bf247468cebe70eb594",
   "baseTag": "v1.10.311",
   "tasks": [
-    2029
+    2029,
+    2142
   ],
   "taskRepository": "ControleOnline/app-community",
   "preservedTasks": {
@@ -76,13 +77,21 @@
     "ControleOnline/app-community#2029": [
       "4f5d60ac",
       "0a263bca"
+    ],
+    "ControleOnline/app-community#2142": [
+      "3fd6d120"
     ]
   },
   "validation": {
-    "rc1": "origin/master (v1.10.311, c1733447; origin/staging 2a30de81 is an ancestor, 0 staging-only commits) + cherry-pick -x 4f5d60ac + 0a263bca (task-2029 first-parent, skipping dev merge df449d14 as QA asked). android-build/action.yml and androidGoogleServices.test.js blob-identical to task-2029; native-build-checks.yml and pull-request-checks.yml carry exactly the task hunks (secret env; test in jest list). No module pin changes. Version 1.10.312."
+    "rc1": "origin/master (v1.10.311, c1733447; origin/staging 2a30de81 is an ancestor, 0 staging-only commits) + cherry-pick -x 4f5d60ac + 0a263bca (task-2029 first-parent, skipping dev merge df449d14 as QA asked). android-build/action.yml and androidGoogleServices.test.js blob-identical to task-2029; native-build-checks.yml and pull-request-checks.yml carry exactly the task hunks (secret env; test in jest list). No module pin changes. Version 1.10.312.",
+    "rc2": "origin/staging bdd61a58 (rc/1.10.312-rc.1 promoted, master c1733447 ancestor) + cherry-pick -x eee3e7a9 (task-2142). Conflict only in pull-request-checks.yml jest list: resolved as union (androidGoogleServices from #2029 + cloudflarePagesBuild from #2142), line identical to task-2142/dev. No module pin or version change; version stays 1.10.312."
   },
   "force_deploy": true,
   "coveredIssues": [
-    "app-community#2029"
-  ]
+    "app-community#2029",
+    "app-community#2142"
+  ],
+  "taskCommitsSource": {
+    "ControleOnline/app-community#2142": "eee3e7a9 (task-2142 first-parent; dev merge ba2f3ef5 skipped)"
+  }
 }
