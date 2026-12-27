@@ -389,7 +389,7 @@ jobs:
           if-no-files-found: ignore
 
   android:
-    name: "3 · Android ${{ matrix.app_domain }}"
+    name: "3 · Android ${{ matrix.client && format('{0} {1}', matrix.client, matrix.display_name) || matrix.app_domain }}"
     needs: [configure, production-gate]
     if: needs.configure.outputs.android_matrix == '' && needs.configure.outputs.env == 'master' && needs.configure.outputs.publish_native == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.skip_android)
     runs-on: ubuntu-latest
@@ -433,32 +433,86 @@ jobs:
             track: internal
             release_status: draft
             publish_play: "false"
+          # Client apps (app-community#2258): built from this repository in every release, so they
+          # always get the same version as the apps above. Same Play package and upload key as before
+          # (Play account of Controle Online, testers list "Jagunços"). Brand assets stay in the client
+          # fork and are fetched at build time; the upload key comes from secrets JAGUNCOS_*.
+          - display_name: PCP
+            client: jaguncos
+            app_type: PPC
+            app_domain: https://manager.jaguncos.com.br
+            manager_app: https://manager.jaguncos.com.br
+            package_name: br.com.jaguncos.ppc
+            expo_slug: ppc-jaguncos
+            name_prefix: Jagunços
+            assets_variant: jaguncos
+            brand_repository: jaguncos/app-community
+            key_alias: upload
+            track: internal
+            release_status: completed
+            publish_github: "false"
+          - display_name: Gestor
+            client: jaguncos
+            app_type: MANAGER
+            app_domain: https://manager.jaguncos.com.br
+            manager_app: https://manager.jaguncos.com.br
+            package_name: br.com.jaguncos.manager
+            expo_slug: manager-jaguncos
+            name_prefix: Jagunços
+            assets_variant: jaguncos
+            brand_repository: jaguncos/app-community
+            key_alias: upload
+            track: internal
+            release_status: completed
+            publish_github: "false"
     steps:
       - uses: actions/checkout@v5
+      - name: Client brand assets
+        if: matrix.brand_repository
+        uses: actions/checkout@v5
+        with:
+          repository: ${{ matrix.brand_repository }}
+          ref: master
+          path: .client-brand
+          sparse-checkout: src/assets/${{ matrix.assets_variant }}
+          persist-credentials: false
+      - name: Install client brand assets
+        if: matrix.brand_repository
+        env:
+          VARIANT: ${{ matrix.assets_variant }}
+        run: |
+          set -e
+          test -f ".client-brand/src/assets/$VARIANT/logo.png" || { echo "::error::brand assets missing in ${{ matrix.brand_repository }}"; exit 1; }
+          mkdir -p "src/assets/$VARIANT"
+          cp -R ".client-brand/src/assets/$VARIANT/." "src/assets/$VARIANT/"
+          rm -rf .client-brand
+          ls "src/assets/$VARIANT"
       - uses: ./.github/actions/android-build
         with:
-          app_type: ""
+          app_type: ${{ matrix.app_type || '' }}
+          package_name: ${{ matrix.package_name || '' }}
+          expo_slug: ${{ matrix.expo_slug || '' }}
           package_prefix: ${{ vars.APP_PACKAGE_PREFIX }}
-          name_prefix: ${{ vars.APP_NAME_PREFIX }}
-          assets_variant: ${{ vars.ASSETS_VARIANT }}
-          key_alias: ${{ vars.ANDROID_KEY_ALIAS }}
+          name_prefix: ${{ matrix.name_prefix || vars.APP_NAME_PREFIX }}
+          assets_variant: ${{ matrix.assets_variant || vars.ASSETS_VARIANT }}
+          key_alias: ${{ matrix.key_alias || vars.ANDROID_KEY_ALIAS }}
           release_title_prefix: ${{ vars.RELEASE_TITLE_PREFIX }}
           display_name: ${{ matrix.display_name }}
           api_entrypoint: ${{ needs.configure.outputs.api }}
           domain: ${{ matrix.app_domain }}
-          manager_app: ${{ needs.configure.outputs.manager_domain }}
+          manager_app: ${{ matrix.manager_app || needs.configure.outputs.manager_domain }}
           socket: ${{ needs.configure.outputs.socket }}
           build_aab: "true"
           build_apk: "true"
           publish_play: ${{ (vars.PUBLISH_PLAY || 'true') == 'true' && (matrix.publish_play || 'true') || 'false' }}
-          publish_github: "true"
+          publish_github: ${{ matrix.publish_github || 'true' }}
           bump_version_code_from_package: "true"
           play_track: ${{ matrix.track }}
           play_status: ${{ matrix.release_status }}
           play_changes_not_sent_for_review: ${{ matrix.play_changes_not_sent_for_review || 'false' }}
         env:
-          CERT: ${{ secrets.CERT }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          CERT: ${{ matrix.client == 'jaguncos' && secrets.JAGUNCOS_CERT || secrets.CERT }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ matrix.client == 'jaguncos' && secrets.JAGUNCOS_ANDROID_KEYSTORE_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_SERVICE_ACCOUNT_JSON: ${{ secrets.ANDROID_SERVICE_ACCOUNT_JSON }}
           FIREBASE_GOOGLE_SERVICES_JSON: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON }}
           GMAPS_GOOGLE_CLIENT_ID: ${{ secrets.GMAPS_GOOGLE_CLIENT_ID }}
@@ -516,6 +570,29 @@ jobs:
           NEW_RELIC_TRUST_KEY: ${{ secrets.NEW_RELIC_TRUST_KEY }}
           NEW_RELIC_BEACON: ${{ secrets.NEW_RELIC_BEACON }}
           NEW_RELIC_ERROR_BEACON: ${{ secrets.NEW_RELIC_ERROR_BEACON }}
+
+  # Client sites on Cloudflare Pages connected to the client fork (app-community#2155/#2258).
+  # Their build overlays this repository's master on the fork (keeping the fork's brand assets),
+  # so each production release only needs to trigger their deploy hooks.
+  client-web:
+    name: "4 · Client sites (Cloudflare Pages)"
+    needs: [configure, production-gate]
+    if: needs.configure.outputs.env == 'master' && !(github.event_name == 'workflow_dispatch' && inputs.skip_web)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Trigger client Pages builds
+        env:
+          HOOKS: ${{ secrets.JAGUNCOS_PAGES_DEPLOY_HOOKS }}
+        run: |
+          set -e
+          [ -n "$HOOKS" ] || { echo "::warning::secret JAGUNCOS_PAGES_DEPLOY_HOOKS is empty"; exit 0; }
+          n=0
+          while IFS= read -r url || [ -n "$url" ]; do
+            [ -n "$url" ] || continue
+            n=$((n+1))
+            curl -fsS -X POST "$url" -o /dev/null && echo "hook $n: triggered"
+          done <<< "$HOOKS"
 
   lg-webos:
     name: "4 · LG webOS"
