@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- app-community#2253: 4x2 dashboard widget; resizable, reconfigurable, refreshed every 30 min. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+  android:minWidth="250dp"
+  android:minHeight="110dp"
+  android:targetCellWidth="4"
+  android:targetCellHeight="2"
+  android:minResizeWidth="110dp"
+  android:minResizeHeight="40dp"
+  android:maxResizeWidth="530dp"
+  android:maxResizeHeight="320dp"
+  android:resizeMode="horizontal|vertical"
+  android:updatePeriodMillis="1800000"
+  android:initialLayout="@layout/co_dashboard_widget_large"
+  android:previewLayout="@layout/co_dashboard_widget_large_preview"
+  android:previewImage="@mipmap/ic_launcher"
+  android:description="@string/co_dashboard_widget_description"
+  android:configure="__PACKAGE__.dashboardwidget.DashboardWidgetLaunchActivity"
+  android:widgetCategory="home_screen"
+  android:widgetFeatures="reconfigurable" />

@@ -1,0 +1,104 @@
+package __PACKAGE__.dashboardwidget
+
+import android.appwidget.AppWidgetManager
+import com.facebook.react.bridge.Arguments
+import com.facebook.react.bridge.Promise
+import com.facebook.react.bridge.ReactApplicationContext
+import com.facebook.react.bridge.ReactContextBaseJavaModule
+import com.facebook.react.bridge.ReactMethod
+import com.facebook.react.bridge.ReadableMap
+import org.json.JSONObject
+
+/**
+ * React Native bridge of the dashboard widget (app-community#2253). Never logs the token.
+ * Rejection messages are for developers; the configuration page shows a translated text by error code.
+ */
+class DashboardWidgetModule(
+  private val reactContext: ReactApplicationContext,
+) : ReactContextBaseJavaModule(reactContext) {
+  override fun getName(): String = "DashboardWidget"
+
+  private fun text(map: ReadableMap, key: String) = if (map.hasKey(key) && !map.isNull(key)) map.getString(key) ?: "" else ""
+
+  @ReactMethod
+  fun setSession(session: ReadableMap, promise: Promise) {
+    try {
+      val user = text(session, "htaccessUser")
+      DashboardWidgetStore.saveSession(
+        reactContext,
+        DashboardWidgetStore.Session(
+          apiBaseUrl = text(session, "apiBaseUrl"),
+          appDomain = text(session, "appDomain"),
+          timezone = text(session, "timezone"),
+          companyId = if (session.hasKey("currentCompanyId") && !session.isNull("currentCompanyId")) session.getDouble("currentCompanyId").toInt() else 0,
+          companyLabel = text(session, "currentCompanyLabel"),
+          accentColor = text(session, "accentColor"),
+          token = text(session, "token"),
+          basicAuth = if (user.isNotEmpty()) "$user:${text(session, "htaccessPassword")}" else null,
+          texts = text(session, "texts").takeIf { raw -> raw.startsWith("{") }.orEmpty(),
+        ),
+      )
+      DashboardWidgetUpdater.refreshAsync(reactContext, DashboardWidgetUpdater.allIds(reactContext))
+      promise.resolve(true)
+    } catch (error: Exception) {
+      promise.reject("DASHBOARD_WIDGET_SESSION_FAILED", "Could not save the widget session.")
+    }
+  }
+
+  @ReactMethod
+  fun clearSession(promise: Promise) {
+    DashboardWidgetStore.clearSession(reactContext)
+    DashboardWidgetUpdater.renderAll(reactContext)
+    promise.resolve(true)
+  }
+
+  @ReactMethod
+  fun saveWidgetConfig(appWidgetId: Double, config: String, promise: Promise) {
+    val id = appWidgetId.toInt()
+    if (id !in DashboardWidgetUpdater.allIds(reactContext)) {
+      promise.reject("DASHBOARD_WIDGET_NOT_FOUND", "Widget is no longer on the home screen.")
+      return
+    }
+    try {
+      DashboardWidgetStore.saveConfig(reactContext, id, JSONObject(config))
+      DashboardWidgetUpdater.render(reactContext, AppWidgetManager.getInstance(reactContext), id)
+      DashboardWidgetUpdater.refreshAsync(reactContext, intArrayOf(id))
+      promise.resolve(true)
+    } catch (error: Exception) {
+      promise.reject("DASHBOARD_WIDGET_CONFIG_FAILED", "Invalid widget configuration.")
+    }
+  }
+
+  @ReactMethod
+  fun getWidgetConfig(appWidgetId: Double, promise: Promise) {
+    promise.resolve(DashboardWidgetStore.config(reactContext, appWidgetId.toInt())?.toString())
+  }
+
+  @ReactMethod
+  fun cancelWidgetConfig(appWidgetId: Double, promise: Promise) {
+    DashboardWidgetUpdater.render(reactContext, AppWidgetManager.getInstance(reactContext), appWidgetId.toInt())
+    promise.resolve(true)
+  }
+
+  @ReactMethod
+  fun consumePendingLaunch(promise: Promise) {
+    val pending = DashboardWidgetStore.consumePending(reactContext)
+    if (pending == null) {
+      promise.resolve(null)
+      return
+    }
+    promise.resolve(
+      Arguments.createMap().apply {
+        putString("action", pending.first)
+        putInt("appWidgetId", pending.second)
+        putString("route", pending.third)
+      },
+    )
+  }
+
+  @ReactMethod
+  fun refreshAll(promise: Promise) {
+    DashboardWidgetUpdater.refreshAsync(reactContext, DashboardWidgetUpdater.allIds(reactContext))
+    promise.resolve(true)
+  }
+}
