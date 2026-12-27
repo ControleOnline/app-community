@@ -9,7 +9,7 @@
       "web"
     ],
     "jsEngine": "hermes",
-    "version": "1.10.313",
+    "version": "1.10.314",
     "android": {
       "jsEngine": "hermes",
       "package": "com.controleonline.app",
