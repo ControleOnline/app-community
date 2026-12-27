@@ -47,3 +47,11 @@ test('module exposes the calls used by src/appUpdate/appUpdateNative.js', () => 
   assert.ok(kotlin.includes('override fun getName(): String = "AppUpdate"'));
   assert.ok(bridge.includes("'AppUpdateStatus'") && kotlin.includes('"AppUpdateStatus"'));
 });
+
+test('the gate brings its own SafeAreaProvider (it renders above the layout provider)', () => {
+  // Regression: SafeAreaView outside a provider threw on web and the block screen never showed.
+  const gate = read('src/appUpdate/AppUpdateGate.js');
+  assert.match(gate, /import \{[^}]*SafeAreaProvider[^}]*\} from 'react-native-safe-area-context'/);
+  const providers = gate.match(/<SafeAreaProvider style=\{styles\.root\}>/g) || [];
+  assert.equal(providers.length, 2, 'both the block and the normal render need the provider');
+});
