@@ -1,33 +1,45 @@
 {
-  "version": "1.10.315",
+  "version": "1.10.316",
   "rc": 1,
-  "branch": "rc/1.10.315-rc.1",
+  "branch": "rc/1.10.316-rc.1",
   "target": "staging",
   "baseMaster": "cff5d096b75d2404a9de2acfd86da70a9ee036c1",
-  "baseStaging": "af917fb6",
+  "baseStaging": "dde725e8",
   "baseTag": "v1.10.314",
   "tasks": [
-    2258
+    2294
   ],
   "taskRepository": "ControleOnline/app-community",
-  "preservedTasks": {},
+  "preservedTasks": {
+    "ControleOnline/app-community": [
+      2258
+    ],
+    "ControleOnline/ui-ppc": [
+      134,
+      138
+    ]
+  },
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "ee1e5c572a8d0b83d565b1c7e287b9d709d41af9"
+    "ControleOnline/app-community": "612c299b8929012d9bc06cf788b535368f60dd1f",
+    "ControleOnline/ui-ppc": "1.0.118 (4b18e8a: master 1.0.116 + ui-ppc#144 only)"
   },
   "taskCommits": {
-    "ControleOnline/app-community#2258": [
-      "27e4316f",
-      "3b963e46"
+    "ControleOnline/app-community#2294": [
+      "1d372a40"
+    ],
+    "ControleOnline/ui-ppc#144": [
+      "74bf0f55"
     ]
   },
   "rcCommits": [
-    "c332c142",
-    "ee1e5c57"
+    "612c299b"
   ],
-  "validation": "Base = origin/master cff5d096 (v1.10.314; staging af917fb6 has the same tree, so nothing homologated is pending). cherry-pick -x 27e4316f (feat: in-app update notice + min_version block) and 3b963e46 (fix: AppUpdateGate own SafeAreaProvider), both clean. Every task file is blob-identical to dev c6bbdef (QA/Security/Design-UX accepted) except the #2253 lines (dashboard widget test step + withDashboardWidget plugin), which are not homologated and stay out. No module pin or patch lock changes. Jagunços Android matrix (#2263) already in production since v1.10.310.",
+  "validation": "Base = staging dde725e8 (rc/1.10.315-rc.1, app-community#2258, already homologated there) + cherry-pick -x 1d372a40 (#2294: native WebSocket identify carries the app domain; PR #2295 baseline-checks green) + pin ui-ppc 1.0.116 -> 1.0.118 (hotfix ui-ppc#144 = master 1.0.116 + label printer match fix only; jest + CodeQL green on #149). Bloco 7 Jagunços label printing (owner 27/12 12:52: now).",
   "force_deploy": true,
   "coveredIssues": [
+    "app-community#2294",
+    "ui-ppc#144",
     "app-community#2258"
   ]
 }
