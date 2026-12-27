@@ -6,7 +6,7 @@
  */
 import React, {useMemo, useState} from 'react';
 import {Linking, Modal, Platform, Pressable, Text, TouchableOpacity, View} from 'react-native';
-import {SafeAreaView} from 'react-native-safe-area-context';
+import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/Feather';
 import {env as APP_ENV} from '@env';
 import {useStore} from '@store';
@@ -204,20 +204,22 @@ export default function AppUpdateGate({children}) {
     />
   );
 
+  // The gate sits above the layout's own SafeAreaProvider (src/App.js), so it brings its own:
+  // without it SafeAreaView throws "No safe area value available" and the block never renders.
   if (blocked) {
     return (
-      <View style={styles.root}>
+      <SafeAreaProvider style={styles.root}>
         <BlockScreen update={update} styles={styles} palette={palette} onHelp={() => setHelpOpen(true)} />
         {help}
-      </View>
+      </SafeAreaProvider>
     );
   }
 
   return (
-    <View style={styles.root}>
+    <SafeAreaProvider style={styles.root}>
       {children}
       {showBanner && <Banner update={update} styles={styles} palette={palette} onHelp={() => setHelpOpen(true)} />}
       {help}
-    </View>
+    </SafeAreaProvider>
   );
 }
