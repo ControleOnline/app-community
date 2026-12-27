@@ -1,0 +1,65 @@
+package __PACKAGE__.dashboardwidget
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.PointF
+import android.graphics.Shader
+
+/**
+ * Line/area chart of the last days for the widget highlight (app-community#2253, Luiz 2026-12-26).
+ * Drawn as a small bitmap with the Android canvas: no chart library, works in RemoteViews on every
+ * supported Android. The color is the company accent; the area fades out so it reads on light and dark.
+ */
+object DashboardWidgetChart {
+  private const val MAX_PX = 720
+
+  fun render(context: Context, values: List<Double>, color: Int, widthDp: Int, heightDp: Int): Bitmap? {
+    if (values.size < 2 || widthDp <= 0 || heightDp <= 0) return null
+    val density = context.resources.displayMetrics.density
+    val width = (widthDp * density).toInt().coerceIn(48, MAX_PX)
+    val height = (heightDp * density).toInt().coerceIn(24, MAX_PX / 2)
+    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+
+    val stroke = 2f * density
+    val pad = stroke * 2
+    val max = values.maxOrNull() ?: 0.0
+    val min = minOf(0.0, values.minOrNull() ?: 0.0)
+    val span = if (max - min > 0) max - min else 1.0
+    val stepX = (width - pad * 2) / (values.size - 1)
+    val usable = height - pad * 2
+    val points = values.mapIndexed { index, value ->
+      PointF(pad + index * stepX, (height - pad - ((value - min) / span) * usable).toFloat())
+    }
+
+    val line = Path().apply {
+      moveTo(points[0].x, points[0].y)
+      for (point in points.drop(1)) lineTo(point.x, point.y)
+    }
+    val area = Path(line).apply {
+      lineTo(points.last().x, height.toFloat())
+      lineTo(points.first().x, height.toFloat())
+      close()
+    }
+    canvas.drawPath(area, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+      style = Paint.Style.FILL
+      shader = LinearGradient(0f, 0f, 0f, height.toFloat(), withAlpha(color, 96), withAlpha(color, 0), Shader.TileMode.CLAMP)
+    })
+    canvas.drawPath(line, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+      style = Paint.Style.STROKE
+      strokeWidth = stroke
+      strokeJoin = Paint.Join.ROUND
+      strokeCap = Paint.Cap.ROUND
+      this.color = color
+    })
+    canvas.drawCircle(points.last().x, points.last().y, stroke * 1.6f, Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color })
+    return bitmap
+  }
+
+  private fun withAlpha(color: Int, alpha: Int) = Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color))
+}

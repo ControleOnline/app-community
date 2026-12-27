@@ -37,10 +37,13 @@ jobs:
         run: find src -name '*.js' -print0 | xargs -0 -r -n1 node --check
 
       - name: Test npm module validation and browser fixture resolution
-        run: node --test smoke/support/text-checks.test.cjs scripts/validate-company-contract.test.cjs scripts/browser-module-paths.test.cjs scripts/browser-env.test.cjs scripts/validate-smoke-flow-catalog.test.cjs scripts/validate-dev-api-target.test.cjs scripts/web-build/web-build.test.cjs scripts/write-health-json.test.cjs src/tests/appUpdate/appUpdatePolicy.test.cjs src/tests/appUpdate/withInAppUpdates.test.cjs
+        run: node --test smoke/support/text-checks.test.cjs scripts/validate-company-contract.test.cjs scripts/browser-module-paths.test.cjs scripts/browser-env.test.cjs scripts/validate-smoke-flow-catalog.test.cjs scripts/validate-dev-api-target.test.cjs scripts/dashboard-widget.test.cjs scripts/web-build/web-build.test.cjs scripts/write-health-json.test.cjs src/tests/appUpdate/appUpdatePolicy.test.cjs src/tests/appUpdate/withInAppUpdates.test.cjs
 
       - name: Verify deployment domain and API endpoints
         run: node node_modules/jest/bin/jest.js --config='{"testEnvironment":"node","transform":{},"testPathIgnorePatterns":["/node_modules/"]}' src/tests/scripts/resolveAppDomain.test.js src/tests/workflows/webDeployDomains.test.js src/tests/workflows/webExportDeployConfig.test.js src/tests/workflows/cloudflarePagesBuild.test.js src/tests/web/pwaManifest.test.js src/tests/web/firebaseMessagingSw.test.js src/tests/workflows/androidPlayReviewFlag.test.js src/tests/workflows/androidClientApps.test.js src/tests/workflows/androidGoogleServices.test.js --runInBand
+
+      - name: Verify Home dashboard cards come from the single catalog (app-community#2253)
+        run: node node_modules/jest/bin/jest.js --config jest.homepage.config.cjs --runInBand --runTestsByPath src/tests/homepage/managerMetrics.test.js src/tests/homepage/managerHomePresentation.test.js src/tests/homepage/managementHomeGate.test.js
 
       - name: Verify header company selector shows only the logo (app-community#2181)
         run: node node_modules/jest/bin/jest.js --config jest.homepage.config.cjs --runInBand --runTestsByPath src/tests/homepage/managerCompanySelector.test.js
