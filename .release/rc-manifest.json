@@ -1,36 +1,31 @@
 {
-  "version": "1.10.319",
+  "version": "1.10.320",
   "rc": 1,
-  "branch": "rc/1.10.319-rc.1",
+  "branch": "rc/1.10.320-rc.1",
   "target": "staging",
-  "baseMaster": "2a5ed1d08cb11dff1ed6a5d39c58673f848a9e4b",
+  "baseMaster": "30a5aca52257d244d250c24627ca10310a4dc1ff",
   "baseStaging": "568d17ed09c6ca0b8783b8dc3a41bdaa1dc60e14",
-  "baseTag": "v1.10.318",
+  "baseTag": "v1.10.319",
   "tasks": [
-    334
+    2313
   ],
   "taskRepository": "ControleOnline/ui-common",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "568d17ed09c6ca0b8783b8dc3a41bdaa1dc60e14",
-    "ControleOnline/ui-common": "23be43ea98a0374ed4efcd352b708e9899c0eb25"
+    "ControleOnline/app-community": "30a5aca52257d244d250c24627ca10310a4dc1ff"
   },
   "modules": {
     "@controleonline/ui-common": "1.2.205"
   },
   "taskCommits": {
-    "ControleOnline/ui-common#334": [
-      "ui-common rc/1.2.205-rc.1 (PR #346)"
-    ],
-    "ControleOnline/api-platform-integration#578": [
-      "rc/1.0.122-rc.1 (PR #580) via api-community rc/1.10.353-rc.1 (PR #1062)"
+    "ControleOnline/app-community#2313": [
+      "PR #2314"
     ]
   },
   "preserves": "staging rc/1.10.318-rc.1 (ui-ppc 1.0.124). ui-common 1.2.198 -> 1.2.205 also brings ui-common master 1.2.199-1.2.204 (#334 device identity + #342 display camera, QA/Security/Design-UX accepted).",
-  "validation": "Pin ui-common 1.2.205 + version 1.10.319; ui-common patch-lock versions 1.2.198 -> 1.2.205 (8 files). Of the ui-common files changed 1.2.198..1.2.205 only Devices/deviceTypes/shared.js is under a lock: manager-devices identity overlay payload/hashes rewritten from 1.2.205.",
+  "validation": "master 1.10.319 + #2313 (modulo nativo da impressora Bluetooth: sem SecurityException sem BLUETOOTH_SCAN, connect com prazo, fallback RFCOMM inseguro); baseline-checks verde no PR #2314.",
   "force_deploy": true,
   "coveredIssues": [
-    "ui-common#334",
-    "ui-common#342"
+    "app-community#2313"
   ]
 }
