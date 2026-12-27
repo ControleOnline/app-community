@@ -1,0 +1,38 @@
+package __PACKAGE__.dashboardwidget
+
+import __PACKAGE__.R
+import android.content.Context
+
+/**
+ * Texts of the widget (app-community#2253). The app hands over the translated texts with the session
+ * (dashboardWidgetTexts.js NATIVE_TEXTS); before the first login the defaults of strings.xml are used.
+ * No text lives in the Kotlin code. `{name}` placeholders are filled here.
+ */
+object DashboardWidgetTexts {
+  private val DEFAULTS = mapOf(
+    "login_title" to R.string.co_widget_text_login_title,
+    "login_hint" to R.string.co_widget_text_login_hint,
+    "configure_title" to R.string.co_widget_text_configure_title,
+    "configure_hint" to R.string.co_widget_text_configure_hint,
+    "refresh" to R.string.co_widget_text_refresh,
+    "updating" to R.string.co_widget_text_updating,
+    "updated" to R.string.co_widget_text_updated,
+    "outdated" to R.string.co_widget_text_outdated,
+    "offline" to R.string.co_widget_text_offline,
+    "offline_since" to R.string.co_widget_text_offline_since,
+    "unavailable" to R.string.co_widget_text_unavailable,
+    "unavailable_since" to R.string.co_widget_text_unavailable_since,
+    "card_unavailable" to R.string.co_widget_text_card_unavailable,
+    "reconfigure" to R.string.co_widget_text_reconfigure,
+    "vs_today" to R.string.co_widget_text_vs_today,
+    "vs_week" to R.string.co_widget_text_vs_week,
+    "chart_days" to R.string.co_widget_text_chart_days,
+  )
+
+  fun get(context: Context, key: String, vararg values: Pair<String, String>): String {
+    val translated = DashboardWidgetStore.texts(context)?.optString(key, "").orEmpty()
+    var text = translated.ifEmpty { DEFAULTS[key]?.let { context.getString(it) } ?: "" }
+    for ((name, value) in values) text = text.replace("{$name}", value)
+    return text
+  }
+}

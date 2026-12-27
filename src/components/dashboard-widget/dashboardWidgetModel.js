@@ -5,7 +5,7 @@
  */
 const PERIODS = ['today', 'week', 'all'];
 const MAX_WIDGET_CARDS = 4;
-const CONFIG_VERSION = 1;
+const CONFIG_VERSION = 2;
 
 const asArray = value => (Array.isArray(value) ? value : []);
 const memberOf = response => asArray(response?.member ?? response?.['hydra:member']);
@@ -59,17 +59,25 @@ const formatValue = (value, format) => {
   return number.toLocaleString('pt-BR', {maximumFractionDigits: 0});
 };
 
+/** Error with a code that the page turns into a translated text (dashboardWidgetTexts). */
+const configError = code => Object.assign(new Error(code), {code});
+
 /**
  * Widget configuration saved per appWidgetId. Only cards still offered by the catalog are kept,
  * so a removed card disappears from the options; the native widget shows a removed card that was
- * already saved as unavailable until the user reconfigures it.
+ * already saved as unavailable until the user reconfigures it. The first card is the highlight of the
+ * widget (chart + variation). `titleOf` gives the translated title the native widget shows.
  */
-const buildWidgetConfig = ({cards, selectedIds, period, companyMode, company, periodLabel, accentColor}) => {
+const buildWidgetConfig = ({cards, selectedIds, period, companyMode, company, periodLabel, accentColor, titleOf}) => {
   const byId = new Map(asArray(cards).map(card => [card.id, card]));
   const chosen = asArray(selectedIds).filter(id => byId.has(id)).slice(0, MAX_WIDGET_CARDS);
-  if (!chosen.length) throw new Error('Escolha ao menos uma informação.');
+  if (!chosen.length) throw configError('pick_card');
   const followCurrent = companyMode !== 'fixed';
-  if (!followCurrent && !company?.id) throw new Error('Escolha a empresa.');
+  if (!followCurrent && !company?.id) throw configError('pick_company');
+  const title = card => {
+    const translated = typeof titleOf === 'function' ? titleOf(card) : '';
+    return String(translated || card.title || card.id);
+  };
   return {
     version: CONFIG_VERSION,
     companyMode: followCurrent ? 'current' : 'fixed',
@@ -80,7 +88,7 @@ const buildWidgetConfig = ({cards, selectedIds, period, companyMode, company, pe
     accentColor: /^#[0-9a-f]{6}$/i.test(String(accentColor || '')) ? accentColor : '',
     cards: chosen.map(id => {
       const card = byId.get(id);
-      return {id, title: String(card.title || id), format: String(card.format || 'integer'), route: String(card.route || '')};
+      return {id, title: title(card), format: String(card.format || 'integer'), route: String(card.route || '')};
     }),
   };
 };

@@ -9,7 +9,10 @@ import com.facebook.react.bridge.ReactMethod
 import com.facebook.react.bridge.ReadableMap
 import org.json.JSONObject
 
-/** React Native bridge of the dashboard widget (app-community#2253). Never logs the token. */
+/**
+ * React Native bridge of the dashboard widget (app-community#2253). Never logs the token.
+ * Rejection messages are for developers; the configuration page shows a translated text by error code.
+ */
 class DashboardWidgetModule(
   private val reactContext: ReactApplicationContext,
 ) : ReactContextBaseJavaModule(reactContext) {
@@ -32,6 +35,7 @@ class DashboardWidgetModule(
           accentColor = text(session, "accentColor"),
           token = text(session, "token"),
           basicAuth = if (user.isNotEmpty()) "$user:${text(session, "htaccessPassword")}" else null,
+          texts = text(session, "texts").takeIf { raw -> raw.startsWith("{") }.orEmpty(),
         ),
       )
       DashboardWidgetUpdater.refreshAsync(reactContext, DashboardWidgetUpdater.allIds(reactContext))
@@ -52,7 +56,7 @@ class DashboardWidgetModule(
   fun saveWidgetConfig(appWidgetId: Double, config: String, promise: Promise) {
     val id = appWidgetId.toInt()
     if (id !in DashboardWidgetUpdater.allIds(reactContext)) {
-      promise.reject("DASHBOARD_WIDGET_NOT_FOUND", "Widget não encontrado na tela inicial.")
+      promise.reject("DASHBOARD_WIDGET_NOT_FOUND", "Widget is no longer on the home screen.")
       return
     }
     try {
@@ -61,7 +65,7 @@ class DashboardWidgetModule(
       DashboardWidgetUpdater.refreshAsync(reactContext, intArrayOf(id))
       promise.resolve(true)
     } catch (error: Exception) {
-      promise.reject("DASHBOARD_WIDGET_CONFIG_FAILED", "Configuração inválida.")
+      promise.reject("DASHBOARD_WIDGET_CONFIG_FAILED", "Invalid widget configuration.")
     }
   }
 
