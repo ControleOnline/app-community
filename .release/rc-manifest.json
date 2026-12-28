@@ -1,32 +1,41 @@
 {
-  "version": "1.10.323",
+  "version": "1.10.325",
   "rc": 1,
-  "branch": "rc/1.10.323-rc.1",
+  "branch": "rc/1.10.325-rc.1",
   "target": "staging",
-  "baseMaster": "7827861cfb4a525bc8df83ba53d91e013ecfa0f7",
-  "baseStaging": "682dd3a10fa727117ddffea1cd25d2239ab5b724",
-  "baseTag": "v1.10.322",
+  "baseMaster": "e58ab947bb1162365d8b7ba91468414a93cdfd35",
+  "baseTag": "v1.10.323",
   "tasks": [
-    162
+    2328,
+    355
   ],
-  "taskRepository": "ControleOnline/ui-ppc",
+  "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "7827861cfb4a525bc8df83ba53d91e013ecfa0f7",
-    "ControleOnline/ui-ppc": "39aacf926f538daa4e1318c5c4da842a89dc3f0a"
+    "ControleOnline/app-community": "e58ab947bb1162365d8b7ba91468414a93cdfd35",
+    "ControleOnline/ui-common": "rc/1.2.207-rc.1"
   },
   "modules": {
-    "@controleonline/ui-ppc": "1.0.127"
+    "@controleonline/ui-common": "1.2.207"
   },
   "taskCommits": {
-    "ControleOnline/ui-ppc#162": [
-      "PR #163",
-      "rc/1.0.127-rc.1 (PRs #164/#165)"
+    "ControleOnline/app-community#2328": [
+      "PR #2329 (a200cf3, 8fa9082)"
+    ],
+    "ControleOnline/ui-common#355": [
+      "PR #356",
+      "rc/1.2.207-rc.1 (PRs #365/#366)"
+    ],
+    "ControleOnline/ui-common#363": [
+      "PR #364",
+      "rc/1.2.207-rc.1"
     ]
   },
-  "validation": "master 1.10.322 (tree = staging) + ui-ppc 1.0.124 -> 1.0.127 (#162: botao Etiqueta nao trava, impressao em background, botao-icone no cabecalho, fila no modal). Nenhum patches/*.json referencia ui-ppc. QA, Security e Design/UX aceitos na ui-ppc#162.",
+  "validation": "master 1.10.323 + #2328 (serviço de background imprime em Bluetooth/USB, link aberto e fechado por trabalho) + ui-common 1.2.207 (#355, #363). QA/Security aceitos (CON-1677/1678; #363 em CON-1681/1682). Native Build Checks 52296853060 success. Overlays patches/*.json repinados para 1.2.207 (nenhum toca arquivos alterados).",
   "force_deploy": true,
   "coveredIssues": [
-    "ui-ppc#162"
+    "app-community#2328",
+    "ui-common#355",
+    "ui-common#363"
   ]
 }
