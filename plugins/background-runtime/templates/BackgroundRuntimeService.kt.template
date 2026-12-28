@@ -32,6 +32,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import okhttp3.WebSocket
+import __PACKAGE__.thermalprinter.ThermalPrinterHub
 import okhttp3.WebSocketListener
 import org.json.JSONArray
 import org.json.JSONObject
@@ -325,12 +326,19 @@ internal data class RuntimeManagedPrinter(
   val deviceId: String,
   val host: String,
   val port: String,
+  // "tcp" (network, host:port) or "bluetooth"/"usb" with the printer [address] (app-community#2328).
+  val transport: String = "tcp",
+  val address: String = "",
 ) {
+  fun isAttached(): Boolean = transport == "bluetooth" || transport == "usb"
+
   fun toJson(): JSONObject {
     return JSONObject()
       .put("deviceId", deviceId)
       .put("host", host)
       .put("port", port)
+      .put("transport", transport)
+      .put("address", address)
   }
 
   companion object {
@@ -342,8 +350,11 @@ internal data class RuntimeManagedPrinter(
       val deviceId = normalizeDeviceId(json.opt("deviceId"))
       val host = safeTrim(json.opt("host"))
       val port = safeTrim(json.opt("port")).ifEmpty { "9100" }
+      val transport = safeTrim(json.opt("transport")).lowercase().ifEmpty { "tcp" }
+      val address = safeTrim(json.opt("address"))
+      val attached = transport == "bluetooth" || transport == "usb"
 
-      if (deviceId.isEmpty() || host.isEmpty()) {
+      if (deviceId.isEmpty() || (attached && address.isEmpty()) || (!attached && host.isEmpty())) {
         return null
       }
 
@@ -351,6 +362,8 @@ internal data class RuntimeManagedPrinter(
         deviceId = deviceId,
         host = host,
         port = port,
+        transport = if (attached) transport else "tcp",
+        address = address,
       )
     }
   }
@@ -2189,6 +2202,16 @@ class BackgroundRuntimeService : Service() {
       return false
     }
 
+    if (printer.isAttached()) {
+      // Bluetooth/USB printer of this tablet: same link and lock as the screen (app-community#2328).
+      return kotlinx.coroutines.withContext(Dispatchers.IO) {
+        runCatching {
+          ThermalPrinterHub.write(this@BackgroundRuntimeService, printer.transport, printer.address, bytes)
+          true
+        }.getOrDefault(false)
+      }
+    }
+
     return kotlinx.coroutines.withContext(Dispatchers.IO) {
       runCatching {
         val port = safeTrim(printer.port).toIntOrNull() ?: 9100
@@ -2362,11 +2385,23 @@ class BackgroundRuntimeService : Service() {
       BASE64_REGEX.matches(compactPayload)
     ) {
       return runCatching {
-        Base64.decode(compactPayload, Base64.DEFAULT)
+        decodeRawJob(Base64.decode(compactPayload, Base64.DEFAULT))
       }.getOrDefault(ByteArray(0))
     }
 
     return payloadString.toByteArray(LATIN1_CHARSET)
+  }
+
+  // Raw ESC/POS jobs (thermal labels) arrive base64-encoded twice (ControleOnline/ui-common#349):
+  // when the first decode is base64 text that decodes to an ESC/POS command, that is the real job.
+  private fun decodeRawJob(once: ByteArray): ByteArray {
+    val text = String(once, LATIN1_CHARSET).replace(Regex("\\s+"), "")
+    if (text.isEmpty() || text.length % 4 != 0 || !BASE64_REGEX.matches(text)) {
+      return once
+    }
+    val twice = runCatching { Base64.decode(text, Base64.DEFAULT) }.getOrNull() ?: return once
+    val first = if (twice.isNotEmpty()) twice[0].toInt() and 0xff else -1
+    return if (first == 0x1b || first == 0x1c || first == 0x1d || first == 0x10) twice else once
   }
 
   private fun extractPrintableTextPayload(payload: JSONObject?): String {

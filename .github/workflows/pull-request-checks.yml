@@ -42,7 +42,7 @@ jobs:
       - name: Verify deployment domain and API endpoints
         run: node node_modules/jest/bin/jest.js --config='{"testEnvironment":"node","transform":{},"testPathIgnorePatterns":["/node_modules/"]}' src/tests/scripts/resolveAppDomain.test.js src/tests/workflows/webDeployDomains.test.js src/tests/workflows/webExportDeployConfig.test.js src/tests/workflows/cloudflarePagesBuild.test.js src/tests/web/pwaManifest.test.js src/tests/web/firebaseMessagingSw.test.js src/tests/workflows/androidPlayReviewFlag.test.js src/tests/workflows/androidClientApps.test.js src/tests/workflows/androidGoogleServices.test.js --runInBand
 
-      - name: Verify thermal printer native module (app-community#2164, #2313)
+      - name: Verify thermal printer native module (app-community#2164, #2313, #2328)
         run: node node_modules/jest/bin/jest.js --config='{"testEnvironment":"node","transform":{},"testPathIgnorePatterns":["/node_modules/"]}' src/tests/plugins/thermalPrinter.test.js --runInBand
 
       - name: Verify header company selector shows only the logo (app-community#2181)

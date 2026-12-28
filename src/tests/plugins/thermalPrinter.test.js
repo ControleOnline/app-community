@@ -75,6 +75,8 @@ describe('thermal printer native templates', () => {
   const module_ = read(`${TEMPLATES}/ThermalPrinterModule.kt.template`);
   const connections = read(`${TEMPLATES}/ThermalPrinterConnections.kt.template`);
   const pkg = read(`${TEMPLATES}/ThermalPrinterPackage.kt.template`);
+  const hub = read(`${TEMPLATES}/ThermalPrinterHub.kt.template`);
+  const service = read('plugins/background-runtime/templates/BackgroundRuntimeService.kt.template');
 
   it('exposes the ThermalPrinter module the JS service calls', () => {
     expect(module_).toContain('override fun getName(): String = "ThermalPrinter"');
@@ -96,12 +98,32 @@ describe('thermal printer native templates', () => {
   });
 
   it('reopens a dead link once before failing the job', () => {
-    expect(module_).toContain('catch (first: IOException)');
-    expect(module_).toContain('catch (second: IOException)');
+    expect(hub).toContain('catch (first: IOException)');
+    expect(hub).toContain('catch (second: IOException)');
+  });
+
+  it('screen and background service share one link per printer (app-community#2328)', () => {
+    expect(hub).toContain('internal object ThermalPrinterHub');
+    expect(module_).toContain('ThermalPrinterHub.withConnection(reactContext');
+    expect(module_).not.toContain('ConcurrentHashMap<String, PrinterConnection>');
+    expect(fs.readFileSync(path.join(root, 'withThermalPrinter.js'), 'utf8')).toContain("'ThermalPrinterHub.kt'");
+  });
+
+  it('the background service prints on Bluetooth/USB printers, app open or closed (app-community#2328)', () => {
+    expect(service).toContain('import __PACKAGE__.thermalprinter.ThermalPrinterHub');
+    expect(service).toContain('if (printer.isAttached())');
+    expect(service).toContain('ThermalPrinterHub.write(this@BackgroundRuntimeService, printer.transport, printer.address, bytes)');
+    expect(service).toMatch(/attached && address\.isEmpty\(\)/);
+    expect(read('plugins/background-runtime/templates/BackgroundRuntimeModule.kt.template')).toContain('"attachedPrinters" to true');
+  });
+
+  it('the background service decodes the double base64 of raw jobs (ui-common#349)', () => {
+    expect(service).toContain('decodeRawJob(Base64.decode(compactPayload, Base64.DEFAULT))');
+    expect(service).toContain('first == 0x1b || first == 0x1c || first == 0x1d || first == 0x10');
   });
 
   it('keeps the package placeholder so each app flavor gets its own package', () => {
-    [module_, connections, pkg].forEach(source =>
+    [module_, connections, pkg, hub].forEach(source =>
       expect(source).toContain('package __PACKAGE__.thermalprinter'),
     );
   });
