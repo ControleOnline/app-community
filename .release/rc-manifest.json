@@ -1,36 +1,32 @@
 {
-  "version": "1.10.321",
+  "version": "1.10.322",
   "rc": 1,
-  "branch": "rc/1.10.321-rc.1",
+  "branch": "rc/1.10.322-rc.1",
   "target": "staging",
-  "baseMaster": "30a5aca52257d244d250c24627ca10310a4dc1ff",
-  "baseTag": "v1.10.319",
+  "baseMaster": "be02777e36a356007289bca351b2b9d0f66b1e7d",
+  "baseTag": "v1.10.321",
   "tasks": [
-    2155,
-    2313
+    349
   ],
-  "taskRepository": "ControleOnline/app-community",
+  "taskRepository": "ControleOnline/ui-common",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "30a5aca52257d244d250c24627ca10310a4dc1ff"
+    "ControleOnline/app-community": "be02777e36a356007289bca351b2b9d0f66b1e7d"
   },
   "modules": {
-    "@controleonline/ui-common": "1.2.205"
+    "@controleonline/ui-common": "1.2.206"
   },
   "taskCommits": {
-    "ControleOnline/app-community#2155": [
-      "45ce8c4c738a4170707d499316d1c506e7b3432c (cherry-pick -x of task-2155 6e6fb61d, port of dev b21e2e2 / PR #2265)"
-    ],
-    "ControleOnline/app-community#2313": [
-      "PR #2314",
-      "PR #2321"
+    "ControleOnline/ui-common#349": [
+      "PR #350",
+      "PR #353",
+      "PR #354",
+      "rc/1.2.206-rc.1 (PRs #351/#352)"
     ]
   },
-  "supersedes": "rc/1.10.320-rc.3 (#2155) + #2313 com QA e Security aceitos (QA reavaliado 2026-12-27T23:16Z).",
-  "validation": "rc/1.10.320-rc.3 + #2313 (PR #2314 modulo Bluetooth; PR #2321 teste no CI, 9/9 PASS).",
+  "validation": "master 1.10.321 + ui-common 1.2.206 (#349: job raw em base64 duplo decodificado para ESC/POS). QA e Security aceitos na ui-common#349.",
   "force_deploy": true,
   "coveredIssues": [
-    "app-community#2155",
-    "app-community#2313"
+    "ui-common#349"
   ]
 }
