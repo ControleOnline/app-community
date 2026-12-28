@@ -23,7 +23,7 @@
       "ui-ppc rc/1.0.130-rc.1 (ui-ppc#170: fila de impressão reativa)"
     ]
   },
-  "validation": "master 1.10.328 + ui-ppc 1.0.130 -> 1.0.133 (botão de etiqueta: um toque, um pedido e uma mensagem).",
+  "validation": "master 1.10.328 + ui-ppc 1.0.130 -> 1.0.134 (um toque, um pedido; tela de bipar com 'Trabalhados hoje' por canal, autorizada pelo dono 28/12).",
   "force_deploy": true,
   "coveredIssues": [
     "ControleOnline/ui-ppc#22"
