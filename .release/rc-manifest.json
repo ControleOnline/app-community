@@ -1,32 +1,33 @@
 {
-  "version": "1.10.323",
+  "version": "1.10.324",
   "rc": 1,
-  "branch": "rc/1.10.323-rc.1",
+  "branch": "rc/1.10.324-rc.1",
   "target": "staging",
-  "baseMaster": "7827861cfb4a525bc8df83ba53d91e013ecfa0f7",
-  "baseStaging": "682dd3a10fa727117ddffea1cd25d2239ab5b724",
-  "baseTag": "v1.10.322",
+  "baseMaster": "e58ab947bb1162365d8b7ba91468414a93cdfd35",
+  "baseStaging": "628b7d5c8165c47b06f5404663a8d5649ef74109",
+  "baseTag": "v1.10.323",
   "tasks": [
-    162
+    85
   ],
-  "taskRepository": "ControleOnline/ui-ppc",
+  "taskRepository": "ControleOnline/ui-login",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "7827861cfb4a525bc8df83ba53d91e013ecfa0f7",
-    "ControleOnline/ui-ppc": "39aacf926f538daa4e1318c5c4da842a89dc3f0a"
+    "ControleOnline/app-community": "e58ab947bb1162365d8b7ba91468414a93cdfd35",
+    "ControleOnline/ui-login": "4dba0358f2857b5b3e01d85fb8ab84176301b074"
   },
   "modules": {
-    "@controleonline/ui-ppc": "1.0.127"
+    "@controleonline/ui-login": "1.0.132"
   },
   "taskCommits": {
-    "ControleOnline/ui-ppc#162": [
-      "PR #163",
-      "rc/1.0.127-rc.1 (PRs #164/#165)"
+    "ControleOnline/ui-login#85": [
+      "PR #86",
+      "PR #87",
+      "rc/1.0.132-rc.1 (PR #88)"
     ]
   },
-  "validation": "master 1.10.322 (tree = staging) + ui-ppc 1.0.124 -> 1.0.127 (#162: botao Etiqueta nao trava, impressao em background, botao-icone no cabecalho, fila no modal). Nenhum patches/*.json referencia ui-ppc. QA, Security e Design/UX aceitos na ui-ppc#162.",
+  "validation": "master 1.10.323 (tree = staging) + ui-login 1.0.129 -> 1.0.132 (#85: seleção individual de organizações no consentimento OAuth MCP). Nenhum patches/*.json referencia ui-login. Smoke de dev (app-community#2281/#2317) fica fora da RC: só pin + versão. QA, Security e Design/UX aceitos na ui-login#85. Condição de Security: produção só depois de api-platform-users#108.",
   "force_deploy": true,
   "coveredIssues": [
-    "ui-ppc#162"
+    "ui-login#85"
   ]
 }
