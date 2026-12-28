@@ -137,6 +137,10 @@ describe('Firebase wake-up for printing (app-community#2339)', () => {
     expect(wake).toContain('super.onMessageReceived(remoteMessage)');
   });
 
+  it('tells the JS side the APK can be woken for printing', () => {
+    expect(read(`${TEMPLATES}/BackgroundRuntimeModule.kt.template`)).toContain('"printWake" to true');
+  });
+
   it('polls the print queue right after a wake-up', () => {
     expect(service).toContain('intent.putExtra(EXTRA_POLL_SPOOLS_NOW, true)');
     expect(service).toContain('pollRegistrationSpools(registration)');
