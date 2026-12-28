@@ -1,7 +1,7 @@
 {
   "version": "1.10.322",
-  "rc": 1,
-  "branch": "rc/1.10.322-rc.1",
+  "rc": 2,
+  "branch": "rc/1.10.322-rc.2",
   "target": "staging",
   "baseMaster": "be02777e36a356007289bca351b2b9d0f66b1e7d",
   "baseTag": "v1.10.321",
@@ -24,9 +24,10 @@
       "rc/1.2.206-rc.1 (PRs #351/#352)"
     ]
   },
-  "validation": "master 1.10.321 + ui-common 1.2.206 (#349: job raw em base64 duplo decodificado para ESC/POS). QA e Security aceitos na ui-common#349.",
+  "validation": "master 1.10.321 + ui-common 1.2.206 (#349: job raw em base64 duplo decodificado para ESC/POS). QA e Security aceitos na ui-common#349. rc.2: overlays de ui-common reapontados para 1.2.206; 1.2.206 só muda NetworkPrinterService + rawPayload, nenhum arquivo sobreposto.",
   "force_deploy": true,
   "coveredIssues": [
     "ui-common#349"
-  ]
+  ],
+  "supersedes": "rc/1.10.322-rc.1 (deploy 52196615446 parou: overlays em patches/*.json fixados em ui-common 1.2.205)"
 }
