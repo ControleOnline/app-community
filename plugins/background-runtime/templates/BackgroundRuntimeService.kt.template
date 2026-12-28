@@ -370,6 +370,17 @@ internal data class RuntimeManagedPrinter(
   }
 }
 
+/** Result of reserving a spool on the server before printing it (api-platform-common#200). */
+internal enum class SpoolClaimOutcome { CLAIMED, TAKEN, LEGACY, FAILED }
+
+/** 2xx = this device prints; 409 = another device has it; 404/405 = old server without the route. */
+internal fun spoolClaimOutcome(httpCode: Int): SpoolClaimOutcome = when {
+  httpCode in 200..299 -> SpoolClaimOutcome.CLAIMED
+  httpCode == 409 -> SpoolClaimOutcome.TAKEN
+  httpCode == 404 || httpCode == 405 -> SpoolClaimOutcome.LEGACY
+  else -> SpoolClaimOutcome.FAILED
+}
+
 internal data class RuntimeRegistration(
   val registrationId: String,
   val packageName: String,
@@ -2082,12 +2093,24 @@ class BackgroundRuntimeService : Service() {
       }
 
       val spoolData = getSpoolDetails(registration, spoolId) ?: spoolReference
+
+      // Server-side reservation: if the screen (or another device) already has this job, skip it.
+      when (claimSpool(registration, spoolId)) {
+        SpoolClaimOutcome.TAKEN -> return@forEach
+        SpoolClaimOutcome.FAILED -> {
+          failedSpoolAttempts[failureKey] = System.currentTimeMillis()
+          return@forEach
+        }
+        else -> Unit
+      }
+
       val printed = runCatching {
         printSpool(registration, spoolData)
       }.getOrDefault(false)
 
       if (!printed) {
         failedSpoolAttempts[failureKey] = System.currentTimeMillis()
+        releaseSpoolClaim(registration, spoolId)
         return@forEach
       }
 
@@ -2179,6 +2202,47 @@ class BackgroundRuntimeService : Service() {
     }
 
     return enrichedEvent
+  }
+
+  private suspend fun claimSpool(
+    registration: RuntimeRegistration,
+    spoolId: String,
+  ): SpoolClaimOutcome {
+    return runCatching {
+      val code = postSpoolDecision(registration, "spools/$spoolId/claim")
+      spoolClaimOutcome(code)
+    }.getOrDefault(SpoolClaimOutcome.FAILED)
+  }
+
+  private suspend fun releaseSpoolClaim(
+    registration: RuntimeRegistration,
+    spoolId: String,
+  ) {
+    runCatching { postSpoolDecision(registration, "spools/$spoolId/release") }
+  }
+
+  /** POST {device} and return the HTTP status code (executeRequest hides it). */
+  private suspend fun postSpoolDecision(
+    registration: RuntimeRegistration,
+    path: String,
+  ): Int {
+    val baseUrl = registration.apiBaseUrl.let { if (it.endsWith("/")) it else "$it/" }
+    val url = URI(baseUrl).resolve(path).toString().toHttpUrlOrNull() ?: return 0
+    val body = JSONObject().put("device", registration.deviceId).toString()
+      .toRequestBody(JSON_MIME_TYPE.toMediaTypeOrNull())
+    val builder = Request.Builder()
+      .url(url)
+      .header("API-TOKEN", registration.token)
+      .header("DEVICE", registration.deviceId)
+      .header("Accept", JSON_MIME_TYPE)
+      .post(body)
+    if (registration.appDomain.isNotEmpty()) {
+      builder.header("App-Domain", registration.appDomain)
+    }
+
+    return kotlinx.coroutines.withContext(Dispatchers.IO) {
+      okHttpClient.newCall(builder.build()).execute().use { it.code }
+    }
   }
 
   private suspend fun markSpoolDone(
