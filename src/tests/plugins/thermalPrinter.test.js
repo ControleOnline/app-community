@@ -104,13 +104,22 @@ describe('thermal printer native templates', () => {
 
   it('closes the link after every job, since screen and service run in different processes (app-community#2328)', () => {
     expect(hub).toContain('internal object ThermalPrinterHub');
-    expect(hub).toMatch(/finally \{\s*connection\?\.close\(\)/);
+    expect(hub).toMatch(/finally \{\s*connection\.close\(\)/);
     expect(hub).not.toContain('ConcurrentHashMap<String, PrinterConnection>');
-    expect(hub).toContain('Thread.sleep(DRAIN_MS)');
+    expect(hub).toContain('Thread.sleep(drainMs(transport, data.size))');
     expect(module_).toContain('ThermalPrinterHub.write(reactContext, transport, address, data)');
     expect(module_).toContain('ThermalPrinterHub.withConnection(reactContext');
     expect(module_).not.toContain('ConcurrentHashMap<String, PrinterConnection>');
     expect(fs.readFileSync(path.join(root, 'withThermalPrinter.js'), 'utf8')).toContain("'ThermalPrinterHub.kt'");
+  });
+
+  it('keeps the Bluetooth link open until the whole job reached the printer, and never resends a started job (app-community#2344)', () => {
+    expect(hub).toContain('BLUETOOTH_DRAIN_BYTES_PER_MS');
+    expect(hub).toMatch(/minOf\(BLUETOOTH_DRAIN_MAX_MS, BLUETOOTH_DRAIN_BASE_MS \+ size \/ BLUETOOTH_DRAIN_BYTES_PER_MS\)/);
+    // Only opening the link is retried; the action runs once.
+    expect(hub).toMatch(/openConnection\(context, transport, address\)\s*\} catch \(error: IOException\) \{\s*last = error\s*continue\s*\}/);
+    expect(hub).toMatch(/try \{\s*return action\(connection\)\s*\} finally/);
+    expect(connections).toContain('private const val WRITE_CHUNK_PAUSE_MS = 30L');
   });
 
   it('the background service prints on Bluetooth/USB printers, app open or closed (app-community#2328)', () => {
