@@ -31,10 +31,10 @@ internal interface PrinterConnection {
   fun close()
 }
 
-private const val WRITE_CHUNK_BYTES = 1024
-// ~30 KB/s: about what an SPP thermal printer takes in while printing a raster label, so the
-// Bluetooth buffer does not pile up a whole label that is lost when the link closes (#2344).
-private const val WRITE_CHUNK_PAUSE_MS = 30L
+private const val WRITE_CHUNK_BYTES = 512
+// ~10 KB/s: slower than a cheap SPP thermal printer prints a raster label (#2344 used 30 KB/s and the
+// GoldenSky of the Jaguncos tablet still lost bytes, printing the rest of the image as text; #2347).
+private const val WRITE_CHUNK_PAUSE_MS = 50L
 private val SERIAL_PORT_UUID: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
 
 // A printer that is off or out of range can keep RFCOMM connect() blocked for a long time; the
