@@ -23,7 +23,7 @@ import java.util.concurrent.Executors
 /**
  * Bluetooth (SPP) and USB access to ESC/POS thermal printers (app-community#2164).
  * Jobs for the same printer run one at a time through ThermalPrinterHub, shared with the background
- * service; the link stays open between jobs and is reopened once when a write fails.
+ * service; each job opens the link and closes it when done (the service runs in another process).
  */
 class ThermalPrinterModule(
   private val reactContext: ReactApplicationContext,
@@ -129,7 +129,7 @@ class ThermalPrinterModule(
     executor.execute {
       try {
         val data = Base64.decode(base64, Base64.DEFAULT)
-        ThermalPrinterHub.withConnection(reactContext, transport, address) { it.write(data) }
+        ThermalPrinterHub.write(reactContext, transport, address, data)
         val result = Arguments.createMap()
         result.putInt("bytes", data.size)
         promise.resolve(result)
@@ -171,8 +171,7 @@ class ThermalPrinterModule(
     }
   }
 
-  // The links belong to ThermalPrinterHub and stay open: the background service may still be
-  // printing after the screen goes away (app-community#2328).
+  // ThermalPrinterHub closes every link after its job, so nothing stays open here (app-community#2328).
   override fun invalidate() {
     executor.shutdown()
     super.invalidate()

@@ -8,12 +8,18 @@ import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * One link and one lock per Bluetooth/USB printer for the whole app process (app-community#2328).
- * The JS module (screen) and the Android background service print through here, so they never
- * open two RFCOMM links to the same printer nor interleave two jobs on the paper.
+ * Opens a Bluetooth/USB printer link for one job and closes it right after (app-community#2328).
+ * The screen (main process) and the background service (":backgroundRuntime" process) each have
+ * their own copy of this object, so no link is kept between jobs: an SPP printer accepts one
+ * RFCOMM link at a time, and a link held by one process would make the other fail. Jobs inside a
+ * process run one at a time per printer; when the other process holds the printer, the job waits
+ * and tries again a few times before failing.
  */
 internal object ThermalPrinterHub {
-  private val connections = ConcurrentHashMap<String, PrinterConnection>()
+  private const val ATTEMPTS = 4
+  private const val RETRY_DELAY_MS = 1500L
+  // Android may drop bytes still in the Bluetooth buffer if the socket closes right after flush.
+  private const val DRAIN_MS = 500L
   private val locks = ConcurrentHashMap<String, Any>()
 
   fun keyOf(transport: String, address: String) =
@@ -46,18 +52,7 @@ internal object ThermalPrinterHub {
       else -> throw IOException("Transporte desconhecido: $transport")
     }
 
-  private fun connectionFor(context: Context, key: String, transport: String, address: String): PrinterConnection {
-    val current = connections[key]
-    if (current != null && current.isOpen()) return current
-    current?.close()
-    return openConnection(context, transport, address).also { connections[key] = it }
-  }
-
-  private fun dropConnection(key: String) {
-    connections.remove(key)?.close()
-  }
-
-  /** Runs [action] on the printer link, reopening it once if the cached link is dead. */
+  /** Opens the link, runs [action] and always closes the link; retries while the printer is busy. */
   fun <T> withConnection(
     context: Context,
     transport: String,
@@ -65,27 +60,34 @@ internal object ThermalPrinterHub {
     action: (PrinterConnection) -> T,
   ): T {
     val key = keyOf(transport, address)
-    return synchronized(lockOf(key)) {
-      try {
-        action(connectionFor(context, key, transport, address))
-      } catch (first: IOException) {
-        dropConnection(key)
+    synchronized(lockOf(key)) {
+      var last: IOException? = null
+      for (attempt in 0 until ATTEMPTS) {
+        if (attempt > 0) Thread.sleep(RETRY_DELAY_MS * attempt)
+        var connection: PrinterConnection? = null
         try {
-          action(connectionFor(context, key, transport, address))
-        } catch (second: IOException) {
-          dropConnection(key)
-          throw second
+          connection = openConnection(context, transport, address)
+          return action(connection)
+        } catch (error: IOException) {
+          last = error
+        } finally {
+          connection?.close()
         }
       }
+      throw last ?: IOException("Impressora indisponivel")
     }
   }
 
   fun write(context: Context, transport: String, address: String, data: ByteArray) {
-    withConnection(context.applicationContext, transport, address) { it.write(data) }
+    withConnection(context.applicationContext, transport, address) {
+      it.write(data)
+      Thread.sleep(DRAIN_MS)
+    }
   }
 
+  /** Links are closed after each job; kept for the JS API. */
   fun disconnect(transport: String, address: String) {
     val key = keyOf(transport, address)
-    synchronized(lockOf(key)) { dropConnection(key) }
+    synchronized(lockOf(key)) { }
   }
 }
