@@ -1,17 +1,17 @@
 {
-  "version": "1.10.328",
+  "version": "1.10.329",
   "rc": 1,
-  "branch": "rc/1.10.328-rc.1",
+  "branch": "rc/1.10.329-rc.1",
   "target": "master",
-  "baseMaster": "133ff14b925ab6c7bfb0f34877980354244300a2",
+  "baseMaster": "be559385c0a82f20ff72e857ef887e25b5f102d2",
   "baseTag": "v1.10.327",
   "tasks": [
-    2349
+    22
   ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "133ff14b925ab6c7bfb0f34877980354244300a2",
+    "ControleOnline/app-community": "be559385c0a82f20ff72e857ef887e25b5f102d2",
     "ControleOnline/ui-ppc": "0912be5283f7123d44e411dabf17f257aa03b36b"
   },
   "modules": {
@@ -23,10 +23,9 @@
       "ui-ppc rc/1.0.130-rc.1 (ui-ppc#170: fila de impressão reativa)"
     ]
   },
-  "validation": "master 1.10.327 + cherry-pick -x de #2350 + ui-ppc 1.0.129 -> 1.0.130. Security aceito em #2349; Native Build 52369900916 verde; merge autorizado pelo dono em 28/12.",
+  "validation": "master 1.10.328 + ui-ppc 1.0.130 -> 1.0.134 (um toque, um pedido; tela de bipar com 'Trabalhados hoje' por canal, autorizada pelo dono 28/12).",
   "force_deploy": true,
   "coveredIssues": [
-    "ControleOnline/app-community#2349",
-    "ControleOnline/ui-ppc#170"
+    "ControleOnline/ui-ppc#22"
   ]
 }
