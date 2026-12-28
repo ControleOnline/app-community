@@ -1,31 +1,27 @@
 {
-  "version": "1.10.329",
+  "version": "1.10.330",
   "rc": 1,
-  "branch": "rc/1.10.329-rc.1",
+  "branch": "rc/1.10.330-rc.1",
   "target": "master",
-  "baseMaster": "be559385c0a82f20ff72e857ef887e25b5f102d2",
-  "baseTag": "v1.10.327",
-  "tasks": [
-    22
-  ],
+  "baseMaster": "d813fff8490701e3d9a7b5131d8c503fcce2bd73",
+  "baseTag": "v1.10.329",
+  "tasks": [2355],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "be559385c0a82f20ff72e857ef887e25b5f102d2",
-    "ControleOnline/ui-ppc": "0912be5283f7123d44e411dabf17f257aa03b36b"
+    "ControleOnline/app-community": "d813fff8490701e3d9a7b5131d8c503fcce2bd73"
   },
   "modules": {
-    "@controleonline/ui-ppc": "1.0.130"
+    "@controleonline/ui-ppc": "1.0.134"
   },
   "taskCommits": {
-    "ControleOnline/app-community#2349": [
-      "106df5b2c5 (Bluetooth ~10 KB/s, job interrompido não é reimpresso)",
-      "ui-ppc rc/1.0.130-rc.1 (ui-ppc#170: fila de impressão reativa)"
+    "ControleOnline/app-community#2355": [
+      "042232f496 (PR #2356: aviso de atualização com fundo sólido, no fluxo da tela, sem sobrepor o conteúdo)"
     ]
   },
-  "validation": "master 1.10.328 + ui-ppc 1.0.130 -> 1.0.134 (um toque, um pedido; tela de bipar com 'Trabalhados hoje' por canal, autorizada pelo dono 28/12).",
+  "validation": "master 1.10.329 + #2356; teste de fonte tests/app-update-banner.local.test.cjs; visual aprovado pelo dono no aparelho depois (pedido dele 28/12).",
   "force_deploy": true,
   "coveredIssues": [
-    "ControleOnline/ui-ppc#22"
+    "ControleOnline/app-community#2355"
   ]
 }

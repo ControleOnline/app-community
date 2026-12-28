@@ -1,6 +1,6 @@
 /*
  * Update notice and minimum-version block of every app (app-community#2258, item 4), following the
- * accepted Design/UX prototype: a thin banner over the top of the content that never covers the
+ * accepted Design/UX prototype: a solid strip in the layout flow, above the content, that never covers the
  * work, and a full screen in place of the app when the version is below the minimum (never a crash).
  * One main action per state; support and details stay as a link or behind "?".
  */
@@ -13,7 +13,7 @@ import {useStore} from '@store';
 import {app_type} from '@appType';
 import useAppUpdate from './useAppUpdate';
 import {appUpdateText} from './appUpdateTexts';
-import {createStyles, resolveUpdateColors, tint} from './AppUpdateGate.styles';
+import {createStyles, resolveUpdateColors, solidTint} from './AppUpdateGate.styles';
 
 const SUPPORT_URL = APP_ENV?.SUPPORT_URL || 'https://ajuda.controleonline.com';
 
@@ -118,7 +118,7 @@ const Banner = ({update, styles, palette, onHelp}) => {
   return (
     <SafeAreaView edges={['top']} style={styles.bannerLayer} pointerEvents="box-none">
       <View
-        style={[styles.banner, {backgroundColor: tint(tone, 10), borderColor: tint(tone, 35)}]}
+        style={[styles.banner, {backgroundColor: solidTint(tone, palette.card, 10), borderColor: solidTint(tone, palette.card, 35)}]}
         accessibilityRole={phase === 'error' ? 'alert' : 'summary'}
         accessibilityLiveRegion="polite"
         testID={`app-update-banner-${phase}`}>
@@ -217,8 +217,8 @@ export default function AppUpdateGate({children}) {
 
   return (
     <SafeAreaProvider style={styles.root}>
-      {children}
       {showBanner && <Banner update={update} styles={styles} palette={palette} onHelp={() => setHelpOpen(true)} />}
+      <View style={styles.content}>{children}</View>
       {help}
     </SafeAreaProvider>
   );
