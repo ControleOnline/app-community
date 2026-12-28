@@ -15,6 +15,9 @@ import java.util.concurrent.ConcurrentHashMap
  * process run one at a time per printer; when the other process holds the printer, the job waits
  * and tries again a few times before failing.
  */
+/** The link opened and the job started, then failed: part of it may be on paper, so never resend it (#2347). */
+internal class JobInterruptedException(cause: IOException) : IOException("Impressao interrompida no meio", cause)
+
 internal object ThermalPrinterHub {
   private const val ATTEMPTS = 4
   private const val RETRY_DELAY_MS = 1500L
@@ -90,6 +93,8 @@ internal object ThermalPrinterHub {
         }
         try {
           return action(connection)
+        } catch (error: IOException) {
+          throw JobInterruptedException(error)
         } finally {
           connection.close()
         }

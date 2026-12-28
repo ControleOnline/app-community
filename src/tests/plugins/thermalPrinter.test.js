@@ -118,8 +118,15 @@ describe('thermal printer native templates', () => {
     expect(hub).toMatch(/minOf\(BLUETOOTH_DRAIN_MAX_MS, BLUETOOTH_DRAIN_BASE_MS \+ size \/ BLUETOOTH_DRAIN_BYTES_PER_MS\)/);
     // Only opening the link is retried; the action runs once.
     expect(hub).toMatch(/openConnection\(context, transport, address\)\s*\} catch \(error: IOException\) \{\s*last = error\s*continue\s*\}/);
-    expect(hub).toMatch(/try \{\s*return action\(connection\)\s*\} finally/);
-    expect(connections).toContain('private const val WRITE_CHUNK_PAUSE_MS = 30L');
+    expect(hub).toMatch(/try \{\s*return action\(connection\)\s*\} catch \(error: IOException\) \{\s*throw JobInterruptedException\(error\)\s*\} finally/);
+  });
+
+  it('paces Bluetooth at ~10 KB/s and closes, never reprints, a job that failed half-way (app-community#2347)', () => {
+    expect(connections).toContain('private const val WRITE_CHUNK_BYTES = 512');
+    expect(connections).toContain('private const val WRITE_CHUNK_PAUSE_MS = 50L');
+    expect(hub).toContain('internal class JobInterruptedException(cause: IOException) : IOException(');
+    expect(service).toContain('import __PACKAGE__.thermalprinter.JobInterruptedException');
+    expect(service).toMatch(/\}\.getOrElse \{ error ->[\s\S]{0,240}error is JobInterruptedException/);
   });
 
   it('the background service prints on Bluetooth/USB printers, app open or closed (app-community#2328)', () => {
