@@ -11,7 +11,9 @@ const TEMPLATES = 'plugins/background-runtime/templates';
 
 const {
   ensureBootReceiver,
+  ensureFirebaseMessagingDependency,
   ensurePermission,
+  ensurePrintWakeService,
 } = withBackgroundRuntime.__private__;
 
 describe('withBackgroundRuntime helpers', () => {
@@ -100,5 +102,47 @@ describe('background runtime websocket identify', () => {
   it('both socket paths identify through the same payload', () => {
     expect(service.match(/webSocket\.send\(buildIdentifyPayload\(registration\)\.toString\(\)\)/g)).toHaveLength(2);
     expect(service).not.toMatch(/JSONObject\(\)\s*\.put\("command", "identify"\)\s*\.put\("device", registration\.deviceId\)\s*webSocket\.send/);
+  });
+});
+
+describe('Firebase wake-up for printing (app-community#2339)', () => {
+  const wake = read(`${TEMPLATES}/BackgroundRuntimePrintWakeService.kt.template`);
+  const service = read(`${TEMPLATES}/BackgroundRuntimeService.kt.template`);
+
+  it('declares the wake-up service once, above expo-notifications priority', () => {
+    const application = {};
+    ensurePrintWakeService(application);
+    ensurePrintWakeService(application);
+
+    expect(application.service).toHaveLength(1);
+    expect(application.service[0].$['android:name']).toBe('.background.BackgroundRuntimePrintWakeService');
+    expect(application.service[0].$['android:exported']).toBe('false');
+    expect(application.service[0]['intent-filter'][0]).toEqual({
+      $: {'android:priority': '0'},
+      action: [{$: {'android:name': 'com.google.firebase.MESSAGING_EVENT'}}],
+    });
+  });
+
+  it('adds firebase-messaging to the app once', () => {
+    const gradle = 'android {\n}\ndependencies {\n    implementation("x")\n}\n';
+    const once = ensureFirebaseMessagingDependency(gradle);
+    expect(once).toContain('implementation("com.google.firebase:firebase-messaging:24.0.1")');
+    expect(ensureFirebaseMessagingDependency(once)).toBe(once);
+  });
+
+  it('starts the runtime on print-spool and hands every other message to expo-notifications', () => {
+    expect(wake).toContain('class BackgroundRuntimePrintWakeService : ExpoFirebaseMessagingService()');
+    expect(wake).toContain('const val PRINT_SPOOL_TYPE = "print-spool"');
+    expect(wake).toContain('BackgroundRuntimeService.start(applicationContext, pollSpoolsNow = true)');
+    expect(wake).toContain('super.onMessageReceived(remoteMessage)');
+  });
+
+  it('tells the JS side the APK can be woken for printing', () => {
+    expect(read(`${TEMPLATES}/BackgroundRuntimeModule.kt.template`)).toContain('"printWake" to true');
+  });
+
+  it('polls the print queue right after a wake-up', () => {
+    expect(service).toContain('intent.putExtra(EXTRA_POLL_SPOOLS_NOW, true)');
+    expect(service).toContain('pollRegistrationSpools(registration)');
   });
 });
