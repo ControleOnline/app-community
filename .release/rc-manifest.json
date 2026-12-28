@@ -1,33 +1,41 @@
 {
-  "version": "1.10.324",
+  "version": "1.10.327",
   "rc": 1,
-  "branch": "rc/1.10.324-rc.1",
+  "branch": "rc/1.10.327-rc.1",
   "target": "staging",
-  "baseMaster": "e58ab947bb1162365d8b7ba91468414a93cdfd35",
-  "baseStaging": "628b7d5c8165c47b06f5404663a8d5649ef74109",
-  "baseTag": "v1.10.323",
+  "baseMaster": "4591dd732e2c1bddfde2f8ed05af1b6b62df4441",
+  "baseStaging": "2230dacd5f82f4f4e00b8c443c2ff56bbe120348",
+  "baseTag": "v1.10.326",
   "tasks": [
-    85
+    2330
   ],
-  "taskRepository": "ControleOnline/ui-login",
+  "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "e58ab947bb1162365d8b7ba91468414a93cdfd35",
+    "ControleOnline/app-community": "4591dd732e2c1bddfde2f8ed05af1b6b62df4441",
+    "ControleOnline/ui-ppc": "4cecfc11b90726ef4497cf7e8ff64d1d800893e2",
+    "ControleOnline/api-platform-integration": "985d4e7fe6a749dcfe5432b6dc025d5833b98f20",
     "ControleOnline/ui-login": "4dba0358f2857b5b3e01d85fb8ab84176301b074"
   },
   "modules": {
+    "@controleonline/ui-ppc": "1.0.129",
     "@controleonline/ui-login": "1.0.132"
   },
+  "preservedTasks": {
+    "ControleOnline/ui-login#85": "rc/1.10.324-rc.1 (staging, em homologação): pin ui-login 1.0.132"
+  },
   "taskCommits": {
-    "ControleOnline/ui-login#85": [
-      "PR #86",
-      "PR #87",
-      "rc/1.0.132-rc.1 (PR #88)"
+    "ControleOnline/app-community#2330": [
+      "ui-ppc rc/1.0.129-rc.1 (PR ui-ppc#168: c765706, 22be61e)",
+      "api-platform-integration rc/1.0.124-rc.1 (PR #595, tag v1.0.124-rc.1: 58947e3, 4835ce5, 4a7f28c, 4c1e966)"
     ]
   },
-  "validation": "master 1.10.323 (tree = staging) + ui-login 1.0.129 -> 1.0.132 (#85: seleção individual de organizações no consentimento OAuth MCP). Nenhum patches/*.json referencia ui-login. Smoke de dev (app-community#2281/#2317) fica fora da RC: só pin + versão. QA, Security e Design/UX aceitos na ui-login#85. Condição de Security: produção só depois de api-platform-users#108.",
+  "validation": "master 1.10.326 (#2328/#2339/#2344 já em produção) + pin ui-login 1.0.132 preservado do staging (ui-login#85) + ui-ppc 1.0.127 -> 1.0.129 (#2330: fila serial e dedupe de etiquetas, impressora fixa antes das opções carregarem). npm ui-ppc 1.0.129 byte-idêntico à RC do módulo. Nenhum patches/*.json referencia ui-ppc nem ui-login. API: api-community RC com integration 1.0.124-rc.1. QA, Security e Design/UX aceitos em app-community#2330.",
   "force_deploy": true,
   "coveredIssues": [
+    "app-community#2330",
+    "ui-ppc#166",
+    "api-platform-integration#584",
     "ui-login#85"
   ]
 }

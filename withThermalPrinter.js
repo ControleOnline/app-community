@@ -8,6 +8,7 @@ const TEMPLATES = [
   'ThermalPrinterPackage.kt',
   'ThermalPrinterModule.kt',
   'ThermalPrinterConnections.kt',
+  'ThermalPrinterHub.kt',
 ];
 
 const ensureFileContents = (filePath, contents) => {
