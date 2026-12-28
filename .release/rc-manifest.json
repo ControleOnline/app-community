@@ -13,7 +13,7 @@
   "frozen": true,
   "repositories": {
     "ControleOnline/app-community": "e58ab947bb1162365d8b7ba91468414a93cdfd35",
-    "ControleOnline/ui-common": "rc/1.2.207-rc.1"
+    "ControleOnline/ui-common": "d2180a6e944d3b24751131be7c7cbbc76103fc60"
   },
   "modules": {
     "@controleonline/ui-common": "1.2.207"
