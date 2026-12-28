@@ -48,12 +48,31 @@ export const tint = (color, percent = 12) => {
   return value;
 };
 
+/** Opaque version of tint(): the token mixed over a solid base (never transparent, so text under it can't show through). */
+export const solidTint = (color, base, percent = 10) => {
+  const a = String(color || '');
+  const b = String(base || '');
+  const hex = /^#[0-9a-f]{6}$/i;
+  if (hex.test(a) && hex.test(b)) {
+    const mix = i => {
+      const ca = parseInt(a.slice(1 + i * 2, 3 + i * 2), 16);
+      const cb = parseInt(b.slice(1 + i * 2, 3 + i * 2), 16);
+      return Math.round((ca * percent + cb * (100 - percent)) / 100).toString(16).padStart(2, '0');
+    };
+    return `#${mix(0)}${mix(1)}${mix(2)}`;
+  }
+  if (a.startsWith('var(') || b.startsWith('var(')) return `color-mix(in srgb, ${a} ${percent}%, ${b})`;
+  return b || a;
+};
+
 export const createStyles = palette =>
   StyleSheet.create({
     root: {flex: 1},
-    bannerLayer: {position: 'absolute', top: 0, left: 0, right: 0, alignItems: 'center', zIndex: 1000},
+    content: {flex: 1},
+    // In the layout flow (not an overlay): it pushes the content down instead of covering it.
+    bannerLayer: {alignItems: 'center', backgroundColor: palette.card, paddingBottom: 8},
     banner: {
-      marginTop: Platform.OS === 'web' ? 64 : 60,
+      marginTop: 8,
       marginHorizontal: 12,
       width: '100%',
       maxWidth: 960,
