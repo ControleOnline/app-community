@@ -14,7 +14,7 @@ class BackgroundRuntimeModule(
   // The JS side hands Bluetooth/USB printers to this service only when it can print on them
   // (app-community#2328); an older build keeps printing them from the screen.
   override fun getConstants(): MutableMap<String, Any> =
-    mutableMapOf("attachedPrinters" to true)
+    mutableMapOf("attachedPrinters" to true, "printWake" to true)
 
   @ReactMethod
   fun syncRegistration(json: String, promise: Promise) {
