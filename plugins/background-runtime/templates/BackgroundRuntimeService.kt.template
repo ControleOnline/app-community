@@ -855,9 +855,12 @@ class BackgroundRuntimeService : Service() {
      * Android 15+, exhausted dataSync time quota). Those refusals must never
      * crash the app, so they are swallowed and reported through the result.
      */
-    fun start(context: Context): Boolean {
+    const val EXTRA_POLL_SPOOLS_NOW = "pollSpoolsNow"
+
+    fun start(context: Context, pollSpoolsNow: Boolean = false): Boolean {
       return try {
         val intent = Intent(context, BackgroundRuntimeService::class.java)
+        if (pollSpoolsNow) intent.putExtra(EXTRA_POLL_SPOOLS_NOW, true)
         ContextCompat.startForegroundService(context, intent)
         true
       } catch (_: Exception) {
@@ -950,8 +953,15 @@ class BackgroundRuntimeService : Service() {
       return START_NOT_STICKY
     }
 
+    val pollSpoolsNow = intent?.getBooleanExtra(EXTRA_POLL_SPOOLS_NOW, false) == true
     serviceScope.launch {
       refreshRuntime()
+      // Firebase wake-up (app-community#2339): fetch the print queue now, not at the next poll.
+      if (pollSpoolsNow) {
+        activeRegistrations.values.forEach { registration ->
+          runCatching { pollRegistrationSpools(registration) }
+        }
+      }
     }
 
     return START_STICKY
