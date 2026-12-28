@@ -1,0 +1,91 @@
+package __PACKAGE__.thermalprinter
+
+import android.bluetooth.BluetoothManager
+import android.content.Context
+import android.hardware.usb.UsbDevice
+import android.hardware.usb.UsbManager
+import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * One link and one lock per Bluetooth/USB printer for the whole app process (app-community#2328).
+ * The JS module (screen) and the Android background service print through here, so they never
+ * open two RFCOMM links to the same printer nor interleave two jobs on the paper.
+ */
+internal object ThermalPrinterHub {
+  private val connections = ConcurrentHashMap<String, PrinterConnection>()
+  private val locks = ConcurrentHashMap<String, Any>()
+
+  fun keyOf(transport: String, address: String) =
+    "${transport.lowercase()}:${address.lowercase()}"
+
+  private fun lockOf(key: String): Any = locks.getOrPut(key) { Any() }
+
+  fun findUsbDevice(context: Context, address: String): UsbDevice? {
+    val manager = context.getSystemService(Context.USB_SERVICE) as UsbManager
+    return manager.deviceList.values.firstOrNull {
+      UsbPrinterConnection.findPrinterInterface(it) != null &&
+        UsbPrinterConnection.addressOf(it).equals(address.trim(), ignoreCase = true)
+    }
+  }
+
+  private fun openConnection(context: Context, transport: String, address: String): PrinterConnection =
+    when (transport.lowercase()) {
+      "bluetooth" -> {
+        val adapter = (context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
+          ?: throw IOException("Bluetooth indisponivel neste aparelho")
+        if (!adapter.isEnabled) throw IOException("Bluetooth desligado")
+        BluetoothPrinterConnection(adapter, address).also { it.open() }
+      }
+      "usb" -> {
+        val manager = context.getSystemService(Context.USB_SERVICE) as UsbManager
+        val device = findUsbDevice(context, address) ?: throw IOException("Impressora USB nao conectada")
+        if (!manager.hasPermission(device)) throw IOException("Sem permissao para a impressora USB")
+        UsbPrinterConnection(manager, device).also { it.open() }
+      }
+      else -> throw IOException("Transporte desconhecido: $transport")
+    }
+
+  private fun connectionFor(context: Context, key: String, transport: String, address: String): PrinterConnection {
+    val current = connections[key]
+    if (current != null && current.isOpen()) return current
+    current?.close()
+    return openConnection(context, transport, address).also { connections[key] = it }
+  }
+
+  private fun dropConnection(key: String) {
+    connections.remove(key)?.close()
+  }
+
+  /** Runs [action] on the printer link, reopening it once if the cached link is dead. */
+  fun <T> withConnection(
+    context: Context,
+    transport: String,
+    address: String,
+    action: (PrinterConnection) -> T,
+  ): T {
+    val key = keyOf(transport, address)
+    return synchronized(lockOf(key)) {
+      try {
+        action(connectionFor(context, key, transport, address))
+      } catch (first: IOException) {
+        dropConnection(key)
+        try {
+          action(connectionFor(context, key, transport, address))
+        } catch (second: IOException) {
+          dropConnection(key)
+          throw second
+        }
+      }
+    }
+  }
+
+  fun write(context: Context, transport: String, address: String, data: ByteArray) {
+    withConnection(context.applicationContext, transport, address) { it.write(data) }
+  }
+
+  fun disconnect(transport: String, address: String) {
+    val key = keyOf(transport, address)
+    synchronized(lockOf(key)) { dropConnection(key) }
+  }
+}
