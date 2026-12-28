@@ -36,6 +36,13 @@ Espelho da skill: [agents-brain-community smoke-test-flows.md](https://github.co
 | [Production deploy gate](https://github.com/ControleOnline/app-community/wiki/production-deploy-gate) | Job 1.5 · Require staging checks (exact / ancestor / fallback) |
 | [Staging web — domínio ADMIN](https://github.com/ControleOnline/app-community/wiki/staging-web-app-type-admin) | Homologação `staging.controleonline.com` publica via domínio admin; contrato deploy.yml domain-first + teste (#717) |
 
+### Impressão
+
+| Página | O que documenta |
+| --- | --- |
+| [Impressão em segundo plano — FCM print-spool](https://github.com/ControleOnline/app-community/wiki/Impressao-Background-FCM-Print-Spool) | Serviço nativo acordado pelo Firebase (`type=print-spool`) imprime com o app fechado; contratos API/`ui-common` e troubleshooting (#2339, produção desde a v1.10.326) |
+| [Espelho versionado](docs/technical/background-print-fcm-print-spool.md) | Mesmo conteúdo em `docs/technical/` (fallback) |
+
 ### Automações de documentação
 
 | Página | O que documenta |
