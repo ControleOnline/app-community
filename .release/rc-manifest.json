@@ -1,39 +1,32 @@
 {
-  "version": "1.10.327",
-  "rc": 2,
-  "branch": "rc/1.10.327-rc.2",
+  "version": "1.10.328",
+  "rc": 1,
+  "branch": "rc/1.10.328-rc.1",
   "target": "master",
-  "baseMaster": "4591dd732e2c1bddfde2f8ed05af1b6b62df4441",
-  "baseStaging": "2230dacd5f82f4f4e00b8c443c2ff56bbe120348",
-  "baseTag": "v1.10.326",
+  "baseMaster": "133ff14b925ab6c7bfb0f34877980354244300a2",
+  "baseTag": "v1.10.327",
   "tasks": [
-    2330
+    2349
   ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "4591dd732e2c1bddfde2f8ed05af1b6b62df4441",
-    "ControleOnline/ui-ppc": "4cecfc11b90726ef4497cf7e8ff64d1d800893e2",
-    "ControleOnline/api-platform-integration": "985d4e7fe6a749dcfe5432b6dc025d5833b98f20"
+    "ControleOnline/app-community": "133ff14b925ab6c7bfb0f34877980354244300a2",
+    "ControleOnline/ui-ppc": "0912be5283f7123d44e411dabf17f257aa03b36b"
   },
   "modules": {
-    "@controleonline/ui-ppc": "1.0.129"
+    "@controleonline/ui-ppc": "1.0.130"
   },
   "taskCommits": {
-    "ControleOnline/app-community#2330": [
-      "ui-ppc rc/1.0.129-rc.1 (PR ui-ppc#168: c765706, 22be61e)",
-      "api-platform-integration rc/1.0.124-rc.1 (PR #595, tag v1.0.124-rc.1: 58947e3, 4835ce5, 4a7f28c, 4c1e966)"
+    "ControleOnline/app-community#2349": [
+      "106df5b2c5 (Bluetooth ~10 KB/s, job interrompido não é reimpresso)",
+      "ui-ppc rc/1.0.130-rc.1 (ui-ppc#170: fila de impressão reativa)"
     ]
   },
-  "validation": "Corte de produção de rc/1.10.327-rc.1 (homologada em staging): idêntica exceto o pin ui-login, que volta a 1.0.129 (master). Delta vs master 1.10.326: só ui-ppc 1.0.127 -> 1.0.129 (#2330). QA, Security e Design/UX aceitos em app-community#2330.",
+  "validation": "master 1.10.327 + cherry-pick -x de #2350 + ui-ppc 1.0.129 -> 1.0.130. Security aceito em #2349; Native Build 52369900916 verde; merge autorizado pelo dono em 28/12.",
   "force_deploy": true,
   "coveredIssues": [
-    "app-community#2330",
-    "ui-ppc#166",
-    "api-platform-integration#584"
-  ],
-  "homologatedRc": "rc/1.10.327-rc.1",
-  "excluded": {
-    "ControleOnline/ui-login#85": "pin ui-login 1.0.132 fica fora da produção: condição de liberação do Security (só depois de api-platform-users#108, ainda aberta). ui-login segue 1.0.129, igual ao master."
-  }
+    "ControleOnline/app-community#2349",
+    "ControleOnline/ui-ppc#170"
+  ]
 }
