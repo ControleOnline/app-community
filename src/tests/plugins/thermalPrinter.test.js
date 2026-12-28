@@ -97,13 +97,17 @@ describe('thermal printer native templates', () => {
     expect(connections).toContain('createInsecureRfcommSocketToServiceRecord');
   });
 
-  it('reopens a dead link once before failing the job', () => {
-    expect(hub).toContain('catch (first: IOException)');
-    expect(hub).toContain('catch (second: IOException)');
+  it('retries a busy or dead link before failing the job', () => {
+    expect(hub).toContain('for (attempt in 0 until ATTEMPTS)');
+    expect(hub).toContain('Thread.sleep(RETRY_DELAY_MS * attempt)');
   });
 
-  it('screen and background service share one link per printer (app-community#2328)', () => {
+  it('closes the link after every job, since screen and service run in different processes (app-community#2328)', () => {
     expect(hub).toContain('internal object ThermalPrinterHub');
+    expect(hub).toMatch(/finally \{\s*connection\?\.close\(\)/);
+    expect(hub).not.toContain('ConcurrentHashMap<String, PrinterConnection>');
+    expect(hub).toContain('Thread.sleep(DRAIN_MS)');
+    expect(module_).toContain('ThermalPrinterHub.write(reactContext, transport, address, data)');
     expect(module_).toContain('ThermalPrinterHub.withConnection(reactContext');
     expect(module_).not.toContain('ConcurrentHashMap<String, PrinterConnection>');
     expect(fs.readFileSync(path.join(root, 'withThermalPrinter.js'), 'utf8')).toContain("'ThermalPrinterHub.kt'");
