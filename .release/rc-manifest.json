@@ -1,35 +1,41 @@
 {
-  "version": "1.10.326",
+  "version": "1.10.327",
   "rc": 1,
-  "branch": "rc/1.10.326-rc.1",
+  "branch": "rc/1.10.327-rc.1",
   "target": "staging",
-  "baseMaster": "86a9ebc90a57631bcbe8b1e6f15291bfbb539108",
-  "baseTag": "v1.10.325",
+  "baseMaster": "4591dd732e2c1bddfde2f8ed05af1b6b62df4441",
+  "baseStaging": "2230dacd5f82f4f4e00b8c443c2ff56bbe120348",
+  "baseTag": "v1.10.326",
   "tasks": [
-    2339,
-    2344
+    2330
   ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "86a9ebc90a57631bcbe8b1e6f15291bfbb539108",
-    "ControleOnline/ui-common": "d2180a6e944d3b24751131be7c7cbbc76103fc60"
+    "ControleOnline/app-community": "4591dd732e2c1bddfde2f8ed05af1b6b62df4441",
+    "ControleOnline/ui-ppc": "4cecfc11b90726ef4497cf7e8ff64d1d800893e2",
+    "ControleOnline/api-platform-integration": "985d4e7fe6a749dcfe5432b6dc025d5833b98f20",
+    "ControleOnline/ui-login": "4dba0358f2857b5b3e01d85fb8ab84176301b074"
   },
   "modules": {
-    "@controleonline/ui-common": "1.2.207"
+    "@controleonline/ui-ppc": "1.0.129",
+    "@controleonline/ui-login": "1.0.132"
+  },
+  "preservedTasks": {
+    "ControleOnline/ui-login#85": "rc/1.10.324-rc.1 (staging, em homologação): pin ui-login 1.0.132"
   },
   "taskCommits": {
-    "ControleOnline/app-community#2339": [
-      "PR #2340 (1c73f7b, c288c46, d3c5657)"
-    ],
-    "ControleOnline/app-community#2344": [
-      "PR #2345 (849398e)"
+    "ControleOnline/app-community#2330": [
+      "ui-ppc rc/1.0.129-rc.1 (PR ui-ppc#168: c765706, 22be61e)",
+      "api-platform-integration rc/1.0.124-rc.1 (PR #595, tag v1.0.124-rc.1: 58947e3, 4835ce5, 4a7f28c, 4c1e966)"
     ]
   },
-  "validation": "master 1.10.325 + #2339 (Firebase acorda o serviço de impressão com o app fechado) + #2344 (etiqueta Bluetooth inteira, corte entre etiquetas, sem reenvio). QA/Security aceitos (#2339: CON-1681/1682/1690; #2344: CON-1697/1698/1702). API: api-community rc/1.10.355-rc.1 (common 1.0.45, integration 1.0.123). ui-common segue 1.2.207.",
+  "validation": "master 1.10.326 (#2328/#2339/#2344 já em produção) + pin ui-login 1.0.132 preservado do staging (ui-login#85) + ui-ppc 1.0.127 -> 1.0.129 (#2330: fila serial e dedupe de etiquetas, impressora fixa antes das opções carregarem). npm ui-ppc 1.0.129 byte-idêntico à RC do módulo. Nenhum patches/*.json referencia ui-ppc nem ui-login. API: api-community RC com integration 1.0.124-rc.1. QA, Security e Design/UX aceitos em app-community#2330.",
   "force_deploy": true,
   "coveredIssues": [
-    "app-community#2339",
-    "app-community#2344"
+    "app-community#2330",
+    "ui-ppc#166",
+    "api-platform-integration#584",
+    "ui-login#85"
   ]
 }
