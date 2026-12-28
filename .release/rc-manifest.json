@@ -1,41 +1,35 @@
 {
-  "version": "1.10.325",
+  "version": "1.10.326",
   "rc": 1,
-  "branch": "rc/1.10.325-rc.1",
+  "branch": "rc/1.10.326-rc.1",
   "target": "staging",
-  "baseMaster": "e58ab947bb1162365d8b7ba91468414a93cdfd35",
-  "baseTag": "v1.10.323",
+  "baseMaster": "86a9ebc90a57631bcbe8b1e6f15291bfbb539108",
+  "baseTag": "v1.10.325",
   "tasks": [
-    2328,
-    355
+    2339,
+    2344
   ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "e58ab947bb1162365d8b7ba91468414a93cdfd35",
+    "ControleOnline/app-community": "86a9ebc90a57631bcbe8b1e6f15291bfbb539108",
     "ControleOnline/ui-common": "d2180a6e944d3b24751131be7c7cbbc76103fc60"
   },
   "modules": {
     "@controleonline/ui-common": "1.2.207"
   },
   "taskCommits": {
-    "ControleOnline/app-community#2328": [
-      "PR #2329 (a200cf3, 8fa9082)"
+    "ControleOnline/app-community#2339": [
+      "PR #2340 (1c73f7b, c288c46, d3c5657)"
     ],
-    "ControleOnline/ui-common#355": [
-      "PR #356",
-      "rc/1.2.207-rc.1 (PRs #365/#366)"
-    ],
-    "ControleOnline/ui-common#363": [
-      "PR #364",
-      "rc/1.2.207-rc.1"
+    "ControleOnline/app-community#2344": [
+      "PR #2345 (849398e)"
     ]
   },
-  "validation": "master 1.10.323 + #2328 (serviço de background imprime em Bluetooth/USB, link aberto e fechado por trabalho) + ui-common 1.2.207 (#355, #363). QA/Security aceitos (CON-1677/1678; #363 em CON-1681/1682). Native Build Checks 52296853060 success. Overlays patches/*.json repinados para 1.2.207 (nenhum toca arquivos alterados).",
+  "validation": "master 1.10.325 + #2339 (Firebase acorda o serviço de impressão com o app fechado) + #2344 (etiqueta Bluetooth inteira, corte entre etiquetas, sem reenvio). QA/Security aceitos (#2339: CON-1681/1682/1690; #2344: CON-1697/1698/1702). API: api-community rc/1.10.355-rc.1 (common 1.0.45, integration 1.0.123). ui-common segue 1.2.207.",
   "force_deploy": true,
   "coveredIssues": [
-    "app-community#2328",
-    "ui-common#355",
-    "ui-common#363"
+    "app-community#2339",
+    "app-community#2344"
   ]
 }

@@ -20,6 +20,20 @@ internal object ThermalPrinterHub {
   private const val RETRY_DELAY_MS = 1500L
   // Android may drop bytes still in the Bluetooth buffer if the socket closes right after flush.
   private const val DRAIN_MS = 500L
+
+  // The RFCOMM socket drops what is still buffered when it is closed, so the link stays open
+  // until the printer had time to receive the whole job (app-community#2344): a raster label
+  // cut in the middle makes the printer read the rest as text.
+  private const val BLUETOOTH_DRAIN_BASE_MS = 1500L
+  private const val BLUETOOTH_DRAIN_BYTES_PER_MS = 20L
+  private const val BLUETOOTH_DRAIN_MAX_MS = 15_000L
+
+  fun drainMs(transport: String, size: Int): Long =
+    if (transport.lowercase() == "bluetooth") {
+      minOf(BLUETOOTH_DRAIN_MAX_MS, BLUETOOTH_DRAIN_BASE_MS + size / BLUETOOTH_DRAIN_BYTES_PER_MS)
+    } else {
+      DRAIN_MS
+    }
   private val locks = ConcurrentHashMap<String, Any>()
 
   fun keyOf(transport: String, address: String) =
@@ -52,7 +66,11 @@ internal object ThermalPrinterHub {
       else -> throw IOException("Transporte desconhecido: $transport")
     }
 
-  /** Opens the link, runs [action] and always closes the link; retries while the printer is busy. */
+  /**
+   * Opens the link, runs [action] and always closes the link. Only opening the link is retried
+   * (the printer may be busy with the other process): once [action] started, a failure is not
+   * retried, because sending the job again after part of it reached the printer prints garbage.
+   */
   fun <T> withConnection(
     context: Context,
     transport: String,
@@ -64,14 +82,16 @@ internal object ThermalPrinterHub {
       var last: IOException? = null
       for (attempt in 0 until ATTEMPTS) {
         if (attempt > 0) Thread.sleep(RETRY_DELAY_MS * attempt)
-        var connection: PrinterConnection? = null
-        try {
-          connection = openConnection(context, transport, address)
-          return action(connection)
+        val connection = try {
+          openConnection(context, transport, address)
         } catch (error: IOException) {
           last = error
+          continue
+        }
+        try {
+          return action(connection)
         } finally {
-          connection?.close()
+          connection.close()
         }
       }
       throw last ?: IOException("Impressora indisponivel")
@@ -81,7 +101,7 @@ internal object ThermalPrinterHub {
   fun write(context: Context, transport: String, address: String, data: ByteArray) {
     withConnection(context.applicationContext, transport, address) {
       it.write(data)
-      Thread.sleep(DRAIN_MS)
+      Thread.sleep(drainMs(transport, data.size))
     }
   }
 
