@@ -75,6 +75,8 @@ describe('thermal printer native templates', () => {
   const module_ = read(`${TEMPLATES}/ThermalPrinterModule.kt.template`);
   const connections = read(`${TEMPLATES}/ThermalPrinterConnections.kt.template`);
   const pkg = read(`${TEMPLATES}/ThermalPrinterPackage.kt.template`);
+  const hub = read(`${TEMPLATES}/ThermalPrinterHub.kt.template`);
+  const service = read('plugins/background-runtime/templates/BackgroundRuntimeService.kt.template');
 
   it('exposes the ThermalPrinter module the JS service calls', () => {
     expect(module_).toContain('override fun getName(): String = "ThermalPrinter"');
@@ -95,13 +97,46 @@ describe('thermal printer native templates', () => {
     expect(connections).toContain('createInsecureRfcommSocketToServiceRecord');
   });
 
-  it('reopens a dead link once before failing the job', () => {
-    expect(module_).toContain('catch (first: IOException)');
-    expect(module_).toContain('catch (second: IOException)');
+  it('retries a busy or dead link before failing the job', () => {
+    expect(hub).toContain('for (attempt in 0 until ATTEMPTS)');
+    expect(hub).toContain('Thread.sleep(RETRY_DELAY_MS * attempt)');
+  });
+
+  it('closes the link after every job, since screen and service run in different processes (app-community#2328)', () => {
+    expect(hub).toContain('internal object ThermalPrinterHub');
+    expect(hub).toMatch(/finally \{\s*connection\.close\(\)/);
+    expect(hub).not.toContain('ConcurrentHashMap<String, PrinterConnection>');
+    expect(hub).toContain('Thread.sleep(drainMs(transport, data.size))');
+    expect(module_).toContain('ThermalPrinterHub.write(reactContext, transport, address, data)');
+    expect(module_).toContain('ThermalPrinterHub.withConnection(reactContext');
+    expect(module_).not.toContain('ConcurrentHashMap<String, PrinterConnection>');
+    expect(fs.readFileSync(path.join(root, 'withThermalPrinter.js'), 'utf8')).toContain("'ThermalPrinterHub.kt'");
+  });
+
+  it('keeps the Bluetooth link open until the whole job reached the printer, and never resends a started job (app-community#2344)', () => {
+    expect(hub).toContain('BLUETOOTH_DRAIN_BYTES_PER_MS');
+    expect(hub).toMatch(/minOf\(BLUETOOTH_DRAIN_MAX_MS, BLUETOOTH_DRAIN_BASE_MS \+ size \/ BLUETOOTH_DRAIN_BYTES_PER_MS\)/);
+    // Only opening the link is retried; the action runs once.
+    expect(hub).toMatch(/openConnection\(context, transport, address\)\s*\} catch \(error: IOException\) \{\s*last = error\s*continue\s*\}/);
+    expect(hub).toMatch(/try \{\s*return action\(connection\)\s*\} finally/);
+    expect(connections).toContain('private const val WRITE_CHUNK_PAUSE_MS = 30L');
+  });
+
+  it('the background service prints on Bluetooth/USB printers, app open or closed (app-community#2328)', () => {
+    expect(service).toContain('import __PACKAGE__.thermalprinter.ThermalPrinterHub');
+    expect(service).toContain('if (printer.isAttached())');
+    expect(service).toContain('ThermalPrinterHub.write(this@BackgroundRuntimeService, printer.transport, printer.address, bytes)');
+    expect(service).toMatch(/attached && address\.isEmpty\(\)/);
+    expect(read('plugins/background-runtime/templates/BackgroundRuntimeModule.kt.template')).toContain('"attachedPrinters" to true');
+  });
+
+  it('the background service decodes the double base64 of raw jobs (ui-common#349)', () => {
+    expect(service).toContain('decodeRawJob(Base64.decode(compactPayload, Base64.DEFAULT))');
+    expect(service).toContain('first == 0x1b || first == 0x1c || first == 0x1d || first == 0x10');
   });
 
   it('keeps the package placeholder so each app flavor gets its own package', () => {
-    [module_, connections, pkg].forEach(source =>
+    [module_, connections, pkg, hub].forEach(source =>
       expect(source).toContain('package __PACKAGE__.thermalprinter'),
     );
   });

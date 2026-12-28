@@ -18,27 +18,19 @@ import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
 import java.io.IOException
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 
 /**
  * Bluetooth (SPP) and USB access to ESC/POS thermal printers (app-community#2164).
- * Jobs for the same printer run one at a time; the link stays open between jobs and is reopened
- * once when a write fails (printer switched off, tablet out of range, cable replugged).
+ * Jobs for the same printer run one at a time through ThermalPrinterHub, shared with the background
+ * service; each job opens the link and closes it when done (the service runs in another process).
  */
 class ThermalPrinterModule(
   private val reactContext: ReactApplicationContext,
 ) : ReactContextBaseJavaModule(reactContext) {
   private val executor = Executors.newCachedThreadPool()
-  private val connections = ConcurrentHashMap<String, PrinterConnection>()
-  private val locks = ConcurrentHashMap<String, Any>()
 
   override fun getName(): String = "ThermalPrinter"
-
-  private fun keyOf(transport: String, address: String) =
-    "${transport.lowercase()}:${address.lowercase()}"
-
-  private fun lockOf(key: String): Any = locks.getOrPut(key) { Any() }
 
   private fun bluetoothAdapter(): BluetoothAdapter? =
     (reactContext.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
@@ -47,10 +39,7 @@ class ThermalPrinterModule(
     reactContext.getSystemService(Context.USB_SERVICE) as UsbManager
 
   private fun findUsbDevice(address: String): UsbDevice? =
-    usbManager().deviceList.values.firstOrNull {
-      UsbPrinterConnection.findPrinterInterface(it) != null &&
-        UsbPrinterConnection.addressOf(it).equals(address.trim(), ignoreCase = true)
-    }
+    ThermalPrinterHub.findUsbDevice(reactContext, address)
 
   @ReactMethod
   fun listBluetoothDevices(promise: Promise) {
@@ -135,60 +124,12 @@ class ThermalPrinterModule(
     manager.requestPermission(device, pending)
   }
 
-  private fun openConnection(transport: String, address: String): PrinterConnection =
-    when (transport.lowercase()) {
-      "bluetooth" -> {
-        val adapter = bluetoothAdapter() ?: throw IOException("Bluetooth indisponivel neste aparelho")
-        if (!adapter.isEnabled) throw IOException("Bluetooth desligado")
-        BluetoothPrinterConnection(adapter, address).also { it.open() }
-      }
-      "usb" -> {
-        val device = findUsbDevice(address) ?: throw IOException("Impressora USB nao conectada")
-        if (!usbManager().hasPermission(device)) throw IOException("Sem permissao para a impressora USB")
-        UsbPrinterConnection(usbManager(), device).also { it.open() }
-      }
-      else -> throw IOException("Transporte desconhecido: $transport")
-    }
-
-  private fun connectionFor(key: String, transport: String, address: String): PrinterConnection {
-    val current = connections[key]
-    if (current != null && current.isOpen()) return current
-    current?.close()
-    return openConnection(transport, address).also { connections[key] = it }
-  }
-
-  private fun dropConnection(key: String) {
-    connections.remove(key)?.close()
-  }
-
-  /** Runs [action] on the printer link, reopening it once if the cached link is dead. */
-  private fun <T> withConnection(
-    transport: String,
-    address: String,
-    action: (PrinterConnection) -> T,
-  ): T {
-    val key = keyOf(transport, address)
-    return synchronized(lockOf(key)) {
-      try {
-        action(connectionFor(key, transport, address))
-      } catch (first: IOException) {
-        dropConnection(key)
-        try {
-          action(connectionFor(key, transport, address))
-        } catch (second: IOException) {
-          dropConnection(key)
-          throw second
-        }
-      }
-    }
-  }
-
   @ReactMethod
   fun write(transport: String, address: String, base64: String, promise: Promise) {
     executor.execute {
       try {
         val data = Base64.decode(base64, Base64.DEFAULT)
-        withConnection(transport, address) { it.write(data) }
+        ThermalPrinterHub.write(reactContext, transport, address, data)
         val result = Arguments.createMap()
         result.putInt("bytes", data.size)
         promise.resolve(result)
@@ -206,7 +147,7 @@ class ThermalPrinterModule(
     executor.execute {
       try {
         val data = Base64.decode(base64, Base64.DEFAULT)
-        val answer = withConnection(transport, address) {
+        val answer = ThermalPrinterHub.withConnection(reactContext, transport, address) {
           it.write(data)
           it.readByte(timeoutMs)
         }
@@ -225,14 +166,13 @@ class ThermalPrinterModule(
   @ReactMethod
   fun disconnect(transport: String, address: String, promise: Promise) {
     executor.execute {
-      val key = keyOf(transport, address)
-      synchronized(lockOf(key)) { dropConnection(key) }
+      ThermalPrinterHub.disconnect(transport, address)
       promise.resolve(true)
     }
   }
 
+  // ThermalPrinterHub closes every link after its job, so nothing stays open here (app-community#2328).
   override fun invalidate() {
-    connections.keys.toList().forEach { dropConnection(it) }
     executor.shutdown()
     super.invalidate()
   }
