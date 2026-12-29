@@ -175,6 +175,31 @@ def type_text(value):
     shell('input text ' + shlex.quote(value.replace(' ', '%s')), quiet=True)
 
 
+def fill_field(index, node, value):
+    """Set an EditText through accessibility (uiautomator2 set_text), falling back to `input text`.
+
+    Run 52500213272 focused the React Native fields but `input text` left both empty, so the login never
+    left the form. ACTION_SET_TEXT goes through the EditText's TextWatcher, which feeds onChangeText.
+    """
+    try:
+        import uiautomator2
+        device = dumper['u2'] or uiautomator2.connect()
+        dumper['u2'] = device
+        device(className='android.widget.EditText', instance=index).set_text(value)
+        return 'uiautomator2'
+    except Exception:  # noqa: BLE001 - never surface the error text, it may carry the value
+        tap(node)
+        sleep(1)
+        type_text(value)
+        return 'input text'
+
+
+def field_filled(node):
+    """True when the field shows something other than its hint (password fields show dots)."""
+    text = (node.get('text') or '').strip()
+    return bool(text) and text != (node.get('hint') or '').strip()
+
+
 def wait_for(predicate, timeout=90, step=2):
     deadline = time.time() + timeout
     nodes = []
@@ -289,13 +314,24 @@ def login():
     if not username:
         raise RuntimeError('login form has no username field')
     state['sensitive'] = True
-    tap(username)
+    how = fill_field(fields.index(username), username, USER)
+    fill_field(fields.index(password), password, PASSWORD)
     sleep(1)
-    type_text(USER)
-    tap(password)
-    sleep(1)
-    type_text(PASSWORD)
-    shell('input keyevent KEYCODE_BACK', check=False)  # hide the keyboard so the button is reachable
+    nodes, _ = dump()
+    fields = [node for node in nodes if 'EditText' in (node.get('class') or '')]
+    filled = [field_filled(node) for node in fields[:2]]
+    log(f'login fields filled via {how}: {filled}')
+    if fields and not all(filled):
+        # Retry through the keyboard for whichever field is still empty.
+        for node, done, value in zip(fields[:2], filled, (USER, PASSWORD) if fields[0].get('password') != 'true'
+                                     else (PASSWORD, USER)):
+            if not done:
+                tap(node)
+                sleep(1)
+                type_text(value)
+    # Hide the keyboard so the button is reachable; BACK without a keyboard would leave the login screen.
+    if 'mInputShown=true' in shell('dumpsys input_method', check=False):
+        shell('input keyevent KEYCODE_BACK', check=False)
     sleep(1)
     nodes, _ = dump()
     button = find_text(nodes, r'entrar|login|sign in', exact=True)
@@ -405,9 +441,31 @@ def drag_to_home(nodes, node, drop_ratio):
     log(f'dragged preview from {x},{y} to {target[0]},{target[1]} via {how}')
 
 
+def bound_widgets():
+    """Widget ids bound to the app's providers, from `dumpsys appwidget` (independent of UI dumps)."""
+    text = shell('dumpsys appwidget', check=False)
+    section = text.split('Widgets:', 1)[-1].split('Hosts:', 1)[0] if 'Widgets:' in text else ''
+    return len(re.findall(r'provider=ProviderId\{[^}]*' + re.escape(state['package']) + '/', section))
+
+
+def save_widget_logs(size):
+    """Launcher/AppWidget logcat lines and the appwidget dump: why a dropped widget did not stay."""
+    try:
+        lines = [line for line in shell('logcat -d -v time', check=False, timeout=60).splitlines()
+                 if re.search(r'appwidget|widget|launcher|configure|' + re.escape(state['package']), line, re.I)]
+        os.makedirs(os.path.join(OUT, 'debug'), exist_ok=True)
+        write_text(os.path.join('debug', f'widget-{size}-logcat.txt'), '\n'.join(lines[-400:]) + '\n')
+        write_text(os.path.join('debug', f'widget-{size}-dumpsys-appwidget.txt'),
+                   shell('dumpsys appwidget', check=False))
+    except Exception as error:  # noqa: BLE001 - best effort evidence
+        log(f'widget logs {size} failed: {error}')
+
+
 def add_widget(size, widget_label):
     home()
+    shell('logcat -c', check=False)
     before = len(widget_hosts(dump()[0]))
+    bound_before = bound_widgets()
     open_widget_picker()
     node = locate_widget(widget_label)
     debug_capture(f'widget-{size}-1-picker')
@@ -436,8 +494,11 @@ def add_widget(size, widget_label):
     home()
     sleep(2)
     after = len(widget_hosts(dump()[0]))
+    bound_after = bound_widgets()
     debug_capture(f'widget-{size}-4-home')
-    placed = after > before
+    save_widget_logs(size)
+    log(f'widget {size}: bound ids {bound_before} -> {bound_after}')
+    placed = after > before or bound_after > bound_before
     how = '"Add" button' if add else 'drag and drop'
     state['notes'].append(f'widget {size} ("{widget_label}") ' + (f'placed on the home screen ({how})' if placed
                           else f'NOT on the home screen after {how} (see debug/widget-{size}-*)'))
