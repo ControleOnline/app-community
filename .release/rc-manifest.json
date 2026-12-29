@@ -1,27 +1,17 @@
 {
-  "version": "1.10.330",
+  "version": "1.10.332",
   "rc": 1,
-  "branch": "rc/1.10.330-rc.1",
+  "branch": "rc/1.10.332-rc.1",
   "target": "master",
-  "baseMaster": "d813fff8490701e3d9a7b5131d8c503fcce2bd73",
-  "baseTag": "v1.10.329",
-  "tasks": [2355],
+  "baseMaster": "3324da22324e796cc778d377bf50416e2b1ecf34",
+  "baseTag": "v1.10.331",
+  "tasks": [2360],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
-  "repositories": {
-    "ControleOnline/app-community": "d813fff8490701e3d9a7b5131d8c503fcce2bd73"
-  },
-  "modules": {
-    "@controleonline/ui-ppc": "1.0.134"
-  },
-  "taskCommits": {
-    "ControleOnline/app-community#2355": [
-      "042232f496 (PR #2356: aviso de atualização com fundo sólido, no fluxo da tela, sem sobrepor o conteúdo)"
-    ]
-  },
-  "validation": "master 1.10.329 + #2356; teste de fonte tests/app-update-banner.local.test.cjs; visual aprovado pelo dono no aparelho depois (pedido dele 28/12).",
+  "repositories": {"ControleOnline/app-community": "3324da22324e796cc778d377bf50416e2b1ecf34"},
+  "modules": {"@controleonline/ui-common": "1.2.208"},
+  "taskCommits": {"ControleOnline/app-community#2360": ["8acb4db34b (PR #2361: serviço nativo reserva o spool antes de imprimir)", "ui-common 1.2.208 (ui-common#372: claim no PrintService)"]},
+  "validation": "master 1.10.331 + #2361 + ui-common 1.2.208; servidor com common 1.0.47 (POST /spools/{id}/claim). Urgente: etiqueta dupla com 2 aparelhos na mesma impressora (Kim, 28/12).",
   "force_deploy": true,
-  "coveredIssues": [
-    "ControleOnline/app-community#2355"
-  ]
+  "coveredIssues": ["ControleOnline/app-community#2360"]
 }
