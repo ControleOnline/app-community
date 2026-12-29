@@ -1,36 +1,26 @@
 {
-  "version": "1.10.335",
+  "version": "1.10.336",
   "rc": 1,
-  "branch": "rc/1.10.335-rc.1",
-  "target": "staging",
-  "baseMaster": "36f08d8643caa9fd20eed08213636409e2133e5c",
-  "baseStaging": "c81eb856354254e69ea30d05745fbe747c766163",
-  "baseTag": "v1.10.334",
+  "branch": "rc/1.10.336-rc.1",
+  "target": "master",
+  "baseMaster": "61f505e5d00d230f21e66cfcf45328e2173edb98",
+  "baseTag": "v1.10.335",
   "tasks": [
-    2368
+    2382
   ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "c81eb856354254e69ea30d05745fbe747c766163",
-    "ControleOnline/ui-default": "ddacb71c109e29b1d9360ad3b5ffdc8324db4889"
-  },
-  "modules": {
-    "@controleonline/ui-default": "1.0.310"
+    "ControleOnline/app-community": "8d154893c1c2d901f1d8e565c8796c532946d9a4"
   },
   "taskCommits": {
-    "ControleOnline/ui-default#99": [
-      "ui-default rc/1.0.310-rc.1 (fcb2d9c, ed90be3, 1bb8107, f68f067 via cherry-pick -x)"
-    ],
-    "ControleOnline/api-platform-integration#630": [
-      "integration rc/1.0.132-rc.1 via api-community rc/1.10.370-rc.1"
+    "ControleOnline/app-community#2382": [
+      "8d154893 (PR #2383) impressão Bluetooth 1024 B / 4 ms, pedaço e pausa por impressora"
     ]
   },
-  "validation": "staging 1.10.334 (== master) + ui-default 1.0.303 -> 1.0.310 (botão Painel e chip 'Vindo do painel', ui-default#99). Locks: version gates ui-default 1.0.310 em 6 patches; identity overlay audit-table-store-sync atualizado para o arquivo novo. O smoke pedidos.smoke.cjs (dev-only) fica fora.",
+  "validation": "master 1.10.335 + só #2382 (nativo). Urgente: velocidade da etiqueta no tablet do Jagunços (Kim 29/12 09:08/09:14).",
   "force_deploy": true,
   "coveredIssues": [
-    "ControleOnline/ui-default#99",
-    "ControleOnline/app-community#2368",
-    "ControleOnline/api-platform-integration#630"
+    "ControleOnline/app-community#2382"
   ]
 }

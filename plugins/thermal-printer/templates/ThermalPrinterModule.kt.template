@@ -124,6 +124,17 @@ class ThermalPrinterModule(
     manager.requestPermission(device, pending)
   }
 
+  /** Bluetooth chunk size and pause of one printer, from its settings (app-community#2382). */
+  @ReactMethod
+  fun setPacing(transport: String, address: String, chunkBytes: Int, pauseMs: Int, promise: Promise) {
+    try {
+      ThermalPrinterHub.setPacing(reactContext, transport, address, chunkBytes, pauseMs)
+      promise.resolve(true)
+    } catch (error: Exception) {
+      promise.reject("PRINTER_PACING_FAILED", error.message, error)
+    }
+  }
+
   @ReactMethod
   fun write(transport: String, address: String, base64: String, promise: Promise) {
     executor.execute {
