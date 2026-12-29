@@ -5,7 +5,7 @@
 //   CO_WEB_ENV      dev | staging | master
 //   CO_APP_DOMAIN   public origin of the site, e.g. https://manager.controleonline.com
 // Optional, same names as the GitHub variables: MANAGER_LAYOUT, APP_API_ENTRYPOINT,
-// APP_SOCKET (master only) and FIREBASE_WEB_VAPID_KEY.
+// APP_SOCKET (master only) FIREBASE_WEB_VAPID_KEY and EXPO_PUBLIC_FIREBASE_MESSAGING_*.
 // The project must set SKIP_DEPENDENCY_INSTALL=1: dependencies are installed here
 // with the same flags as GitHub, not by the Pages default install.
 const fs = require('node:fs');
@@ -60,6 +60,7 @@ function main(env = process.env) {
     domain: target.domain,
     zoom: target.zoom,
     vapidKey: env.FIREBASE_WEB_VAPID_KEY,
+    messaging: env,
   });
 
   // Update Submodules: the repository has no submodules (no .gitmodules), nothing to do.

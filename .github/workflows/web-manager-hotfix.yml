@@ -7,6 +7,12 @@ permissions:
 concurrency:
   group: web-manager-hotfix
   cancel-in-progress: true
+env:
+  # Public identifiers of the Firebase project controleonline-messaging (app-community#2393); empty: websocket only.
+  EXPO_PUBLIC_FIREBASE_MESSAGING_API_KEY: ${{ vars.EXPO_PUBLIC_FIREBASE_MESSAGING_API_KEY }}
+  EXPO_PUBLIC_FIREBASE_MESSAGING_APP_ID: ${{ vars.EXPO_PUBLIC_FIREBASE_MESSAGING_APP_ID }}
+  EXPO_PUBLIC_FIREBASE_MESSAGING_PROJECT_ID: ${{ vars.EXPO_PUBLIC_FIREBASE_MESSAGING_PROJECT_ID }}
+  EXPO_PUBLIC_FIREBASE_MESSAGING_AUTH_DOMAIN: ${{ vars.EXPO_PUBLIC_FIREBASE_MESSAGING_AUTH_DOMAIN }}
 jobs:
   web:
     name: "Web ${{ matrix.ftp_product }}"
