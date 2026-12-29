@@ -910,6 +910,15 @@ class BackgroundRuntimeService : Service() {
   private var reconnectJob: Job? = null
   private var socketRuntimeState = RuntimeSocketState()
   private var spoolPollingJob: Job? = null
+  private val messageDeduper = RuntimeMessageDeduper()
+  private val firebaseRealtime by lazy {
+    BackgroundRuntimeFirebaseRealtime(
+      applicationContext,
+      serviceScope,
+      okHttpClient,
+      ::handleRealtimeInboxPayload,
+    )
+  }
 
   override fun onBind(intent: Intent?): IBinder? = null
 
@@ -982,6 +991,7 @@ class BackgroundRuntimeService : Service() {
   override fun onDestroy() {
     super.onDestroy()
     shutdownRuntime()
+    firebaseRealtime.release()
     serviceScope.cancel()
   }
 
@@ -1506,6 +1516,13 @@ class BackgroundRuntimeService : Service() {
       ?.takeIf { it.isSocketCapable() }
     val desiredOwner = currentOwner ?: selectSocketOwnerRegistration()
 
+    // Second source of the same messages, for the same device as the socket.
+    if (desiredOwner == null) {
+      firebaseRealtime.stop()
+    } else {
+      runCatching { firebaseRealtime.sync(desiredOwner) }
+    }
+
     if (desiredOwner == null) {
       closeCurrentSocketConnection(clearOwner = true)
       updateSocketState { current ->
@@ -1779,6 +1796,11 @@ class BackgroundRuntimeService : Service() {
       return
     }
 
+    // Repeats are dropped only while Firebase is listening: websocket only behaves as before.
+    if (messageDeduper.seen(normalizedPayload) && firebaseRealtime.isListening) {
+      return
+    }
+
     runCatching {
       if (normalizedPayload.startsWith("[")) {
         val events = JSONArray(normalizedPayload)
@@ -1893,6 +1915,28 @@ class BackgroundRuntimeService : Service() {
         )
       }
 
+      broadcastLocalPayload(normalizedPayload)
+    }
+  }
+
+  /** A message from the Firebase inbox: same events as the websocket, without touching its state. */
+  private fun handleRealtimeInboxPayload(registration: RuntimeRegistration, payload: String) {
+    val normalizedPayload = payload.trim()
+    if (normalizedPayload.isEmpty() || messageDeduper.seen(normalizedPayload)) {
+      return
+    }
+
+    // The owner may have new notification or printer settings since the listener started.
+    val current = activeRegistrations[registration.registrationId] ?: registration
+    runCatching {
+      if (normalizedPayload.startsWith("[")) {
+        val events = JSONArray(normalizedPayload)
+        for (index in 0 until events.length()) {
+          processEvent(current, events.optJSONObject(index) ?: continue)
+        }
+      } else {
+        processEvent(current, JSONObject(normalizedPayload))
+      }
       broadcastLocalPayload(normalizedPayload)
     }
   }
@@ -2731,6 +2775,8 @@ class BackgroundRuntimeService : Service() {
   }
 
   private fun shutdownRuntime() {
+    firebaseRealtime.stop()
+
     spoolPollingJob?.cancel()
     spoolPollingJob = null
 

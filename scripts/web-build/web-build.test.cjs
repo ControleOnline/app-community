@@ -91,3 +91,10 @@ test('Pages config body sets build command and site variables', () => {
   assert.equal(body.deployment_configs.production.env_vars.branch, undefined);
   assert.throws(() => pagesConfig('nope'), /Unknown Pages project/);
 });
+
+test('messaging identifiers are written only when the build has them', () => {
+  const base = {api: 'https://a.b', socket: 'wss://a.b', sample};
+  assert.doesNotMatch(renderEnvLocal(base), /FIREBASE_MESSAGING/);
+  const env = evaluate(renderEnvLocal({...base, messaging: {EXPO_PUBLIC_FIREBASE_MESSAGING_API_KEY: "k'1"}}));
+  assert.equal(env.EXPO_PUBLIC_FIREBASE_MESSAGING_API_KEY, 'k1');
+});
