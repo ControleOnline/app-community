@@ -1,0 +1,507 @@
+#!/usr/bin/env python3
+"""Android emulator captures for QA evidence (app-community#2347).
+
+Runs inside reactivecircus/android-emulator-runner (adb already connected). Installs the APK, signs in
+with the screen-smoke test user and captures the scenario in light (`cmd uimode night no`) and dark
+(`night yes`) mode. Output: PNGs plus summary.md in SCREENS_DIR.
+
+Scenarios:
+  widget          Gestor home-screen widget (app-community#2253): 2x1 and 4x2 added through the launcher
+                  widget picker, logged-out state, configuration page, configured widgets with data.
+  screen:home     The app home screen after login.
+  screen:<route>  Opens <route> through the app's deep-link scheme (fails clearly when the app has none).
+
+Secrets rule: credentials only reach `adb shell input text`; nothing here prints them, no screenshot is
+taken while they are on screen, and every text file written to SCREENS_DIR is redacted.
+"""
+import os
+import re
+import shlex
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+
+OUT = os.environ.get('SCREENS_DIR') or os.path.abspath('android-screens')
+APK = os.environ.get('APK_PATH', '')
+SCENARIO = os.environ.get('SCENARIO', 'screen:home').strip()
+USER = os.environ.get('SMOKE_ADMIN_USERNAME', '')
+PASSWORD = os.environ.get('SMOKE_ADMIN_PASSWORD', '')
+APP_NAME = os.environ.get('APP_DISPLAY_NAME', 'Gestor')
+WIDGET_SIZES = [('2x1', 'Painel'), ('4x2', 'Painel (grande)')]
+SECRETS = [value for value in (USER, PASSWORD) if value]
+
+state = {'sensitive': False, 'package': '', 'shots': [], 'notes': []}
+
+
+def log(message):
+    print(f'[capture] {message}', flush=True)
+
+
+def redact(text):
+    for value in SECRETS:
+        text = text.replace(value, '***')
+    return text
+
+
+def adb(*args, check=True, timeout=120, quiet=False):
+    result = subprocess.run(['adb', *args], capture_output=True, text=True, timeout=timeout)
+    if check and result.returncode != 0:
+        # Never echo the arguments: `input text` carries the credentials.
+        command = ' '.join(args[:2]) if not quiet else args[0]
+        raise RuntimeError(redact(f'adb {command} failed: {result.stderr.strip()[:300]}'))
+    return result.stdout
+
+
+def shell(command, **kwargs):
+    return adb('shell', command, **kwargs)
+
+
+def sleep(seconds):
+    time.sleep(seconds)
+
+
+def wait_boot():
+    adb('wait-for-device', timeout=300)
+    for _ in range(120):
+        if shell('getprop sys.boot_completed', check=False).strip() == '1':
+            return
+        sleep(2)
+    raise RuntimeError('emulator did not finish booting')
+
+
+def screen_size():
+    match = re.search(r'(\d+)x(\d+)', shell('wm size'))
+    return (int(match.group(1)), int(match.group(2))) if match else (1080, 2400)
+
+
+def parse_bounds(text):
+    numbers = [int(value) for value in re.findall(r'\d+', text or '')]
+    return tuple(numbers) if len(numbers) == 4 else (0, 0, 0, 0)
+
+
+def dump():
+    """UI hierarchy as a flat list of nodes. Retries: uiautomator refuses while the screen animates."""
+    for attempt in range(6):
+        shell('rm -f /sdcard/co-ui.xml', check=False)
+        shell('uiautomator dump --compressed /sdcard/co-ui.xml', check=False, timeout=60)
+        raw = adb('exec-out', 'cat', '/sdcard/co-ui.xml', check=False)
+        if raw.strip().startswith('<?xml'):
+            nodes = []
+            for element in ET.fromstring(raw).iter('node'):
+                attributes = dict(element.attrib)
+                attributes['box'] = parse_bounds(attributes.get('bounds'))
+                nodes.append(attributes)
+            return nodes, raw
+        sleep(1 + attempt)
+    return [], ''
+
+
+def label(node):
+    return (node.get('text') or node.get('content-desc') or '').strip()
+
+
+def find(nodes, predicate):
+    return next((node for node in nodes if predicate(node)), None)
+
+
+def find_text(nodes, pattern, exact=False):
+    regex = re.compile(pattern if not exact else f'^(?:{pattern})$', re.IGNORECASE)
+    return find(nodes, lambda node: bool(regex.search(label(node))))
+
+
+def center(node):
+    left, top, right, bottom = node['box']
+    return (left + right) // 2, (top + bottom) // 2
+
+
+def tap(node_or_point):
+    x, y = center(node_or_point) if isinstance(node_or_point, dict) else node_or_point
+    shell(f'input tap {x} {y}')
+
+
+def long_press(x, y, ms=1500):
+    shell(f'input swipe {x} {y} {x} {y} {ms}')
+
+
+def type_text(value):
+    # `input text` takes %s for spaces; the whole value goes through the device shell quoted.
+    shell('input text ' + shlex.quote(value.replace(' ', '%s')), quiet=True)
+
+
+def wait_for(predicate, timeout=90, step=2):
+    deadline = time.time() + timeout
+    nodes = []
+    while time.time() < deadline:
+        nodes, _ = dump()
+        found = predicate(nodes)
+        if found:
+            return found, nodes
+        sleep(step)
+    return None, nodes
+
+
+def screenshot(name, note=''):
+    if state['sensitive']:
+        raise RuntimeError('screenshot refused while credentials may be on screen')
+    path = os.path.join(OUT, f'{name}.png')
+    with open(path, 'wb') as handle:
+        handle.write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True, timeout=60).stdout)
+    state['shots'].append((f'{name}.png', note))
+    log(f'captured {name}.png')
+    return path
+
+
+def set_night(enabled):
+    shell(f'cmd uimode night {"yes" if enabled else "no"}', check=False)
+    sleep(4)
+
+
+def home():
+    shell('input keyevent KEYCODE_HOME')
+    sleep(2)
+
+
+def write_text(name, content):
+    with open(os.path.join(OUT, name), 'w', encoding='utf-8') as handle:
+        handle.write(redact(content))
+
+
+# --- app ------------------------------------------------------------------------------------------
+
+def packages():
+    return {line.split(':', 1)[1].strip() for line in shell('pm list packages -3').splitlines() if ':' in line}
+
+
+def install():
+    if not APK or not os.path.isfile(APK):
+        raise RuntimeError(f'APK not found: {APK}')
+    before = packages()
+    adb('install', '-r', '-g', APK, timeout=600)
+    added = sorted(packages() - before)
+    if not added:
+        raise RuntimeError('APK installed but no new package showed up')
+    state['package'] = added[0]
+    log(f'installed {state["package"]}')
+
+
+def launch_app():
+    shell(f'monkey -p {state["package"]} -c android.intent.category.LAUNCHER 1', check=False)
+
+
+def password_field(nodes):
+    return find(nodes, lambda node: node.get('password') == 'true')
+
+
+def app_ready(nodes):
+    """The app drew something of its own (not only the splash/launcher)."""
+    own = [node for node in nodes if node.get('package') == state['package'] and label(node)]
+    return own or None
+
+
+def login():
+    launch_app()
+    ready, nodes = wait_for(lambda n: password_field(n) or app_ready(n), timeout=180)
+    if not ready:
+        raise RuntimeError('the app did not draw its first screen within 180 s')
+    if not password_field(nodes):
+        # A landing page may come before the form: follow its "Entrar" button.
+        enter = find_text(nodes, r'entrar|login|sign in', exact=True)
+        if enter:
+            tap(enter)
+            _, nodes = wait_for(password_field, timeout=30)
+    password = password_field(nodes)
+    if not password:
+        log('no login form on screen; assuming an active session')
+        return
+    screenshot('00-login', 'Login screen before typing (credentials never captured)')
+    if not SECRETS or len(SECRETS) < 2:
+        raise RuntimeError('SMOKE_ADMIN_USERNAME / SMOKE_ADMIN_PASSWORD are not set')
+    fields = [node for node in nodes if 'EditText' in (node.get('class') or '')]
+    username = next((node for node in fields if node.get('password') != 'true'), None)
+    if not username:
+        raise RuntimeError('login form has no username field')
+    state['sensitive'] = True
+    tap(username)
+    sleep(1)
+    type_text(USER)
+    tap(password)
+    sleep(1)
+    type_text(PASSWORD)
+    shell('input keyevent KEYCODE_BACK', check=False)  # hide the keyboard so the button is reachable
+    sleep(1)
+    nodes, _ = dump()
+    button = find_text(nodes, r'entrar|login|sign in', exact=True)
+    if button:
+        tap(button)
+    else:
+        shell('input keyevent KEYCODE_ENTER', check=False)
+    gone, nodes = wait_for(lambda n: (not password_field(n) and app_ready(n)) or None, timeout=120, step=3)
+    if not gone:
+        raise RuntimeError('login did not leave the form within 120 s (wrong test user or API down?)')
+    # The form is gone, so no credential is on screen anymore.
+    state['sensitive'] = False
+    sleep(6)
+    log('signed in')
+
+
+# --- widget scenario ------------------------------------------------------------------------------
+
+def open_widget_picker():
+    home()
+    width, height = screen_size()
+    for y in (int(height * 0.45), int(height * 0.35), int(height * 0.55)):
+        long_press(width // 2, y)
+        sleep(2)
+        nodes, _ = dump()
+        widgets = find_text(nodes, r'widgets?', exact=True)
+        if widgets:
+            tap(widgets)
+            sleep(3)
+            return
+        home()
+    raise RuntimeError('launcher menu without "Widgets"')
+
+
+def locate_widget(widget_label):
+    nodes, _ = dump()
+    search = find(nodes, lambda node: 'EditText' in (node.get('class') or ''))
+    if search:
+        tap(search)
+        sleep(1)
+        type_text(APP_NAME)
+        sleep(3)
+        shell('input keyevent KEYCODE_BACK', check=False)  # keyboard
+        sleep(1)
+    width, height = screen_size()
+    for _ in range(8):
+        nodes, _ = dump()
+        node = find_text(nodes, re.escape(widget_label), exact=True)
+        if node:
+            return node
+        header = find(nodes, lambda n: re.search(re.escape(APP_NAME), label(n), re.IGNORECASE)
+                      and 'EditText' not in (n.get('class') or ''))
+        if header and header.get('expanded') != 'true':
+            tap(header)
+            sleep(2)
+            continue
+        shell(f'input swipe {width // 2} {int(height * 0.8)} {width // 2} {int(height * 0.4)} 400')
+        sleep(2)
+    raise RuntimeError(f'widget "{widget_label}" not found in the picker')
+
+
+def drag_to_home(node):
+    """Fallback when the picker has no "Add" button: long-press the preview and drop it on the workspace."""
+    x, y = center(node)
+    width, height = screen_size()
+    shell(f'input motionevent DOWN {x} {y}')
+    sleep(2)
+    for step in range(1, 11):
+        shell(f'input motionevent MOVE {x + (width // 2 - x) * step // 10} {y + (int(height * 0.3) - y) * step // 10}')
+        sleep(0.2)
+    sleep(1)
+    shell(f'input motionevent UP {width // 2} {int(height * 0.3)}')
+
+
+def add_widget(size, widget_label):
+    open_widget_picker()
+    node = locate_widget(widget_label)
+    tap(node)
+    sleep(2)
+    nodes, _ = dump()
+    add = find_text(nodes, r'add|adicionar|add to home screen', exact=True)
+    if add:
+        tap(add)
+    else:
+        drag_to_home(node)
+    sleep(4)
+    # The configure activity brings the app forward ("toque para configurar"); go back to the launcher.
+    nodes, _ = dump()
+    allow = find_text(nodes, r'create|criar|allow|permitir', exact=True)
+    if allow:  # bind permission dialog of some launchers
+        tap(allow)
+        sleep(3)
+    home()
+    state['notes'].append(f'widget {size} ("{widget_label}") added through the launcher picker')
+
+
+def widget_hosts(nodes):
+    return [node for node in nodes if 'AppWidgetHostView' in (node.get('class') or '')
+            or (node.get('resource-id') or '').endswith('widget_host')]
+
+
+def crop_widgets(source, prefix):
+    try:
+        from PIL import Image
+    except ImportError:
+        return
+    nodes, _ = dump()
+    hosts = sorted(widget_hosts(nodes), key=lambda node: (node['box'][2] - node['box'][0]))
+    if not hosts:
+        return
+    image = Image.open(source)
+    for index, host in enumerate(hosts):
+        size = '2x1' if index == 0 and len(hosts) > 1 else '4x2' if len(hosts) > 1 else 'widget'
+        name = f'{prefix}-{size}'
+        image.crop(host['box']).save(os.path.join(OUT, f'{name}.png'))
+        state['shots'].append((f'{name}.png', f'crop of {source.rsplit("/", 1)[-1]}'))
+
+
+def capture_home(prefix, note):
+    for dark in (False, True):
+        set_night(dark)
+        home()
+        sleep(4)
+        theme = 'escuro' if dark else 'claro'
+        path = screenshot(f'{prefix}-{theme}', f'{note} · tema {theme}')
+        crop_widgets(path, f'{prefix}-{theme}')
+    set_night(False)
+
+
+def configure_open_page(index):
+    """The app is on DashboardWidgetConfigPage: pick the first cards and save."""
+    page, nodes = wait_for(lambda n: find(n, lambda node: node.get('checkable') == 'true'
+                                          or 'CheckBox' in (node.get('class') or '')), timeout=60)
+    if not page:
+        raise RuntimeError('widget configuration page did not show its options')
+    for dark in (False, True):
+        if index == 0:
+            set_night(dark)
+            theme = 'escuro' if dark else 'claro'
+            screenshot(f'03-widget-configuracao-{theme}', f'Configuration page (launcher "configure") · tema {theme}')
+    set_night(False)
+    nodes, _ = dump()
+    boxes = [node for node in nodes if node.get('checkable') == 'true' or 'CheckBox' in (node.get('class') or '')]
+    for box in boxes[:4]:
+        if box.get('checked') != 'true':
+            tap(box)
+            sleep(1)
+    nodes, _ = dump()
+    save = find_text(nodes, r'salvar widget|salvar|save')
+    if not save:
+        width, height = screen_size()
+        shell(f'input swipe {width // 2} {int(height * 0.8)} {width // 2} {int(height * 0.2)} 400')
+        sleep(2)
+        nodes, _ = dump()
+        save = find_text(nodes, r'salvar widget|salvar|save')
+    if not save:
+        raise RuntimeError('save button not found on the configuration page')
+    tap(save)
+    sleep(5)
+
+
+def scenario_widget():
+    for size, widget_label in WIDGET_SIZES:
+        add_widget(size, widget_label)
+    sleep(3)
+    capture_home('01-widget-sem-sessao', 'Widgets 2x1 and 4x2 before login (sem dados: "Entre no app")')
+    login()
+    configured = 0
+    for index in range(len(WIDGET_SIZES)):
+        nodes, _ = dump()
+        on_config = find(nodes, lambda node: node.get('checkable') == 'true' or 'CheckBox' in (node.get('class') or ''))
+        if not on_config:
+            # Pending launches keep only the latest widget: open the others from their "Toque para configurar".
+            home()
+            sleep(2)
+            if index == 0:
+                capture_home('02-widget-sem-configuracao', 'Widgets after login, not configured yet')
+            nodes, _ = dump()
+            pending = find_text(nodes, r'toque para configurar|escolha o que este widget mostra|tap to configure')
+            if not pending:
+                break
+            tap(pending)
+            sleep(6)
+        configure_open_page(configured)
+        configured += 1
+    if not configured:
+        raise RuntimeError('no widget reached the configuration page')
+    home()
+    sleep(15)  # first fetch of the batch summary
+    capture_home('04-widget-com-dados', f'Configured widgets ({configured}) with data')
+
+
+def deep_link_schemes():
+    dumpsys = shell(f'dumpsys package {state["package"]}', check=False)
+    return sorted(set(re.findall(r'Scheme: "([a-z][a-z0-9+.-]*)"', dumpsys)) - {'http', 'https'})
+
+
+def scenario_screen(route):
+    login()
+    if route not in ('', 'home', '/'):
+        schemes = deep_link_schemes()
+        if not schemes:
+            raise RuntimeError(f'the app declares no deep-link scheme, so screen:{route} cannot be opened; use screen:home')
+        url = f'{schemes[0]}://{route.lstrip("/")}'
+        shell(f'am start -W -a android.intent.action.VIEW -d {shlex.quote(url)} {state["package"]}', check=False)
+        sleep(8)
+    name = re.sub(r'[^a-z0-9]+', '-', (route or 'home').lower()).strip('-') or 'home'
+    for dark in (False, True):
+        set_night(dark)
+        launch_app() if route in ('', 'home', '/') else None
+        sleep(4)
+        theme = 'escuro' if dark else 'claro'
+        screenshot(f'01-{name}-{theme}', f'screen:{route or "home"} · tema {theme}')
+    set_night(False)
+
+
+# --- main -----------------------------------------------------------------------------------------
+
+def summary(status, error=''):
+    lines = [
+        '## Android emulator screens',
+        '',
+        f'- Status: **{status}**',
+        f'- Scenario: `{SCENARIO}`',
+        f'- Ref: `{os.environ.get("TARGET_REF", "")}` · SHA `{os.environ.get("SHA", "")}`',
+        f'- App: {os.environ.get("APP_DOMAIN", "")} · package `{state["package"]}` · API {os.environ.get("APP_API", "")}',
+        f'- Emulator: API 34 x86_64 (google_apis, pixel_6) · themes `night no` / `night yes`',
+    ]
+    if SCENARIO == 'widget':
+        lines.append('- Widget sizes: ' + ', '.join(f'{size} ("{name}")' for size, name in WIDGET_SIZES))
+    if error:
+        lines += ['', f'Error: `{error}`']
+    if state['notes']:
+        lines += ['', *[f'- {note}' for note in state['notes']]]
+    lines += ['', '| File | What |', '| --- | --- |', *[f'| `{name}` | {note} |' for name, note in state['shots']]]
+    write_text('summary.md', '\n'.join(lines) + '\n')
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    try:
+        wait_boot()
+        shell('settings put global window_animation_scale 0', check=False)
+        shell('settings put system screen_off_timeout 1800000', check=False)
+        shell('svc power stayon true', check=False)
+        shell('input keyevent KEYCODE_WAKEUP', check=False)
+        shell('wm dismiss-keyguard', check=False)
+        install()
+        if SCENARIO == 'widget':
+            scenario_widget()
+        elif SCENARIO.startswith('screen:'):
+            scenario_screen(SCENARIO.split(':', 1)[1].strip())
+        else:
+            raise RuntimeError(f'unknown scenario {SCENARIO}')
+    except Exception as error:  # noqa: BLE001 - report every failure with evidence
+        message = redact(str(error))
+        log(f'FAILED: {message}')
+        _, raw = dump()
+        if raw:
+            write_text('failure-ui.xml', raw)
+        if not state['sensitive']:
+            try:
+                screenshot('failure', 'Screen at the failure')
+            except Exception:  # noqa: BLE001
+                pass
+        crash = shell('logcat -d -s AndroidRuntime:E', check=False)
+        if crash.strip():
+            print(redact(crash[-4000:]), flush=True)
+        summary('failed', message)
+        sys.exit(1)
+    summary('passed')
+    log(f'done: {len(state["shots"])} captures in {OUT}')
+
+
+if __name__ == '__main__':
+    main()

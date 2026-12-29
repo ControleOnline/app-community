@@ -1,0 +1,212 @@
+# Android screen captures on an emulator for QA evidence (app-community#2347).
+# The QA host has no /dev/kvm nor Android SDK; GitHub's ubuntu-latest runners do.
+# Dispatch: gh workflow run android-emulator-screens.yml --ref master -f ref=<branch|sha> -f scenario=widget
+# Download: gh run download <run_id> -n android-screens-<run_id>
+# Usage and scenarios: https://github.com/ControleOnline/app-community/wiki/Android-Emulator-Screens
+name: Android Emulator Screens
+on:
+  workflow_dispatch:
+    inputs:
+      app_domain:
+        description: App to build (same matrix as native-build-checks.yml)
+        type: choice
+        default: https://manager.controleonline.com
+        options:
+          - https://checkout.controleonline.com
+          - https://crm.controleonline.com
+          - https://delivery.controleonline.com
+          - https://manager.controleonline.com
+          - https://menu.controleonline.com
+          - https://pos.controleonline.com
+          - https://ppc.controleonline.com
+          - https://service.controleonline.com
+          - https://mkt.controleonline.com
+      ref:
+        description: Branch or SHA to build (empty = the dispatched ref)
+        type: string
+        default: ""
+      scenario:
+        description: "widget | screen:home | screen:<route path>"
+        type: string
+        default: widget
+      api_environment:
+        description: API the app talks to (never production)
+        type: choice
+        default: staging
+        options:
+          - staging
+          - dev
+      apk_run_id:
+        description: Reuse the android-emulator-apk artifact of this run instead of building (optional)
+        type: string
+        default: ""
+  # Self-check when the workflow or its script changes on a task branch.
+  push:
+    branches:
+      - task-*
+    paths:
+      - .github/workflows/android-emulator-screens.yml
+      - scripts/android-emulator/**
+permissions:
+  contents: read
+  actions: read
+jobs:
+  screens:
+    name: Android emulator screens (${{ inputs.scenario || 'screen:home' }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      APP_DOMAIN: ${{ inputs.app_domain || 'https://manager.controleonline.com' }}
+      TARGET_REF: ${{ inputs.ref || github.sha }}
+      SCENARIO: ${{ inputs.scenario || 'screen:home' }}
+      API_ENVIRONMENT: ${{ inputs.api_environment || 'staging' }}
+      APK_RUN_ID: ${{ inputs.apk_run_id || '' }}
+    steps:
+      - name: Checkout app (${{ env.TARGET_REF }})
+        if: env.APK_RUN_ID == ''
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ env.TARGET_REF }}
+      # The capture script always comes from this workflow's commit, whatever ref the app is built from.
+      - name: Checkout capture script
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          path: .emulator-tools
+          sparse-checkout: scripts/android-emulator
+          sparse-checkout-cone-mode: false
+
+      - name: Resolve app and API
+        id: cfg
+        shell: bash
+        run: |
+          set -euo pipefail
+          HOST=$(echo "$APP_DOMAIN" | sed -E 's#^https?://##; s#/.*##')
+          case "$HOST" in
+            checkout.*) T=CHECKOUT; N=Checkout ;;
+            crm.*) T=CRM; N=CRM ;;
+            delivery.*) T=DELIVERY; N=Delivery ;;
+            menu.*) T=MENU; N=Menu ;;
+            pos.*) T=POS; N=PDV ;;
+            ppc.*) T=PPC; N=PCP ;;
+            service.*) T=SERVICE; N=Service ;;
+            mkt.*) T=MKT; N=Marketing ;;
+            *) T=MANAGER; N=Gestor ;;
+          esac
+          # The test user lives in staging/dev; production is never a target here.
+          case "$API_ENVIRONMENT" in
+            staging) API=https://s.controleonline.com; SOCK=wss://wss.s.controleonline.com; WEB=https://staging.controleonline.com ;;
+            dev) API=https://d.controleonline.com; SOCK=wss://wss.d.controleonline.com; WEB=https://dev.controleonline.com ;;
+            *) echo "::error::api_environment must be staging or dev"; exit 1 ;;
+          esac
+          case "$SCENARIO" in
+            widget|screen:*) ;;
+            *) echo "::error::Unknown scenario '$SCENARIO' (widget | screen:home | screen:<route>)"; exit 1 ;;
+          esac
+          {
+            echo "app_type=$T"
+            echo "display_name=$N"
+            echo "api=$API"
+            echo "socket=$SOCK"
+            echo "web=$WEB"
+          } >> "$GITHUB_OUTPUT"
+          echo "SCREENS_DIR=$RUNNER_TEMP/android-screens" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/android-screens"
+          echo "SHA=$(git rev-parse HEAD 2>/dev/null || echo "$TARGET_REF")" >> "$GITHUB_ENV"
+
+      # Same composite action as native-build-checks.yml (template debug signing, no publication).
+      # The web domain of the chosen API environment is the tenant (app-domain header) the test user belongs to;
+      # app_type keeps the package and native plugins of the chosen app.
+      - name: Build APK
+        if: env.APK_RUN_ID == ''
+        uses: ./.github/actions/android-build
+        env:
+          FIREBASE_GOOGLE_SERVICES_JSON: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON }}
+        with:
+          app_type: ${{ steps.cfg.outputs.app_type }}
+          display_name: ${{ steps.cfg.outputs.display_name }}
+          domain: ${{ steps.cfg.outputs.web }}
+          manager_app: ${{ steps.cfg.outputs.web }}
+          api_entrypoint: ${{ steps.cfg.outputs.api }}
+          socket: ${{ steps.cfg.outputs.socket }}
+          build_aab: "false"
+          build_apk: "true"
+          publish_play: "false"
+          publish_github: "false"
+          sign_release: "false"
+
+      - name: Keep APK and free disk for the emulator
+        if: env.APK_RUN_ID == ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK=$(find android/app/build/outputs/apk/release -name '*.apk' | head -n1)
+          [ -n "$APK" ] || { echo "::error::No APK built"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/apk"
+          cp "$APK" "$RUNNER_TEMP/apk/app-release.apk"
+          rm -rf node_modules android ~/.gradle/caches || true
+          df -h "$RUNNER_TEMP" | tail -n1
+
+      - name: Upload APK (reusable with apk_run_id)
+        if: env.APK_RUN_ID == ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-emulator-apk
+          path: ${{ runner.temp }}/apk/app-release.apk
+          retention-days: 7
+
+      - name: Download APK of run ${{ env.APK_RUN_ID }}
+        if: env.APK_RUN_ID != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: android-emulator-apk
+          run-id: ${{ env.APK_RUN_ID }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/apk
+
+      - name: Enable KVM
+        shell: bash
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - name: Pillow (widget crops)
+        continue-on-error: true
+        run: python3 -m pip install --quiet --user pillow
+
+      - name: Emulator captures (API 34, x86_64)
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          APK_PATH: ${{ runner.temp }}/apk/app-release.apk
+          APP_DISPLAY_NAME: ${{ steps.cfg.outputs.display_name }}
+          APP_API: ${{ steps.cfg.outputs.api }}
+          # Test user of the screen smokes (staging/dev). Masked by Actions; the script never prints it.
+          SMOKE_ADMIN_USERNAME: ${{ secrets.SMOKE_ADMIN_USERNAME }}
+          SMOKE_ADMIN_PASSWORD: ${{ secrets.SMOKE_ADMIN_PASSWORD }}
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disk-size: 4096M
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot-save
+          disable-animations: true
+          script: python3 .emulator-tools/scripts/android-emulator/capture.py
+
+      - name: Job summary
+        if: always()
+        shell: bash
+        run: |
+          [ -f "$SCREENS_DIR/summary.md" ] && cat "$SCREENS_DIR/summary.md" >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Upload screens
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-screens-${{ github.run_id }}
+          path: ${{ env.SCREENS_DIR }}
+          retention-days: 14
+          if-no-files-found: warn
