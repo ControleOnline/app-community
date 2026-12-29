@@ -1,40 +1,31 @@
 {
-  "version": "1.10.341",
-  "rc": 2,
-  "branch": "rc/1.10.341-rc.2",
+  "version": "1.10.342",
+  "rc": 1,
+  "branch": "rc/1.10.342-rc.1",
   "target": "master",
-  "baseMaster": "00af81708b2301009b07d10cffa4191b36848701",
-  "baseTag": "v1.10.339",
+  "baseMaster": "e01d1745dd93bdcd23178680decba4a009631951",
+  "baseTag": "v1.10.341",
   "tasks": [
-    2393,
-    196,
-    383
+    2407
   ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "00af81708b2301009b07d10cffa4191b36848701"
+    "ControleOnline/app-community": "e01d1745dd93bdcd23178680decba4a009631951"
   },
   "modules": {
-    "@controleonline/ui-ppc": "1.0.143",
-    "@controleonline/ui-common": "1.2.211"
+    "@controleonline/ui-tasks": "1.1.68",
+    "@controleonline/ui-crm": "1.0.125",
+    "@controleonline/ui-support": "1.0.24"
   },
   "taskCommits": {
-    "ControleOnline/app-community#2393": [
-      "4f2b30b0 (cherry-pick): realtime também pelo Firebase Realtime Database no Android e no build web"
-    ],
-    "ControleOnline/ui-ppc#196": [
-      "ui-ppc 1.0.143 (= 1.0.142, mesmo código, master 805c7061): Reconferir no topo ao lado da impressora, cards 3/2/1 por linha, Já separado contando embalados, lentidão câmera/foto/lista"
-    ],
-    "ControleOnline/ui-common#383": [
-      "ui-common 1.2.211: ouvinte Firebase Realtime (#384) e pedaço/pausa do Bluetooth na impressora (#2382)"
+    "ControleOnline/app-community#2407": [
+      "5acaca13 (só os três pins, aplicados sobre a master): telas de tickets, atendimento e IA vindas do ui-tasks (ui-tasks#13, ui-crm#160, ui-support#16)"
     ]
   },
-  "validation": "Build único pedido pelo Kim (CON-1814): master 1.10.340 (build cancelado) + #2393 + ui-ppc 1.0.143 + ui-common 1.2.211. Tarballs 1.0.142 e 1.0.143 conferidos idênticos (só a versão difere). Native Build Checks do #2393 verde (run 52552929505). rc.2: pins de ui-common nos patches/*.json 1.2.208->1.2.211 (deploy 52592015710 falhou no overlay; arquivos alvo idênticos por sha256).",
-  "force_deploy": true,
+  "validation": "Master 1.10.341 + #2407. Build web local do Gestor concluído; 7 telas (suporte, IA, ticket de suporte, funil, oportunidades, ticket comercial, configurações) abertas sem erro contra API simulada.",
+  "force_deploy": false,
   "coveredIssues": [
-    "ControleOnline/app-community#2393",
-    "ControleOnline/ui-ppc#196",
-    "ControleOnline/ui-common#383"
+    "ControleOnline/app-community#2407"
   ]
 }
