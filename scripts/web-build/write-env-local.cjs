@@ -33,7 +33,11 @@ function resolveZoom(buildZoom, sample) {
  * heredoc before #2142. APP_TYPE is not written: the runtime reads it from
  * people_domain.app_type (GET /people/company/default).
  */
-function renderEnvLocal({api, socket, domain, zoom, vapidKey, sample}) {
+// Public identifiers of the Realtime Database project (app-community#2393), read by ui-common.
+const MESSAGING_KEYS = ['API_KEY', 'APP_ID', 'PROJECT_ID', 'AUTH_DOMAIN']
+  .map(name => `EXPO_PUBLIC_FIREBASE_MESSAGING_${name}`);
+
+function renderEnvLocal({api, socket, domain, zoom, vapidKey, messaging = {}, sample}) {
   const apiUrl = requiredUrl('API_ENTRYPOINT', api);
   const socketUrl = requiredUrl('SOCKET', socket);
   const lines = [
@@ -51,6 +55,10 @@ function renderEnvLocal({api, socket, domain, zoom, vapidKey, sample}) {
     '  // APP_TYPE not written — runtime defaultCompany.appType',
     `  ZOOM: ${resolveZoom(zoom, sample)},`,
     `  FIREBASE_WEB_VAPID_KEY: '${vapid}',`,
+    ...MESSAGING_KEYS.flatMap(key => {
+      const value = String(messaging[key] || '').replace(/[^A-Za-z0-9_:.-]/g, '');
+      return value ? [`  ${key}: '${value}',`] : [];
+    }),
     // Read at runtime, as before. Expo only inlines EXPO_PUBLIC_* in web
     // bundles, so on web these stay empty; New Relic is configured per company.
     '  NEW_RELIC: {',
@@ -85,6 +93,7 @@ if (require.main === module) {
     domain: process.env.WEB_DOMAIN,
     zoom: process.env.BUILD_ZOOM,
     vapidKey: process.env.FIREBASE_WEB_VAPID_KEY,
+    messaging: process.env,
   });
   console.log('env.local.js written:', file);
 }

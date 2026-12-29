@@ -1,35 +1,40 @@
 {
-  "version": "1.10.340",
+  "version": "1.10.341",
   "rc": 1,
-  "branch": "rc/1.10.340-rc.1",
+  "branch": "rc/1.10.341-rc.1",
   "target": "master",
-  "baseMaster": "b6b5a0628c23faa9fac84fabe0553086f757ea38",
+  "baseMaster": "00af81708b2301009b07d10cffa4191b36848701",
   "baseTag": "v1.10.339",
   "tasks": [
-    192,
-    385
+    2393,
+    196,
+    383
   ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "b6b5a0628c23faa9fac84fabe0553086f757ea38"
+    "ControleOnline/app-community": "00af81708b2301009b07d10cffa4191b36848701"
   },
   "modules": {
-    "@controleonline/ui-ppc": "1.0.141",
-    "@controleonline/ui-common": "1.2.210"
+    "@controleonline/ui-ppc": "1.0.143",
+    "@controleonline/ui-common": "1.2.211"
   },
   "taskCommits": {
-    "ControleOnline/ui-ppc#192": [
-      "ui-ppc 1.0.141: botão Reconferir ao lado do imprimir; volta o pedido para a fila"
+    "ControleOnline/app-community#2393": [
+      "4f2b30b0 (cherry-pick): realtime também pelo Firebase Realtime Database no Android e no build web"
     ],
-    "ControleOnline/ui-common#385": [
-      "ui-common 1.2.210: configuração 'Permitir reconferir' no display (padrão sim)"
+    "ControleOnline/ui-ppc#196": [
+      "ui-ppc 1.0.143 (= 1.0.142, mesmo código, master 805c7061): Reconferir no topo ao lado da impressora, cards 3/2/1 por linha, Já separado contando embalados, lentidão câmera/foto/lista"
+    ],
+    "ControleOnline/ui-common#383": [
+      "ui-common 1.2.211: ouvinte Firebase Realtime (#384) e pedaço/pausa do Bluetooth na impressora (#2382)"
     ]
   },
-  "validation": "master 1.10.339 + ui-ppc 1.0.141 + ui-common 1.2.210. Pedido do Kim 29/12 (Reconferir no tablet do Jagunços); merges dos RCs de tela aprovados pelo Kim.",
+  "validation": "Build único pedido pelo Kim (CON-1814): master 1.10.340 (build cancelado) + #2393 + ui-ppc 1.0.143 + ui-common 1.2.211. Tarballs 1.0.142 e 1.0.143 conferidos idênticos (só a versão difere). Native Build Checks do #2393 verde (run 52552929505).",
   "force_deploy": true,
   "coveredIssues": [
-    "ControleOnline/ui-ppc#192",
-    "ControleOnline/ui-common#385"
+    "ControleOnline/app-community#2393",
+    "ControleOnline/ui-ppc#196",
+    "ControleOnline/ui-common#383"
   ]
 }
