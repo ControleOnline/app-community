@@ -1,31 +1,32 @@
 {
-  "version": "1.10.342",
+  "version": "1.10.343",
   "rc": 1,
-  "branch": "rc/1.10.342-rc.1",
+  "branch": "rc/1.10.343-rc.1",
   "target": "master",
-  "baseMaster": "e01d1745dd93bdcd23178680decba4a009631951",
-  "baseTag": "v1.10.341",
+  "baseMaster": "55256207aad8e4ebcca7aa9aaeb8acc2c3ecfe01",
+  "baseTag": "v1.10.342",
   "tasks": [
-    2407
+    383
   ],
-  "taskRepository": "ControleOnline/app-community",
+  "taskRepository": "ControleOnline/ui-common",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "e01d1745dd93bdcd23178680decba4a009631951"
+    "ControleOnline/app-community": "55256207aad8e4ebcca7aa9aaeb8acc2c3ecfe01"
   },
   "modules": {
-    "@controleonline/ui-tasks": "1.1.68",
-    "@controleonline/ui-crm": "1.0.125",
-    "@controleonline/ui-support": "1.0.24"
+    "@controleonline/ui-common": "1.2.212"
   },
   "taskCommits": {
     "ControleOnline/app-community#2407": [
       "5acaca13 (só os três pins, aplicados sobre a master): telas de tickets, atendimento e IA vindas do ui-tasks (ui-tasks#13, ui-crm#160, ui-support#16)"
     ]
   },
-  "validation": "Master 1.10.341 + #2407. Build web local do Gestor concluído; 7 telas (suporte, IA, ticket de suporte, funil, oportunidades, ticket comercial, configurações) abertas sem erro contra API simulada.",
-  "force_deploy": false,
+  "validation": "master 1.10.342 (== arvore de staging) + pin ui-common 1.2.211 -> 1.2.212 (npm dev d5e96d86 = 1.2.211 + so arquivos websocket* do PR #391, mesmo build que QA validou no dev 40ce50b8) e travas de versao dos 9 patches; nenhum overlay aponta para websocket*. Gates QA/Security/Design-UX aceitos em ui-common#383.",
+  "force_deploy": true,
   "coveredIssues": [
-    "ControleOnline/app-community#2407"
+    "ControleOnline/ui-common#383"
+  ],
+  "preservedTasks": [
+    2407
   ]
 }
