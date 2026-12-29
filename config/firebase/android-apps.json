@@ -1,0 +1,8 @@
+{
+  "_comment": "Public Firebase Android app ids of project controle-online (they ship inside every APK; no keys here). The build adds the app for PACKAGE_NAME to google-services.json when the secret lacks it, reusing the project's Android key, which has no app restriction.",
+  "project_number": "576180805339",
+  "apps": {
+    "br.com.jaguncos.manager": "1:576180805339:android:65a07db04c33c8c8a136fe",
+    "br.com.jaguncos.ppc": "1:576180805339:android:cfaa454229da9e6aa136fe"
+  }
+}
