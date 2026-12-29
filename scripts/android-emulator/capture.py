@@ -249,6 +249,35 @@ def home():
     sleep(2)
 
 
+def resumed_package():
+    text = shell('dumpsys activity activities', check=False, quiet=True)
+    for key in ('topResumedActivity', 'mResumedActivity', 'ResumedActivity'):
+        match = re.search(key + r'[^\n]*?\bu\d+ ([\w.]+)/', text)
+        if match:
+            return match.group(1)
+    return ''
+
+
+def back_to_launcher():
+    """Leave the app with BACK instead of HOME after a widget drop.
+
+    Pixel Launcher (Launcher3) receives the configure activity's result in its ProxyActivityStarter,
+    which only resumes when the task above it goes away. BACK on the app's root moves the app task
+    back and resumes the proxy, so RESULT_OK lands and the widget stays. HOME resumes the launcher's
+    own task instead, the proxy is finished with RESULT_CANCELED and the bound widget is deleted
+    ("appWidgetId (EXTRA_APPWIDGET_ID) was not returned"), as seen in run 52503730553.
+    """
+    own = state['package']
+    for _ in range(4):
+        if resumed_package() != own:
+            break
+        shell('input keyevent KEYCODE_BACK', check=False)
+        sleep(2)
+    top = resumed_package()
+    log(f'after BACK the resumed package is {top or "unknown"}')
+    sleep(2)
+
+
 def write_text(name, content):
     with open(os.path.join(OUT, name), 'w', encoding='utf-8') as handle:
         handle.write(redact(content))
@@ -491,8 +520,7 @@ def add_widget(size, widget_label):
     if allow:  # bind permission dialog of some launchers
         tap(allow)
         sleep(3)
-    home()
-    sleep(2)
+    back_to_launcher()
     after = len(widget_hosts(dump()[0]))
     bound_after = bound_widgets()
     debug_capture(f'widget-{size}-4-home')
@@ -541,10 +569,18 @@ def capture_home(prefix, note):
     set_night(False)
 
 
+def on_config_page(nodes):
+    """DashboardWidgetConfigPage header (#2253 texts). Checkable nodes alone also match the home period chips."""
+    return bool(find_text(nodes, r'widget do painel|escolha o que este widget mostra|salvar widget'))
+
+
+def is_card_checkbox(node):
+    return 'CheckBox' in (node.get('class') or '')
+
+
 def configure_open_page(index):
     """The app is on DashboardWidgetConfigPage: pick the first cards and save."""
-    page, nodes = wait_for(lambda n: find(n, lambda node: node.get('checkable') == 'true'
-                                          or 'CheckBox' in (node.get('class') or '')), timeout=60)
+    page, nodes = wait_for(lambda n: on_config_page(n) and find(n, is_card_checkbox), timeout=60)
     if not page:
         raise RuntimeError('widget configuration page did not show its options')
     for dark in (False, True):
@@ -554,7 +590,8 @@ def configure_open_page(index):
             screenshot(f'03-widget-configuracao-{theme}', f'Configuration page (launcher "configure") · tema {theme}')
     set_night(False)
     nodes, _ = dump()
-    boxes = [node for node in nodes if node.get('checkable') == 'true' or 'CheckBox' in (node.get('class') or '')]
+    boxes = [node for node in nodes if is_card_checkbox(node)] or \
+        [node for node in nodes if node.get('checkable') == 'true']
     for box in boxes[:4]:
         if box.get('checked') != 'true':
             tap(box)
@@ -582,7 +619,7 @@ def scenario_widget():
     configured = 0
     for index in range(len(WIDGET_SIZES)):
         nodes, _ = dump()
-        on_config = find(nodes, lambda node: node.get('checkable') == 'true' or 'CheckBox' in (node.get('class') or ''))
+        on_config = on_config_page(nodes)
         if not on_config:
             # Pending launches keep only the latest widget: open the others from their "Toque para configurar".
             home()
