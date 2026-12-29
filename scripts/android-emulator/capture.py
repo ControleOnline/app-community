@@ -125,10 +125,14 @@ def dump():
         raw = ''
         if not dumper['active']:
             shell('rm -f /sdcard/co-ui.xml', check=False)
-            output = shell('uiautomator dump --compressed /sdcard/co-ui.xml', check=False, timeout=60)
+            result = subprocess.run(['adb', 'shell', 'uiautomator dump --compressed /sdcard/co-ui.xml'],
+                                    capture_output=True, text=True, timeout=60)
             raw = adb('exec-out', 'cat', '/sdcard/co-ui.xml', check=False)
-            if '<hierarchy' not in raw and 'idle' in output.lower() and not dumper['failed']:
-                log(f'uiautomator dump: {output.strip()[:120]}')
+            # The "could not get idle state" error goes to stderr (run 52493649172 never saw it in stdout),
+            # so any dump without a hierarchy switches to uiautomator2.
+            if '<hierarchy' not in raw and not dumper['failed']:
+                output = (result.stdout + ' ' + result.stderr).strip()
+                log(f'uiautomator dump returned no hierarchy ({output[:120] or "no output"}); trying uiautomator2')
                 dumper['active'] = True
         if dumper['active']:
             raw = u2_dump()
@@ -348,17 +352,36 @@ def locate_widget(widget_label):
     raise RuntimeError(f'widget "{widget_label}" not found in the picker')
 
 
-def drag_to_home(node):
-    """Fallback when the picker has no "Add" button: long-press the preview and drop it on the workspace."""
-    x, y = center(node)
+def preview_point(nodes, name_node):
+    """Center of the widget preview image: the WidgetCell area above the widget name.
+
+    Pixel Launcher (API 34) only starts a drag from the preview; the name label ignores long-press.
+    """
+    nx, ny = center(name_node)
+    cell = find(nodes, lambda n: 'WidgetCell' in (n.get('class') or '')
+                and n['box'][0] <= nx <= n['box'][2] and n['box'][1] <= ny <= n['box'][3])
+    if not cell or name_node['box'][1] - cell['box'][1] < 40:
+        return nx, max(ny - 150, 0)
+    return (cell['box'][0] + cell['box'][2]) // 2, (cell['box'][1] + name_node['box'][1]) // 2
+
+
+def drag_to_home(nodes, node, drop_ratio):
+    """The picker has no "Add" button: long-press the preview and drop it on the workspace.
+
+    One `input draganddrop` gesture (long-press, then move) keeps a single down time; separate
+    `input motionevent` calls each start a new gesture and the launcher never began a drag (run 52493649172).
+    """
+    x, y = preview_point(nodes, node)
     width, height = screen_size()
-    shell(f'input motionevent DOWN {x} {y}')
-    sleep(2)
-    for step in range(1, 11):
-        shell(f'input motionevent MOVE {x + (width // 2 - x) * step // 10} {y + (int(height * 0.3) - y) * step // 10}')
-        sleep(0.2)
-    sleep(1)
-    shell(f'input motionevent UP {width // 2} {int(height * 0.3)}')
+    target = (width // 2, int(height * drop_ratio))
+    output = shell(f'input draganddrop {x} {y} {target[0]} {target[1]} 2500', check=False, timeout=60)
+    if 'error' in output.lower() or 'unknown' in output.lower():
+        log(f'input draganddrop unavailable ({output.strip()[:80]}); using uiautomator2 drag')
+        import uiautomator2
+        device = dumper['u2'] or uiautomator2.connect()
+        dumper['u2'] = device
+        device.swipe_points([(x, y), (x, y), (target[0], target[1])], 1.5)
+    log(f'dragged preview from {x},{y} to {target[0]},{target[1]}')
 
 
 def add_widget(size, widget_label):
@@ -367,7 +390,9 @@ def add_widget(size, widget_label):
     open_widget_picker()
     node = locate_widget(widget_label)
     debug_capture(f'widget-{size}-1-picker')
-    tap(node)
+    picker_nodes, _ = dump()
+    node = find_text(picker_nodes, re.escape(widget_label), exact=True) or node
+    tap(preview_point(picker_nodes, node))
     sleep(2)
     nodes, _ = dump()
     debug_capture(f'widget-{size}-2-preview-tapped')
@@ -375,7 +400,10 @@ def add_widget(size, widget_label):
     if add:
         tap(add)
     else:
-        drag_to_home(node)
+        # Tapping a preview only shows a "touch & hold" hint on Pixel Launcher; drag it instead.
+        nodes, _ = dump()
+        node = find_text(nodes, re.escape(widget_label), exact=True) or node
+        drag_to_home(nodes, node, 0.3 if size == '2x1' else 0.55)
     sleep(4)
     debug_capture(f'widget-{size}-3-after-add')
     # The configure activity brings the app forward ("toque para configurar"); go back to the launcher.
