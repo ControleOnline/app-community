@@ -172,9 +172,9 @@ jobs:
           sudo udevadm trigger --name-match=kvm
           ls -l /dev/kvm
 
-      - name: Pillow (widget crops)
-        continue-on-error: true
-        run: python3 -m pip install --quiet --user pillow
+      # uiautomator2 dumps the UI while React Native keeps animating (`uiautomator dump` needs an idle UI).
+      - name: Python helpers (UI dumps, widget crops)
+        run: python3 -m pip install --quiet --user uiautomator2 pillow
 
       - name: Emulator captures (API 34, x86_64)
         uses: reactivecircus/android-emulator-runner@v2

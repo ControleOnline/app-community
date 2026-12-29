@@ -31,7 +31,7 @@ APP_NAME = os.environ.get('APP_DISPLAY_NAME', 'Gestor')
 WIDGET_SIZES = [('2x1', 'Painel'), ('4x2', 'Painel (grande)')]
 SECRETS = [value for value in (USER, PASSWORD) if value]
 
-state = {'sensitive': False, 'package': '', 'shots': [], 'notes': []}
+state = {'sensitive': False, 'package': '', 'shots': [], 'notes': [], 'missing_widgets': 0}
 
 
 def log(message):
@@ -80,19 +80,61 @@ def parse_bounds(text):
     return tuple(numbers) if len(numbers) == 4 else (0, 0, 0, 0)
 
 
+dumper = {'u2': None, 'active': False, 'failed': False}
+
+
+def u2_dump():
+    """uiautomator2 reads the hierarchy without waiting for an idle UI thread.
+
+    `uiautomator dump` gives up with "could not get idle state" while a React Native screen keeps
+    animating (the runtime footer marquee does), so every dump of the app came back empty (run 52485550665).
+    """
+    if dumper['failed']:
+        return ''
+    try:
+        if dumper['u2'] is None:
+            import uiautomator2
+            dumper['u2'] = uiautomator2.connect()
+            log('switched UI dumps to uiautomator2')
+        return dumper['u2'].dump_hierarchy(compressed=True)
+    except Exception as error:  # noqa: BLE001 - fall back to `uiautomator dump`
+        dumper['failed'] = True
+        dumper['active'] = False
+        log(f'uiautomator2 unavailable: {redact(str(error))[:200]}')
+        return ''
+
+
+def parse_dump(raw):
+    nodes = []
+
+    def walk(element, parent_package):
+        for child in element.findall('node'):
+            attributes = dict(child.attrib)
+            attributes['box'] = parse_bounds(attributes.get('bounds'))
+            attributes['parent_package'] = parent_package
+            nodes.append(attributes)
+            walk(child, attributes.get('package', ''))
+
+    walk(ET.fromstring(raw), '')
+    return nodes
+
+
 def dump():
-    """UI hierarchy as a flat list of nodes. Retries: uiautomator refuses while the screen animates."""
-    for attempt in range(6):
-        shell('rm -f /sdcard/co-ui.xml', check=False)
-        shell('uiautomator dump --compressed /sdcard/co-ui.xml', check=False, timeout=60)
-        raw = adb('exec-out', 'cat', '/sdcard/co-ui.xml', check=False)
-        if raw.strip().startswith('<?xml'):
-            nodes = []
-            for element in ET.fromstring(raw).iter('node'):
-                attributes = dict(element.attrib)
-                attributes['box'] = parse_bounds(attributes.get('bounds'))
-                nodes.append(attributes)
-            return nodes, raw
+    """UI hierarchy as a flat list of nodes (each knows its parent's package)."""
+    for attempt in range(5):
+        raw = ''
+        if not dumper['active']:
+            shell('rm -f /sdcard/co-ui.xml', check=False)
+            output = shell('uiautomator dump --compressed /sdcard/co-ui.xml', check=False, timeout=60)
+            raw = adb('exec-out', 'cat', '/sdcard/co-ui.xml', check=False)
+            if '<hierarchy' not in raw and 'idle' in output.lower() and not dumper['failed']:
+                log(f'uiautomator dump: {output.strip()[:120]}')
+                dumper['active'] = True
+        if dumper['active']:
+            raw = u2_dump()
+        if '<hierarchy' in raw:
+            raw = raw[raw.index('<'):]
+            return parse_dump(raw), raw
         sleep(1 + attempt)
     return [], ''
 
@@ -150,6 +192,22 @@ def screenshot(name, note=''):
     state['shots'].append((f'{name}.png', note))
     log(f'captured {name}.png')
     return path
+
+
+def debug_capture(step):
+    """Screenshot + UI dump of an intermediate step into debug/ (never while credentials may show)."""
+    if state['sensitive']:
+        return
+    folder = os.path.join(OUT, 'debug')
+    os.makedirs(folder, exist_ok=True)
+    try:
+        with open(os.path.join(folder, f'{step}.png'), 'wb') as handle:
+            handle.write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True, timeout=60).stdout)
+        _, raw = dump()
+        if raw:
+            write_text(os.path.join('debug', f'{step}.xml'), raw)
+    except Exception as error:  # noqa: BLE001 - debug evidence is best effort
+        log(f'debug capture {step} failed: {error}')
 
 
 def set_night(enabled):
@@ -304,17 +362,22 @@ def drag_to_home(node):
 
 
 def add_widget(size, widget_label):
+    home()
+    before = len(widget_hosts(dump()[0]))
     open_widget_picker()
     node = locate_widget(widget_label)
+    debug_capture(f'widget-{size}-1-picker')
     tap(node)
     sleep(2)
     nodes, _ = dump()
-    add = find_text(nodes, r'add|adicionar|add to home screen', exact=True)
+    debug_capture(f'widget-{size}-2-preview-tapped')
+    add = find_text(nodes, r'add|adicionar|add to home screen|adicionar à tela inicial', exact=True)
     if add:
         tap(add)
     else:
         drag_to_home(node)
     sleep(4)
+    debug_capture(f'widget-{size}-3-after-add')
     # The configure activity brings the app forward ("toque para configurar"); go back to the launcher.
     nodes, _ = dump()
     allow = find_text(nodes, r'create|criar|allow|permitir', exact=True)
@@ -322,12 +385,22 @@ def add_widget(size, widget_label):
         tap(allow)
         sleep(3)
     home()
-    state['notes'].append(f'widget {size} ("{widget_label}") added through the launcher picker')
+    sleep(2)
+    after = len(widget_hosts(dump()[0]))
+    debug_capture(f'widget-{size}-4-home')
+    placed = after > before
+    how = '"Add" button' if add else 'drag and drop'
+    state['notes'].append(f'widget {size} ("{widget_label}") ' + (f'placed on the home screen ({how})' if placed
+                          else f'NOT on the home screen after {how} (see debug/widget-{size}-*)'))
+    state['missing_widgets'] += 0 if placed else 1
+    log(f'widget {size}: {"placed" if placed else "missing"} ({before} -> {after} hosts)')
 
 
 def widget_hosts(nodes):
+    """Widget roots on the launcher: the app's RemoteViews nodes report the app package, the launcher does not."""
+    own = state['package']
     return [node for node in nodes if 'AppWidgetHostView' in (node.get('class') or '')
-            or (node.get('resource-id') or '').endswith('widget_host')]
+            or (own and node.get('package') == own and node.get('parent_package') not in ('', own))]
 
 
 def crop_widgets(source, prefix):
@@ -419,6 +492,8 @@ def scenario_widget():
     home()
     sleep(15)  # first fetch of the batch summary
     capture_home('04-widget-com-dados', f'Configured widgets ({configured}) with data')
+    if state['missing_widgets']:
+        raise RuntimeError(f'{state["missing_widgets"]} widget(s) did not reach the home screen')
 
 
 def deep_link_schemes():
