@@ -1,0 +1,306 @@
+"""Widget scenario: Gestor home-screen widget of app-community#2253 (2x1 and 4x2 through the launcher picker)."""
+import os
+import re
+
+from device import (OUT, APP_NAME, WIDGET_SIZES, state, dumper, log, shell, sleep, screen_size, dump, find,
+                    find_text, label, center, tap, long_press, type_text, wait_for, screenshot, debug_capture,
+                    set_night, home, back_to_launcher, write_text)
+from app import login, save_app_logs
+
+
+def open_widget_picker():
+    home()
+    width, height = screen_size()
+    for y in (int(height * 0.45), int(height * 0.35), int(height * 0.55)):
+        long_press(width // 2, y)
+        sleep(2)
+        nodes, _ = dump()
+        widgets = find_text(nodes, r'widgets?', exact=True)
+        if widgets:
+            tap(widgets)
+            sleep(3)
+            return
+        home()
+    raise RuntimeError('launcher menu without "Widgets"')
+
+
+def locate_widget(widget_label):
+    nodes, _ = dump()
+    search = find(nodes, lambda node: 'EditText' in (node.get('class') or ''))
+    if search:
+        tap(search)
+        sleep(1)
+        type_text(APP_NAME)
+        sleep(3)
+        shell('input keyevent KEYCODE_BACK', check=False)  # keyboard
+        sleep(1)
+    width, height = screen_size()
+    for _ in range(8):
+        nodes, _ = dump()
+        node = find_text(nodes, re.escape(widget_label), exact=True)
+        if node:
+            return node
+        header = find(nodes, lambda n: re.search(re.escape(APP_NAME), label(n), re.IGNORECASE)
+                      and 'EditText' not in (n.get('class') or ''))
+        if header and header.get('expanded') != 'true':
+            tap(header)
+            sleep(2)
+            continue
+        shell(f'input swipe {width // 2} {int(height * 0.8)} {width // 2} {int(height * 0.4)} 400')
+        sleep(2)
+    raise RuntimeError(f'widget "{widget_label}" not found in the picker')
+
+
+def preview_point(nodes, name_node):
+    """Center of the widget preview image: the WidgetCell area above the widget name.
+
+    Pixel Launcher (API 34) only starts a drag from the preview; the name label ignores long-press.
+    """
+    nx, ny = center(name_node)
+
+    def inside(outer, point):
+        return outer['box'][0] <= point[0] <= outer['box'][2] and outer['box'][1] <= point[1] <= outer['box'][3]
+
+    cell = find(nodes, lambda n: 'WidgetCell' in (n.get('class') or '') and inside(n, (nx, ny)))
+    if not cell:
+        return nx, max(ny - 150, 0)
+    # uiautomator2 dumps expose the preview itself (widget_preview_container / LauncherAppWidgetHostView,
+    # whose content-desc also matches the widget label): drag from its center (run 52497260110).
+    preview = find(nodes, lambda n: inside(cell, center(n)) and n is not cell and (
+        (n.get('resource-id') or '').endswith('widget_preview_container')
+        or 'AppWidgetHostView' in (n.get('class') or '')))
+    if preview:
+        return center(preview)
+    name = find(nodes, lambda n: (n.get('resource-id') or '').endswith('widget_name') and inside(cell, center(n)))
+    top = (name or name_node)['box'][1]
+    return (cell['box'][0] + cell['box'][2]) // 2, (cell['box'][1] + top) // 2
+
+
+def drag_to_home(nodes, node, drop_ratio):
+    """The picker has no "Add" button: long-press the preview and drop it on the workspace.
+
+    One `input draganddrop` gesture (long-press, then move) keeps a single down time; separate
+    `input motionevent` calls each start a new gesture and the launcher never began a drag (run 52493649172).
+    """
+    x, y = preview_point(nodes, node)
+    width, height = screen_size()
+    target = (width // 2, int(height * drop_ratio))
+    how = 'uiautomator2 hold-and-move'
+    try:
+        # Explicit 1.5 s hold on the preview (first segment does not move), then the move to the workspace;
+        # `input draganddrop` only waits the bare long-press timeout, which is borderline on the emulator.
+        import uiautomator2
+        device = dumper['u2'] or uiautomator2.connect()
+        dumper['u2'] = device
+        device.swipe_points([(x, y), (x, y), (x, y + 40), target, target], 4.0)
+    except Exception as error:  # noqa: BLE001 - fall back to the shell gesture
+        how = f'input draganddrop (uiautomator2 failed: {str(error)[:80]})'
+        shell(f'input draganddrop {x} {y} {target[0]} {target[1]} 2500', check=False, timeout=60)
+    log(f'dragged preview from {x},{y} to {target[0]},{target[1]} via {how}')
+
+
+def bound_widgets():
+    """Widget ids bound to the app's providers, from `dumpsys appwidget` (independent of UI dumps)."""
+    text = shell('dumpsys appwidget', check=False)
+    section = text.split('Widgets:', 1)[-1].split('Hosts:', 1)[0] if 'Widgets:' in text else ''
+    return len(re.findall(r'provider=ProviderId\{[^}]*' + re.escape(state['package']) + '/', section))
+
+
+def save_widget_logs(size):
+    """Launcher/AppWidget logcat lines and the appwidget dump: why a dropped widget did not stay."""
+    try:
+        lines = [line for line in shell('logcat -d -v time', check=False, timeout=60).splitlines()
+                 if re.search(r'appwidget|widget|launcher|configure|' + re.escape(state['package']), line, re.I)]
+        os.makedirs(os.path.join(OUT, 'debug'), exist_ok=True)
+        write_text(os.path.join('debug', f'widget-{size}-logcat.txt'), '\n'.join(lines[-400:]) + '\n')
+        write_text(os.path.join('debug', f'widget-{size}-dumpsys-appwidget.txt'),
+                   shell('dumpsys appwidget', check=False))
+    except Exception as error:  # noqa: BLE001 - best effort evidence
+        log(f'widget logs {size} failed: {error}')
+
+
+def add_widget(size, widget_label):
+    home()
+    shell('logcat -c', check=False)
+    before = len(widget_hosts(dump()[0]))
+    bound_before = bound_widgets()
+    open_widget_picker()
+    node = locate_widget(widget_label)
+    debug_capture(f'widget-{size}-1-picker')
+    picker_nodes, _ = dump()
+    node = find_text(picker_nodes, re.escape(widget_label), exact=True) or node
+    tap(preview_point(picker_nodes, node))
+    sleep(2)
+    nodes, _ = dump()
+    debug_capture(f'widget-{size}-2-preview-tapped')
+    add = find_text(nodes, r'add|adicionar|add to home screen|adicionar à tela inicial', exact=True)
+    if add:
+        tap(add)
+    else:
+        # Tapping a preview only shows a "touch & hold" hint on Pixel Launcher; drag it instead.
+        nodes, _ = dump()
+        node = find_text(nodes, re.escape(widget_label), exact=True) or node
+        drag_to_home(nodes, node, 0.3 if size == '2x1' else 0.55)
+    sleep(4)
+    debug_capture(f'widget-{size}-3-after-add')
+    # The configure activity brings the app forward ("toque para configurar"); go back to the launcher.
+    nodes, _ = dump()
+    allow = find_text(nodes, r'create|criar|allow|permitir', exact=True)
+    if allow:  # bind permission dialog of some launchers
+        tap(allow)
+        sleep(3)
+    back_to_launcher()
+    after = len(widget_hosts(dump()[0]))
+    bound_after = bound_widgets()
+    debug_capture(f'widget-{size}-4-home')
+    save_widget_logs(size)
+    log(f'widget {size}: bound ids {bound_before} -> {bound_after}')
+    placed = after > before or bound_after > bound_before
+    how = '"Add" button' if add else 'drag and drop'
+    state['notes'].append(f'widget {size} ("{widget_label}") ' + (f'placed on the home screen ({how})' if placed
+                          else f'NOT on the home screen after {how} (see debug/widget-{size}-*)'))
+    state['missing_widgets'] += 0 if placed else 1
+    log(f'widget {size}: {"placed" if placed else "missing"} ({before} -> {after} hosts)')
+
+
+def widget_hosts(nodes):
+    """Widget roots on the launcher: the app's RemoteViews nodes report the app package, the launcher does not."""
+    own = state['package']
+    return [node for node in nodes if 'AppWidgetHostView' in (node.get('class') or '')
+            or (own and node.get('package') == own and node.get('parent_package') not in ('', own))]
+
+
+def crop_widgets(source, prefix):
+    try:
+        from PIL import Image
+    except ImportError:
+        return
+    nodes, _ = dump()
+    found = widget_hosts(nodes)
+
+    def contains(outer, inner):
+        return outer is not inner and outer['box'][0] <= inner['box'][0] and outer['box'][1] <= inner['box'][1] \
+            and outer['box'][2] >= inner['box'][2] and outer['box'][3] >= inner['box'][3]
+
+    # Inner RemoteViews nodes also match: keep only outermost roots, one crop per widget.
+    roots = [host for host in found if not any(contains(other, host) for other in found)]
+    hosts = sorted({tuple(host['box']): host for host in roots}.values(),
+                   key=lambda node: (node['box'][2] - node['box'][0]) * (node['box'][3] - node['box'][1]))
+    if not hosts:
+        return
+    image = Image.open(source)
+    for index, host in enumerate(hosts[:2]):
+        size = '2x1' if index == 0 and len(hosts) > 1 else '4x2' if len(hosts) > 1 else 'widget'
+        name = f'{prefix}-{size}'
+        image.crop(host['box']).save(os.path.join(OUT, f'{name}.png'))
+        state['shots'].append((f'{name}.png', f'crop of {source.rsplit("/", 1)[-1]}'))
+
+
+def capture_home(prefix, note):
+    for dark in (False, True):
+        set_night(dark)
+        home()
+        sleep(4)
+        theme = 'escuro' if dark else 'claro'
+        path = screenshot(f'{prefix}-{theme}', f'{note} · tema {theme}')
+        crop_widgets(path, f'{prefix}-{theme}')
+    set_night(False)
+
+
+def on_config_page(nodes):
+    """DashboardWidgetConfigPage header (#2253 texts). Checkable nodes alone also match the home period chips."""
+    return bool(find_text(nodes, r'widget do painel|escolha o que este widget mostra|salvar widget'))
+
+
+def is_card_checkbox(node):
+    return 'CheckBox' in (node.get('class') or '')
+
+
+def config_load_error(nodes):
+    """DashboardWidgetConfigPage `load_error` state: the catalog request (/report/dashboard/cards?widget=1) failed."""
+    return bool(find_text(nodes, r'carregar as informa[cç][oõ]es do painel|tentar de novo'))
+
+
+def configure_open_page(index):
+    """The app is on DashboardWidgetConfigPage: pick the first cards and save."""
+    ready = lambda n: on_config_page(n) and (find(n, is_card_checkbox) or config_load_error(n))
+    page, nodes = wait_for(ready, timeout=60)
+    for _ in range(2):
+        if not (page and config_load_error(nodes)):
+            break
+        retry = find_text(nodes, r'tentar de novo')
+        if retry:
+            tap(retry)
+        sleep(10)
+        page, nodes = wait_for(ready, timeout=30)
+    if page and config_load_error(nodes):
+        # The app itself works; the API did not serve the widget catalog. Keep the error state as evidence.
+        save_app_logs('widget-config-logcat.txt')
+        for dark in (False, True):
+            set_night(dark)
+            theme = 'escuro' if dark else 'claro'
+            screenshot(f'03-widget-configuracao-erro-{theme}', f'Configuration page could not load the catalog · tema {theme}')
+        set_night(False)
+        raise RuntimeError('widget configuration page could not load the dashboard catalog '
+                           f'(GET /report/dashboard/cards?widget=1 on {os.environ.get("APP_API", "the API")}); '
+                           'is the #2253 backend deployed on that environment?')
+    if not page:
+        raise RuntimeError('widget configuration page did not show its options')
+    for dark in (False, True):
+        if index == 0:
+            set_night(dark)
+            theme = 'escuro' if dark else 'claro'
+            screenshot(f'03-widget-configuracao-{theme}', f'Configuration page (launcher "configure") · tema {theme}')
+    set_night(False)
+    nodes, _ = dump()
+    boxes = [node for node in nodes if is_card_checkbox(node)] or \
+        [node for node in nodes if node.get('checkable') == 'true']
+    for box in boxes[:4]:
+        if box.get('checked') != 'true':
+            tap(box)
+            sleep(1)
+    nodes, _ = dump()
+    save = find_text(nodes, r'salvar widget|salvar|save')
+    if not save:
+        width, height = screen_size()
+        shell(f'input swipe {width // 2} {int(height * 0.8)} {width // 2} {int(height * 0.2)} 400')
+        sleep(2)
+        nodes, _ = dump()
+        save = find_text(nodes, r'salvar widget|salvar|save')
+    if not save:
+        raise RuntimeError('save button not found on the configuration page')
+    tap(save)
+    sleep(5)
+
+
+def scenario_widget():
+    for size, widget_label in WIDGET_SIZES:
+        add_widget(size, widget_label)
+    sleep(3)
+    capture_home('01-widget-sem-sessao', 'Widgets 2x1 and 4x2 before login (sem dados: "Entre no app")')
+    login()
+    configured = 0
+    for index in range(len(WIDGET_SIZES)):
+        nodes, _ = dump()
+        on_config = on_config_page(nodes)
+        if not on_config:
+            # Pending launches keep only the latest widget: open the others from their "Toque para configurar".
+            home()
+            sleep(2)
+            if index == 0:
+                capture_home('02-widget-sem-configuracao', 'Widgets after login, not configured yet')
+            nodes, _ = dump()
+            pending = find_text(nodes, r'toque para configurar|escolha o que este widget mostra|tap to configure')
+            if not pending:
+                break
+            tap(pending)
+            sleep(6)
+        configure_open_page(configured)
+        configured += 1
+    if not configured:
+        raise RuntimeError('no widget reached the configuration page')
+    home()
+    sleep(15)  # first fetch of the batch summary
+    capture_home('04-widget-com-dados', f'Configured widgets ({configured}) with data')
+    if state['missing_widgets']:
+        raise RuntimeError(f'{state["missing_widgets"]} widget(s) did not reach the home screen')
