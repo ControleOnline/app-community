@@ -57,8 +57,8 @@ jobs:
     timeout-minutes: 120
     env:
       APP_DOMAIN: ${{ inputs.app_domain || 'https://manager.controleonline.com' }}
-      TARGET_REF: ${{ inputs.ref || 'a0aae6095f04d01cd22d48e3af65e7bfd0692539' }}
-      SCENARIO: ${{ inputs.scenario || 'widget' }}
+      TARGET_REF: ${{ inputs.ref || github.sha }}
+      SCENARIO: ${{ inputs.scenario || 'screen:home' }}
       API_ENVIRONMENT: ${{ inputs.api_environment || 'staging' }}
       APK_RUN_ID: ${{ inputs.apk_run_id || '' }}
     steps:
