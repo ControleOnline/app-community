@@ -204,3 +204,13 @@ test('the widget highlight reads series and variation from the same summary call
   }
   assert.doesNotMatch(readWidget('res/layout/co_dashboard_widget_small.xml'), /co_widget_metric_2/);
 });
+
+test('the configure step hands the widget back to the launcher without opening the app', () => {
+  // Design/UX rejection on #2253: starting the app task before finish() let Home drop the new widget.
+  const source = readWidget('templates/DashboardWidgetLaunchActivity.kt.template');
+  const configure = source.slice(source.indexOf('ACTION_APPWIDGET_CONFIGURE) {'), source.indexOf('if (ownWidget)'));
+  assert.match(configure, /setResult\(RESULT_OK, Intent\(\)\.putExtra\(AppWidgetManager\.EXTRA_APPWIDGET_ID, appWidgetId\)\)/);
+  assert.match(configure, /DashboardWidgetUpdater\.render\(/);
+  assert.match(configure, /finish\(\)\s*return/);
+  assert.doesNotMatch(configure, /startActivity|getLaunchIntentForPackage|setPending/);
+});
