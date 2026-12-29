@@ -49,8 +49,8 @@ import OrderHistoryRowActions from './OrderHistoryRowActions';
 import OrderHistoryMarkAsPaidModal from './OrderHistoryMarkAsPaidModal';
 import OrderHistoryCard from './OrderHistoryCard';
 import usePurchaseSupplierLabels from './usePurchaseSupplierLabels';
-import PurchaseHistoryNotice from './PurchaseHistoryNotice';
-import { buildLast12MonthsPeriod } from '../../utils/orderHistoryQuery';
+import { PurchaseHistoryNoticeContext, usePurchaseHistoryNotice } from './PurchaseHistoryNotice';
+import { translatePurchaseLabel } from '../../utils/purchaseLabels';
 import useOrderCancellation from './useOrderCancellation';
 import useOrderHistoryFilters from './useOrderHistoryFilters';
 
@@ -296,11 +296,8 @@ export default function OrderHistoryPage({ navigation, route, operationalCompany
   );
   const purchaseSuppliersById = usePurchaseSupplierLabels(orders, peopleActions);
   purchaseSuppliersRef.current = purchaseSuppliersById;
-  const historyRequestSignature = useMemo(() => JSON.stringify(historyRequestParams || {}), [historyRequestParams]);
-  const showLast12Months = useCallback(() => {
-    applyHistoryFilters({ ...historyFilters, alterDate: buildLast12MonthsPeriod() });
-  }, [applyHistoryFilters, historyFilters]);
-  const retryHistory = useCallback(() => orderActions.setReload?.(true), [orderActions]);
+  const purchaseNotice = usePurchaseHistoryNotice({enabled: isPurchaseTab && showAdvancedFilters, ordersGetters, orders,
+    historyFilters, historyRequestParams, applyHistoryFilters, orderActions, themeColors});
 
   const orderToolbarActions = useMemo(
     () => [
@@ -429,17 +426,8 @@ export default function OrderHistoryPage({ navigation, route, operationalCompany
           storeName="orders"
         /> : null}
 
-        {isPurchaseTab && showAdvancedFilters ? <PurchaseHistoryNotice
-          error={ordersGetters.error}
-          isLoading={Boolean(ordersGetters.isLoadingList)}
-          itemsCount={orders.length}
-          requestSignature={historyRequestSignature}
-          periodShortcut={historyFilters?.alterDate?.shortcut}
-          onShowLast12Months={showLast12Months}
-          onRetry={retryHistory}
-          themeColors={themeColors}
-        /> : null}
-
+        {/* The purchase empty/error notice is the table's own empty state: one message, never next to the default one. */}
+        <PurchaseHistoryNoticeContext.Provider value={purchaseNotice.props}>
         <View style={styles.tableWrap}>
           <DefaultTable
             paginationMode={isSingleItemHistory ? "infinite" : "pages"}
@@ -450,7 +438,9 @@ export default function OrderHistoryPage({ navigation, route, operationalCompany
             showToolbarActions={!isSingleItemHistory}
             showAdministrativeTools={!isSingleItemHistory}
             pageSize={20}
-            addLabel={isPurchaseTab ? 'Nova compra' : 'Novo pedido'}
+            addLabel={translatePurchaseLabel(isPurchaseTab ? 'newPurchase' : 'newOrder')}
+            addShortLabel={isPurchaseTab ? translatePurchaseLabel('newPurchase') : ''}
+            emptyComponent={purchaseNotice.emptyComponent}
             rowActionsWidth={210}
             footerComponent={isSingleItemHistory ? null : OrderHistoryCompactFooter}
             accentColor={themeColors.primary}
@@ -464,7 +454,7 @@ export default function OrderHistoryPage({ navigation, route, operationalCompany
             requestParams={historyRequestParams}
             renderCard={renderCard}
             showSearch={isSingleItemHistory || showAdvancedFilters}
-            searchPlaceholder={isPurchaseTab ? 'Buscar por ID ou fornecedor' : 'Buscar por ID ou cliente'}
+            searchPlaceholder={translatePurchaseLabel(isPurchaseTab ? 'searchPurchasesPlaceholder' : 'searchOrdersPlaceholder')}
             getOptionsForColumn={getExternalFilterOptions}
             showRowActions={showOrderHistoryRowActions}
             showToolbar={showHistoryToolbar && !(isSingleItemHistory && renderOperationalHeader)}
@@ -475,6 +465,7 @@ export default function OrderHistoryPage({ navigation, route, operationalCompany
             visibleColumnsPreferenceKey={isSingleItemHistory ? "orders:pos:single-item" : ORDER_HISTORY_TABLE_PREFERENCE_KEY}
           />
         </View>
+        </PurchaseHistoryNoticeContext.Provider>
       </View>
       <OrderCancelModal
         accentColor={themeColors.iconDanger}
