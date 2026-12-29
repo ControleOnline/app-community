@@ -267,6 +267,11 @@ def login():
     if not ready:
         raise RuntimeError('the app did not draw its first screen within 180 s')
     if not password_field(nodes):
+        # The splash/loading view is the app's own too: give the form time to show (run 52497260110
+        # assumed a session while the login form was still loading).
+        found, later = wait_for(password_field, timeout=45, step=3)
+        nodes = later if found else nodes
+    if not password_field(nodes):
         # A landing page may come before the form: follow its "Entrar" button.
         enter = find_text(nodes, r'entrar|login|sign in', exact=True)
         if enter:
@@ -358,11 +363,23 @@ def preview_point(nodes, name_node):
     Pixel Launcher (API 34) only starts a drag from the preview; the name label ignores long-press.
     """
     nx, ny = center(name_node)
-    cell = find(nodes, lambda n: 'WidgetCell' in (n.get('class') or '')
-                and n['box'][0] <= nx <= n['box'][2] and n['box'][1] <= ny <= n['box'][3])
-    if not cell or name_node['box'][1] - cell['box'][1] < 40:
+
+    def inside(outer, point):
+        return outer['box'][0] <= point[0] <= outer['box'][2] and outer['box'][1] <= point[1] <= outer['box'][3]
+
+    cell = find(nodes, lambda n: 'WidgetCell' in (n.get('class') or '') and inside(n, (nx, ny)))
+    if not cell:
         return nx, max(ny - 150, 0)
-    return (cell['box'][0] + cell['box'][2]) // 2, (cell['box'][1] + name_node['box'][1]) // 2
+    # uiautomator2 dumps expose the preview itself (widget_preview_container / LauncherAppWidgetHostView,
+    # whose content-desc also matches the widget label): drag from its center (run 52497260110).
+    preview = find(nodes, lambda n: inside(cell, center(n)) and n is not cell and (
+        (n.get('resource-id') or '').endswith('widget_preview_container')
+        or 'AppWidgetHostView' in (n.get('class') or '')))
+    if preview:
+        return center(preview)
+    name = find(nodes, lambda n: (n.get('resource-id') or '').endswith('widget_name') and inside(cell, center(n)))
+    top = (name or name_node)['box'][1]
+    return (cell['box'][0] + cell['box'][2]) // 2, (cell['box'][1] + top) // 2
 
 
 def drag_to_home(nodes, node, drop_ratio):
@@ -374,14 +391,18 @@ def drag_to_home(nodes, node, drop_ratio):
     x, y = preview_point(nodes, node)
     width, height = screen_size()
     target = (width // 2, int(height * drop_ratio))
-    output = shell(f'input draganddrop {x} {y} {target[0]} {target[1]} 2500', check=False, timeout=60)
-    if 'error' in output.lower() or 'unknown' in output.lower():
-        log(f'input draganddrop unavailable ({output.strip()[:80]}); using uiautomator2 drag')
+    how = 'uiautomator2 hold-and-move'
+    try:
+        # Explicit 1.5 s hold on the preview (first segment does not move), then the move to the workspace;
+        # `input draganddrop` only waits the bare long-press timeout, which is borderline on the emulator.
         import uiautomator2
         device = dumper['u2'] or uiautomator2.connect()
         dumper['u2'] = device
-        device.swipe_points([(x, y), (x, y), (target[0], target[1])], 1.5)
-    log(f'dragged preview from {x},{y} to {target[0]},{target[1]}')
+        device.swipe_points([(x, y), (x, y), (x, y + 40), target, target], 4.0)
+    except Exception as error:  # noqa: BLE001 - fall back to the shell gesture
+        how = f'input draganddrop (uiautomator2 failed: {str(error)[:80]})'
+        shell(f'input draganddrop {x} {y} {target[0]} {target[1]} 2500', check=False, timeout=60)
+    log(f'dragged preview from {x},{y} to {target[0]},{target[1]} via {how}')
 
 
 def add_widget(size, widget_label):
