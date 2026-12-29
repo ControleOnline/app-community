@@ -1,29 +1,29 @@
 {
-  "version": "1.10.337",
+  "version": "1.10.338",
   "rc": 1,
-  "branch": "rc/1.10.337-rc.1",
+  "branch": "rc/1.10.338-rc.1",
   "target": "master",
-  "baseMaster": "74da35d1b44624831be7973b1c37b505717c805b",
-  "baseTag": "v1.10.336",
+  "baseMaster": "4ae89bc8581b5f311b653b40f538fa942cecc50a",
+  "baseTag": "v1.10.337",
   "tasks": [
-    637
+    188
   ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "74da35d1b44624831be7973b1c37b505717c805b"
+    "ControleOnline/app-community": "4ae89bc8581b5f311b653b40f538fa942cecc50a"
   },
   "modules": {
-    "@controleonline/ui-ppc": "1.0.138"
+    "@controleonline/ui-ppc": "1.0.139"
   },
   "taskCommits": {
-    "ControleOnline/ui-ppc#185": [
-      "ui-ppc 1.0.138: etiqueta bipada vai para Embalados; Separados em cima, Embalados embaixo; lista vazia some; foco A separar → Separados → Embalados"
+    "ControleOnline/ui-ppc#188": [
+      "ui-ppc 1.0.139: quantidade grande no lugar do check (1 normal, >1 vermelho), foto pequena, toque abre detalhe"
     ]
   },
-  "validation": "master 1.10.336 + ui-ppc 1.0.138. URGENTE: Kim separando sem referência no tablet do Jagunços (29/12).",
+  "validation": "master 1.10.337 + ui-ppc 1.0.139. Pedido do Kim 29/12 14:37-14:51Z para o tablet do Jagunços; merge do RC do ui-ppc aprovado pelo Kim.",
   "force_deploy": true,
   "coveredIssues": [
-    "ControleOnline/ui-ppc#185"
+    "ControleOnline/ui-ppc#188"
   ]
 }
