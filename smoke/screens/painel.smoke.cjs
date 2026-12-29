@@ -23,11 +23,25 @@ const openCustomize = async (page, expect) => {
   await expect(page.getByTestId('dashboard-restore')).toBeVisible();
 };
 
+// The catalog cards point to Manager screens (OrderHistoryPage, ClientsIndex). The board only shows
+// cards whose screen is in the runtime menu, so the smoke opens it in the MANAGER app, where the
+// Painel button lives; the smoke session starts as ADMIN and the choice persists across page.goto.
+const useManagerApp = async (page, expect) => {
+  const picker = page.getByRole('button', {name: 'Selecionar tipo de app'}).first();
+  await expect(picker).toBeVisible({timeout: 30000});
+  if (/MANAGER/.test(await picker.innerText())) return;
+  await picker.click();
+  await page.getByText('MANAGER', {exact: true}).first().click();
+  await expect(picker).toContainText('MANAGER', {timeout: 30000});
+  await page.goto('/dashboard', {waitUntil: 'domcontentloaded'});
+};
+
 screenSmoke({
   name: 'painel',
   title: 'Painel geral',
   route: '/dashboard',
   ready: async (page, expect) => {
+    await useManagerApp(page, expect);
     await expect(board(page)).toBeVisible({timeout: 45000});
     await expect(page.getByRole('heading', {name: 'Painel geral'}).first()).toBeVisible();
     await expect(page.getByRole('button', {name: 'Hoje'}).first()).toBeVisible();
