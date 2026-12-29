@@ -162,9 +162,16 @@ def dismiss_system_dialog(nodes):
     close = find(nodes, lambda node: node.get('resource-id') == 'android:id/aerr_close')
     if not title or not (wait or close) or not SYSTEM_APPS.search(label(title)):
         return False
-    log(f'dismissed system dialog: {label(title)}')
-    tap(wait or close)
-    sleep(2)
+    # "Wait" kept Pixel Launcher hung in run 52517052889: the ANR came back every ~9 s, covered the login
+    # form while it was being filled and the password never reached the app. The first time we wait; when
+    # the same dialog comes back, "Close app" restarts the system app (the launcher relaunches by itself).
+    name = label(title)
+    seen = state.setdefault('system_dialogs', {})
+    seen[name] = seen.get(name, 0) + 1
+    button = close if (close and seen[name] > 1) else (wait or close)
+    log(f'dismissed system dialog ({"close" if button is close else "wait"}): {name}')
+    tap(button)
+    sleep(4 if button is close else 2)
     return True
 
 
@@ -206,17 +213,21 @@ def fill_field(index, node, value):
     Run 52500213272 focused the React Native fields but `input text` left both empty, so the login never
     left the form. ACTION_SET_TEXT goes through the EditText's TextWatcher, which feeds onChangeText.
     """
-    try:
-        import uiautomator2
-        device = dumper['u2'] or uiautomator2.connect()
-        dumper['u2'] = device
-        device(className='android.widget.EditText', instance=index).set_text(value)
-        return 'uiautomator2'
-    except Exception:  # noqa: BLE001 - never surface the error text, it may carry the value
-        tap(node)
-        sleep(1)
-        type_text(value)
-        return 'input text'
+    for attempt in range(2):
+        # dump() closes a system ANR dialog first; with one on top the EditText selector finds nothing.
+        dump()
+        try:
+            import uiautomator2
+            device = dumper['u2'] or uiautomator2.connect()
+            dumper['u2'] = device
+            device(className='android.widget.EditText', instance=index).set_text(value, timeout=10)
+            return 'uiautomator2'
+        except Exception as error:  # noqa: BLE001 - never surface the error text, it may carry the value
+            log(f'set_text on field {index} failed (attempt {attempt + 1}): {type(error).__name__}')
+    tap(node)
+    sleep(1)
+    type_text(value)
+    return 'input text'
 
 
 def field_filled(node):
@@ -383,8 +394,7 @@ def login():
     if not username:
         raise RuntimeError('login form has no username field')
     state['sensitive'] = True
-    how = fill_field(fields.index(username), username, USER)
-    fill_field(fields.index(password), password, PASSWORD)
+    how = [fill_field(fields.index(username), username, USER), fill_field(fields.index(password), password, PASSWORD)]
     sleep(1)
     nodes, _ = dump()
     fields = [node for node in nodes if 'EditText' in (node.get('class') or '')]
