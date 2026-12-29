@@ -2,15 +2,15 @@
   "files": [
     {
       "package": "@controleonline/ui-orders",
-      "version": "1.3.59",
+      "version": "1.3.65",
       "file": "src/react/pages/orders/OrderHistoryPage.js",
       "payload": "single-item-flow/orderHistoryPage.js",
-      "before": "7d329c0a629e5b00544a17c9c5bf38bdb9dfb3b6f6c071a53d6a121850f3dd17",
-      "after": "3802778767376878b8b7d3f0c066e1c1fa6decc42cbe2f44acf63635ca5ad8d8"
+      "before": "898e02b9d3257d2604f20b3b322b17ea1597721e5eadc611d350c82a26989e80",
+      "after": "1897c0d6745da8c608c6f8c624436d77fabe6f45f0f4e3e925b898a2c7c6ddea"
     },
     {
       "package": "@controleonline/ui-orders",
-      "version": "1.3.59",
+      "version": "1.3.65",
       "file": "src/react/pages/checkout/useCheckoutNavigation.js",
       "payload": "single-item-flow/checkoutNavigation.js",
       "before": "9f6316c5f95096fc5654396f3bc9ffafc5d3a23a376f439233432dbcd28fd3e6",
@@ -308,7 +308,7 @@
     },
     {
       "package": "@controleonline/ui-orders",
-      "version": "1.3.59",
+      "version": "1.3.65",
       "file": "src/react/pages/checkout/Checkout.js",
       "payload": "single-item-flow/checkout.js",
       "before": "8105924b0917c87bc7ae041f083c496c157acc6e7ccf10deadc47db946cd29db",
