@@ -3,7 +3,7 @@
   "rc": 1,
   "branch": "rc/1.10.340-rc.1",
   "target": "master",
-  "baseMaster": "b6b5a062",
+  "baseMaster": "b6b5a0628c23faa9fac84fabe0553086f757ea38",
   "baseTag": "v1.10.339",
   "tasks": [
     192,
@@ -12,7 +12,7 @@
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "b6b5a062"
+    "ControleOnline/app-community": "b6b5a0628c23faa9fac84fabe0553086f757ea38"
   },
   "modules": {
     "@controleonline/ui-ppc": "1.0.141",
