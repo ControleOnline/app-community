@@ -1,12 +1,12 @@
 {
-  "version": "1.10.333",
+  "version": "1.10.334",
   "rc": 1,
-  "branch": "rc/1.10.333-rc.1",
+  "branch": "rc/1.10.334-rc.1",
   "target": "master",
-  "baseMaster": "d76dbe7037383e245d140f0878682e4cbda34848",
-  "baseTag": "v1.10.332",
+  "baseMaster": "4dbd8ac9fcf74e2fd8560beef6d98694582728b3",
+  "baseTag": "v1.10.333",
   "tasks": [
-    2360
+    637
   ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
@@ -14,17 +14,16 @@
     "ControleOnline/app-community": "3324da22324e796cc778d377bf50416e2b1ecf34"
   },
   "modules": {
-    "@controleonline/ui-common": "1.2.208"
+    "@controleonline/ui-ppc": "1.0.135"
   },
   "taskCommits": {
-    "ControleOnline/app-community#2360": [
-      "8acb4db34b (PR #2361: serviço nativo reserva o spool antes de imprimir)",
-      "ui-common 1.2.208 (ui-common#372: claim no PrintService)"
+    "ControleOnline/ui-ppc#182": [
+      "ui-ppc 1.0.135 (separados ficam na coluna direita e a lista fica na tela no fim)"
     ]
   },
-  "validation": "master 1.10.331 + #2361 + ui-common 1.2.208; servidor com common 1.0.47 (POST /spools/{id}/claim). Urgente: etiqueta dupla com 2 aparelhos na mesma impressora (Kim, 28/12). rc 1.10.333: overlays de patches/ atualizados de ui-common 1.2.207 para 1.2.208 (só versão; nenhum overlay toca PrintService/printSpoolUtils). Deploy 1.10.332 falhou no apply-admin-bootstrap-patch.",
+  "validation": "master 1.10.333 + ui-ppc 1.0.135. Urgente: conferência de 29/12 no tablet do Jagunços (Kim).",
   "force_deploy": true,
   "coveredIssues": [
-    "ControleOnline/app-community#2360"
+    "ControleOnline/ui-ppc#182"
   ]
 }
