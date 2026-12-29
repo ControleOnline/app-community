@@ -2,7 +2,7 @@
 
 - A documentação funcional e de regras do `app-community` vive em `https://github.com/ControleOnline/app-community/wiki`.
 - Cada submódulo deve documentar os detalhes na wiki do próprio repositório.
-- Regras transversais de qualidade, modularizacao e limites de componente vivem em `https://github.com/ControleOnline/agents-brain-community/blob/master/skills/shared/code-quality.md`.
+- Regras transversais de qualidade, modularizacao e limites de componente vivem em `https://github.com/ControleOnline/agents-brain-community/blob/master/agents/skills/controleonline/shared-quality-code-quality/SKILL.md`.
 - Você deve executar as tarefas sempre com o papel de developer: `https://github.com/ControleOnline/agents-brain-community/blob/master/agents/roles/developer/agent.md`.
 - Quando houver detalhe especifico de implementacao, prefira comentar no codigo em ingles perto da regra.
 - Este arquivo deve ficar curto e servir apenas como ponte para as fontes oficiais.
@@ -26,7 +26,7 @@
 | [Smoke helpers — device-configuracao](https://github.com/ControleOnline/app-community/wiki/Smoke-Helpers-Device-Configuracao) | Login ADMIN + DeviceConfig PDV/DISPLAY/PRINT + switchApp; `fluxo: device-configuracao`, flowchartIds [1] |
 | [Flowchart 1 — Venda / produção E2E](https://github.com/ControleOnline/app-community/wiki/Flowchart-1-Venda-Producao-E2E-Smokes) | Programa de smokes E2E do flowchart admin id=1 (Venda/produção): jornadas, app_type (domínio), manifesto e filhas (#601) |
 
-Espelho da skill: [agents-brain-community smoke-test-flows.md](https://github.com/ControleOnline/agents-brain-community/blob/master/agents/skills/shared/quality/smoke-test-flows.md).
+Espelho da skill: [agents-brain-community smoke-test-flows.md](https://github.com/ControleOnline/agents-brain-community/blob/d9e6bbfc957bf88888341e8bdc589d99419fe0e4/agents/skills/shared/quality/smoke-test-flows.md).
 
 ### Ambiente de desenvolvimento e CI
 

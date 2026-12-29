@@ -25,6 +25,7 @@ import expanded_order_products from '@controleonline/ui-orders/src/store/expande
 import file from '@controleonline/ui-common/src/store/file';
 import flowcharts from '@controleonline/ui-report/src/store/flowcharts';
 import inventories from '@controleonline/ui-products/src/store/inventories';
+import inventory_movements from '@controleonline/ui-products/src/store/inventory_movements';
 import invoice from '@controleonline/ui-financial/src/store/invoice';
 import models from '@controleonline/ui-crm/src/store/model';
 import order_invoices from '@controleonline/ui-orders/src/store/order_invoices';
@@ -70,6 +71,8 @@ import product_showcase_items from '@controleonline/ui-products/src/store/produc
 import product_showcases from '@controleonline/ui-products/src/store/product_showcases';
 import product_unit from '@controleonline/ui-products/src/store/products/product_unit';
 import products from '@controleonline/ui-products/src/store/products';
+import full_suggestions from '@controleonline/ui-products/src/store/full_suggestions';
+import purchase_suggestions from '@controleonline/ui-products/src/store/purchase_suggestions';
 import queues from '@controleonline/ui-ppc/src/store/modules/queues';
 import report from '@controleonline/ui-report/src/store/report';
 import status from '@controleonline/ui-common/src/store/status';
@@ -122,7 +125,9 @@ export default {
   expanded_order_products,
   file,
   flowcharts,
+  full_suggestions,
   inventories,
+  inventory_movements,
   invoice,
   invoice_taxes,
   invoice_taxes_emit,
@@ -168,6 +173,7 @@ export default {
   product_showcases,
   product_unit,
   products,
+  purchase_suggestions,
   queues,
   people_schedules,
   report,
