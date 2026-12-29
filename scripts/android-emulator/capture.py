@@ -315,8 +315,8 @@ def app_ready(nodes):
     return own or None
 
 
-def save_login_logs():
-    """ReactNativeJS / network lines after the "Entrar" taps (credentials redacted by write_text)."""
+def save_app_logs(name='login-logcat.txt'):
+    """ReactNativeJS / network lines for a failed step (credentials redacted by write_text)."""
     try:
         lines = [line for line in shell('logcat -d -v time', check=False, timeout=60).splitlines()
                  if re.search(r'ReactNativeJS|okhttp|Network|AndroidRuntime|' + re.escape(state['package']), line)]
@@ -325,9 +325,9 @@ def save_login_logs():
         text = re.sub(r'(?i)(bearer\s+|token["\':= ]+|api-token["\':= ]+)[\w.\-]{12,}', r'\1***', text)
         text = re.sub(r'eyJ[\w-]+\.[\w-]+\.[\w-]+', '***', text)
         os.makedirs(os.path.join(OUT, 'debug'), exist_ok=True)
-        write_text(os.path.join('debug', 'login-logcat.txt'), text)
+        write_text(os.path.join('debug', name), text)
     except Exception as error:  # noqa: BLE001 - best effort evidence
-        log(f'login logs failed: {error}')
+        log(f'app logs failed: {error}')
 
 
 def login():
@@ -398,7 +398,7 @@ def login():
                     and node.get('class', '').find('EditText') < 0]
         log(redact(f'login attempt {attempt}: still on the form; texts: {messages[:6]}'))
     if not gone:
-        save_login_logs()
+        save_app_logs()
         raise RuntimeError('login did not leave the form after 3 taps on "Entrar" (wrong test user or API down?)')
     # The form is gone, so no credential is on screen anymore.
     state['sensitive'] = False
@@ -576,11 +576,20 @@ def crop_widgets(source, prefix):
     except ImportError:
         return
     nodes, _ = dump()
-    hosts = sorted(widget_hosts(nodes), key=lambda node: (node['box'][2] - node['box'][0]))
+    found = widget_hosts(nodes)
+
+    def contains(outer, inner):
+        return outer is not inner and outer['box'][0] <= inner['box'][0] and outer['box'][1] <= inner['box'][1] \
+            and outer['box'][2] >= inner['box'][2] and outer['box'][3] >= inner['box'][3]
+
+    # Inner RemoteViews nodes also match: keep only outermost roots, one crop per widget.
+    roots = [host for host in found if not any(contains(other, host) for other in found)]
+    hosts = sorted({tuple(host['box']): host for host in roots}.values(),
+                   key=lambda node: (node['box'][2] - node['box'][0]) * (node['box'][3] - node['box'][1]))
     if not hosts:
         return
     image = Image.open(source)
-    for index, host in enumerate(hosts):
+    for index, host in enumerate(hosts[:2]):
         size = '2x1' if index == 0 and len(hosts) > 1 else '4x2' if len(hosts) > 1 else 'widget'
         name = f'{prefix}-{size}'
         image.crop(host['box']).save(os.path.join(OUT, f'{name}.png'))
@@ -607,9 +616,34 @@ def is_card_checkbox(node):
     return 'CheckBox' in (node.get('class') or '')
 
 
+def config_load_error(nodes):
+    """DashboardWidgetConfigPage `load_error` state: the catalog request (/report/dashboard/cards?widget=1) failed."""
+    return bool(find_text(nodes, r'carregar as informa[cç][oõ]es do painel|tentar de novo'))
+
+
 def configure_open_page(index):
     """The app is on DashboardWidgetConfigPage: pick the first cards and save."""
-    page, nodes = wait_for(lambda n: on_config_page(n) and find(n, is_card_checkbox), timeout=60)
+    ready = lambda n: on_config_page(n) and (find(n, is_card_checkbox) or config_load_error(n))
+    page, nodes = wait_for(ready, timeout=60)
+    for _ in range(2):
+        if not (page and config_load_error(nodes)):
+            break
+        retry = find_text(nodes, r'tentar de novo')
+        if retry:
+            tap(retry)
+        sleep(10)
+        page, nodes = wait_for(ready, timeout=30)
+    if page and config_load_error(nodes):
+        # The app itself works; the API did not serve the widget catalog. Keep the error state as evidence.
+        save_app_logs('widget-config-logcat.txt')
+        for dark in (False, True):
+            set_night(dark)
+            theme = 'escuro' if dark else 'claro'
+            screenshot(f'03-widget-configuracao-erro-{theme}', f'Configuration page could not load the catalog · tema {theme}')
+        set_night(False)
+        raise RuntimeError('widget configuration page could not load the dashboard catalog '
+                           f'(GET /report/dashboard/cards?widget=1 on {os.environ.get("APP_API", "the API")}); '
+                           'is the #2253 backend deployed on that environment?')
     if not page:
         raise RuntimeError('widget configuration page did not show its options')
     for dark in (False, True):
