@@ -161,3 +161,41 @@ describe('Firebase wake-up for printing (app-community#2339)', () => {
     );
   });
 });
+
+// app-community#2393: the Android runtime also reads the Firebase Realtime Database inbox.
+describe('background runtime Firebase inbox', () => {
+  const service = read(`${TEMPLATES}/BackgroundRuntimeService.kt.template`);
+  const realtime = read(`${TEMPLATES}/BackgroundRuntimeFirebaseRealtime.kt.template`);
+  const {firebaseMessagingValues} = withBackgroundRuntime.__private__;
+
+  it('adds the auth and database libraries once', () => {
+    const gradle = ensureFirebaseMessagingDependency(
+      ensureFirebaseMessagingDependency('dependencies {\n}\n'),
+    );
+    for (const artifact of ['firebase-messaging', 'firebase-auth', 'firebase-database']) {
+      expect(gradle.split(`com.google.firebase:${artifact}:`)).toHaveLength(2);
+    }
+  });
+
+  it('writes only safe public values and stays off without them', () => {
+    expect(firebaseMessagingValues({})).toEqual({
+      __FIREBASE_MESSAGING_API_KEY__: '',
+      __FIREBASE_MESSAGING_APP_ID__: '',
+      __FIREBASE_MESSAGING_PROJECT_ID__: 'controleonline-messaging',
+    });
+    expect(
+      firebaseMessagingValues({EXPO_PUBLIC_FIREBASE_MESSAGING_API_KEY: 'ab"$\\c'})
+        .__FIREBASE_MESSAGING_API_KEY__,
+    ).toBe('abc');
+    expect(realtime).toContain('if (MESSAGING_API_KEY.isEmpty() || MESSAGING_APP_ID.isEmpty()) return');
+  });
+
+  it('handles inbox items with the socket rules and removes them', () => {
+    expect(read('withBackgroundRuntime.js')).toContain(
+      "readTemplate('BackgroundRuntimeFirebaseRealtime.kt.template', packageName)",
+    );
+    expect(service).toContain('firebaseRealtime.sync(desiredOwner)');
+    expect(service).toContain('messageDeduper.seen(normalizedPayload) && firebaseRealtime.isListening');
+    expect(realtime).toContain('snapshot.ref.removeValue()');
+  });
+});
