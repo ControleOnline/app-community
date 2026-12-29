@@ -60,7 +60,7 @@ jobs:
       TARGET_REF: ${{ inputs.ref || 'a0aae6095f04d01cd22d48e3af65e7bfd0692539' }}
       SCENARIO: ${{ inputs.scenario || 'widget' }}
       API_ENVIRONMENT: ${{ inputs.api_environment || 'staging' }}
-      APK_RUN_ID: ${{ inputs.apk_run_id || '52485550665' }}
+      APK_RUN_ID: ${{ inputs.apk_run_id || '' }}
     steps:
       - name: Checkout app (${{ env.TARGET_REF }})
         if: env.APK_RUN_ID == ''
