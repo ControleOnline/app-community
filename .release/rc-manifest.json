@@ -1,26 +1,29 @@
 {
-  "version": "1.10.336",
+  "version": "1.10.337",
   "rc": 1,
-  "branch": "rc/1.10.336-rc.1",
+  "branch": "rc/1.10.337-rc.1",
   "target": "master",
-  "baseMaster": "61f505e5d00d230f21e66cfcf45328e2173edb98",
-  "baseTag": "v1.10.335",
+  "baseMaster": "74da35d1b44624831be7973b1c37b505717c805b",
+  "baseTag": "v1.10.336",
   "tasks": [
-    2382
+    637
   ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "8d154893c1c2d901f1d8e565c8796c532946d9a4"
+    "ControleOnline/app-community": "74da35d1b44624831be7973b1c37b505717c805b"
+  },
+  "modules": {
+    "@controleonline/ui-ppc": "1.0.138"
   },
   "taskCommits": {
-    "ControleOnline/app-community#2382": [
-      "8d154893 (PR #2383) impressão Bluetooth 1024 B / 4 ms, pedaço e pausa por impressora"
+    "ControleOnline/ui-ppc#185": [
+      "ui-ppc 1.0.138: etiqueta bipada vai para Embalados; Separados em cima, Embalados embaixo; lista vazia some; foco A separar → Separados → Embalados"
     ]
   },
-  "validation": "master 1.10.335 + só #2382 (nativo). Urgente: velocidade da etiqueta no tablet do Jagunços (Kim 29/12 09:08/09:14).",
+  "validation": "master 1.10.336 + ui-ppc 1.0.138. URGENTE: Kim separando sem referência no tablet do Jagunços (29/12).",
   "force_deploy": true,
   "coveredIssues": [
-    "ControleOnline/app-community#2382"
+    "ControleOnline/ui-ppc#185"
   ]
 }
