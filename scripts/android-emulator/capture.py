@@ -138,9 +138,34 @@ def dump():
             raw = u2_dump()
         if '<hierarchy' in raw:
             raw = raw[raw.index('<'):]
-            return parse_dump(raw), raw
+            nodes = parse_dump(raw)
+            if dismiss_system_dialog(nodes):
+                continue
+            return nodes, raw
         sleep(1 + attempt)
     return [], ''
+
+
+# System apps whose ANR/crash dialogs only reflect a slow cold emulator boot.
+SYSTEM_APPS = re.compile(r'pixel launcher|launcher|system ui|google|settings|phone services|android system', re.I)
+
+
+def dismiss_system_dialog(nodes):
+    """Close a system app's ANR/crash dialog that covers the screen.
+
+    On a cold emulator boot "Pixel Launcher isn't responding" sat on top of the login form for the whole
+    wait (run 52513987601), so every dump only saw the dialog. Dialogs about any other app (ours) are
+    kept: they are evidence and must fail the run instead.
+    """
+    title = find(nodes, lambda node: node.get('resource-id') == 'android:id/alertTitle')
+    wait = find(nodes, lambda node: node.get('resource-id') == 'android:id/aerr_wait')
+    close = find(nodes, lambda node: node.get('resource-id') == 'android:id/aerr_close')
+    if not title or not (wait or close) or not SYSTEM_APPS.search(label(title)):
+        return False
+    log(f'dismissed system dialog: {label(title)}')
+    tap(wait or close)
+    sleep(2)
+    return True
 
 
 def label(node):
