@@ -1,30 +1,17 @@
 {
-  "version": "1.10.331",
+  "version": "1.10.332",
   "rc": 1,
-  "branch": "rc/1.10.331-rc.1",
+  "branch": "rc/1.10.332-rc.1",
   "target": "master",
-  "baseMaster": "9ae48c412923cee9ec92d9aff1bcd99bed02f2f3",
-  "baseTag": "v1.10.330",
-  "tasks": [
-    85
-  ],
-  "taskRepository": "ControleOnline/ui-login",
+  "baseMaster": "3324da22324e796cc778d377bf50416e2b1ecf34",
+  "baseTag": "v1.10.331",
+  "tasks": [2360],
+  "taskRepository": "ControleOnline/app-community",
   "frozen": true,
-  "repositories": {
-    "ControleOnline/app-community": "9ae48c412923cee9ec92d9aff1bcd99bed02f2f3",
-    "ControleOnline/ui-login": "1a69634f5f19b3e41c1a8bade5e6870f301e4089"
-  },
-  "modules": {
-    "@controleonline/ui-login": "1.0.132"
-  },
-  "taskCommits": {
-    "ControleOnline/ui-login#85": [
-      "rc/1.0.132-rc.1 (PR #88 staging, PR #89 master), npm 1.0.132 gitHead 1a69634"
-    ]
-  },
-  "validation": "master 1.10.330 + ui-login 1.0.129 -> 1.0.132 (#85), o mesmo pin homologado em rc/1.10.324-rc.1. Só pin + versão. Condição de Security cumprida: api-platform-users v1.0.24 (#108) em produção via api-community 1.10.363.",
+  "repositories": {"ControleOnline/app-community": "3324da22324e796cc778d377bf50416e2b1ecf34"},
+  "modules": {"@controleonline/ui-common": "1.2.208"},
+  "taskCommits": {"ControleOnline/app-community#2360": ["8acb4db34b (PR #2361: serviço nativo reserva o spool antes de imprimir)", "ui-common 1.2.208 (ui-common#372: claim no PrintService)"]},
+  "validation": "master 1.10.331 + #2361 + ui-common 1.2.208; servidor com common 1.0.47 (POST /spools/{id}/claim). Urgente: etiqueta dupla com 2 aparelhos na mesma impressora (Kim, 28/12).",
   "force_deploy": true,
-  "coveredIssues": [
-    "ControleOnline/ui-login#85"
-  ]
+  "coveredIssues": ["ControleOnline/app-community#2360"]
 }
