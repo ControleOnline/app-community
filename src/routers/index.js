@@ -27,6 +27,8 @@ import ShopAppTypeSwitcherOverlay from '../components/ShopAppTypeSwitcherOverlay
 import ManagerPdvOperationProvider from '../components/manager-preview/ManagerPdvOperationProvider'
 import {managerRouteOptions, isManagementRoute} from '../components/manager-preview/managerRouteOptions'
 import ManagerPreviewProvider from '../components/manager-preview/ManagerPreviewProvider'
+import DashboardWidgetConfigPage from '../components/dashboard-widget/DashboardWidgetConfigPage'
+import {widgetText} from '../components/dashboard-widget/dashboardWidgetTexts'
 import {managerPreviewEnabled} from '../components/manager-preview/model'
 
 import commonRoutes from '@controleonline/ui-common/src/react/router/routes'
@@ -166,6 +168,13 @@ export const allRoutes = [
     path: 'product-assistant',
     component: ProductAssistantSettingsPage,
     options: {headerShown: true, headerBackVisible: true, title: () => assistantText('title', 'settings'), showBottomToolBar: false},
+  },
+  // Android home-screen widget configuration (app-community#2253); opened by the widget itself.
+  {
+    name: 'DashboardWidgetConfigPage',
+    path: 'dashboard-widget',
+    component: DashboardWidgetConfigPage,
+    options: {headerShown: true, headerBackVisible: true, title: () => widgetText('title'), showBottomToolBar: false},
   },
 ]
 
