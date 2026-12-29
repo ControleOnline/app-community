@@ -243,6 +243,19 @@ runs:
         fi
         # Project and package names only (no keys), to tell which Android apps the file covers.
         node -e "try{const j=require('$FILE');console.log('Firebase project:',j.project_info?.project_id,'| packages:',(j.client||[]).map(c=>c.client_info?.android_client_info?.package_name).join(', '))}catch(e){console.log('::warning::google-services.json is not valid JSON')}" || true
+        # Apps registered in Firebase after the secret was saved (app-community#2387): add the client
+        # for PACKAGE_NAME from config/firebase/android-apps.json (public app ids only), reusing the
+        # project's Android key from the secret. Nothing secret is printed.
+        node -e "
+          const fs=require('fs');const f='$FILE';const j=JSON.parse(fs.readFileSync(f,'utf8'));
+          const pkg=process.env.PACKAGE_NAME;const has=(j.client||[]).some(c=>c.client_info?.android_client_info?.package_name===pkg);
+          if(has||!fs.existsSync('config/firebase/android-apps.json'))process.exit(0);
+          const m=JSON.parse(fs.readFileSync('config/firebase/android-apps.json','utf8'));const id=m.apps?.[pkg];
+          if(!id||m.project_number!==j.project_info?.project_number||!(j.client||[]).length)process.exit(0);
+          const base=j.client[0];
+          j.client.push({client_info:{mobilesdk_app_id:id,android_client_info:{package_name:pkg}},oauth_client:[],api_key:base.api_key,services:base.services||{appinvite_service:{other_platform_oauth_client:[]}}});
+          fs.writeFileSync(f,JSON.stringify(j));console.log('Firebase: added Android app for',pkg,'from android-apps.json');
+        " || echo "::warning::could not add ${PACKAGE_NAME} from android-apps.json"
         if ! node -e "const j=require('$FILE');process.exit((j.client||[]).some(c=>c.client_info?.android_client_info?.package_name===process.env.PACKAGE_NAME)?0:1)"; then
           echo "::warning::google-services.json has no Android app for ${PACKAGE_NAME}: the app is built without push."
           exit 0
