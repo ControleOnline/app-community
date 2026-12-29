@@ -145,4 +145,19 @@ describe('Firebase wake-up for printing (app-community#2339)', () => {
     expect(service).toContain('intent.putExtra(EXTRA_POLL_SPOOLS_NOW, true)');
     expect(service).toContain('pollRegistrationSpools(registration)');
   });
+
+  it('reserves the spool on the server before printing and skips it on 409 (app-community#2360)', () => {
+    const service = read(`${TEMPLATES}/BackgroundRuntimeService.kt.template`);
+    expect(service).toContain('"spools/$spoolId/claim"');
+    expect(service).toContain('"spools/$spoolId/release"');
+    expect(service).toContain('httpCode == 409 -> SpoolClaimOutcome.TAKEN');
+    expect(service).toContain('httpCode == 404 || httpCode == 405 -> SpoolClaimOutcome.LEGACY');
+    expect(service).toContain('SpoolClaimOutcome.TAKEN -> return@forEach');
+    // claim comes before the print call in the polling loop
+    const loop = service.slice(service.indexOf('private suspend fun pollRegistrationSpools'));
+    expect(loop.indexOf('claimSpool(registration, spoolId)')).toBeGreaterThan(-1);
+    expect(loop.indexOf('claimSpool(registration, spoolId)')).toBeLessThan(
+      loop.indexOf('printSpool(registration, spoolData)'),
+    );
+  });
 });
