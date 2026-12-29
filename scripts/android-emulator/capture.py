@@ -315,6 +315,21 @@ def app_ready(nodes):
     return own or None
 
 
+def save_login_logs():
+    """ReactNativeJS / network lines after the "Entrar" taps (credentials redacted by write_text)."""
+    try:
+        lines = [line for line in shell('logcat -d -v time', check=False, timeout=60).splitlines()
+                 if re.search(r'ReactNativeJS|okhttp|Network|AndroidRuntime|' + re.escape(state['package']), line)]
+        text = '\n'.join(lines[-300:]) + '\n'
+        # API tokens/JWTs may show up in JS logs: mask any long opaque value as well.
+        text = re.sub(r'(?i)(bearer\s+|token["\':= ]+|api-token["\':= ]+)[\w.\-]{12,}', r'\1***', text)
+        text = re.sub(r'eyJ[\w-]+\.[\w-]+\.[\w-]+', '***', text)
+        os.makedirs(os.path.join(OUT, 'debug'), exist_ok=True)
+        write_text(os.path.join('debug', 'login-logcat.txt'), text)
+    except Exception as error:  # noqa: BLE001 - best effort evidence
+        log(f'login logs failed: {error}')
+
+
 def login():
     launch_app()
     ready, nodes = wait_for(lambda n: password_field(n) or app_ready(n), timeout=180)
@@ -362,15 +377,29 @@ def login():
     if 'mInputShown=true' in shell('dumpsys input_method', check=False):
         shell('input keyevent KEYCODE_BACK', check=False)
     sleep(1)
-    nodes, _ = dump()
-    button = find_text(nodes, r'entrar|login|sign in', exact=True)
-    if button:
-        tap(button)
-    else:
-        shell('input keyevent KEYCODE_ENTER', check=False)
-    gone, nodes = wait_for(lambda n: (not password_field(n) and app_ready(n)) or None, timeout=120, step=3)
+    shell('logcat -c', check=False)
+    gone = None
+    for attempt in range(1, 4):
+        # Run 52506998607 stayed on a filled form with no error shown: re-tap "Entrar" before giving up.
+        nodes, _ = dump()
+        if not password_field(nodes) and app_ready(nodes):
+            gone = True
+            break
+        button = find_text(nodes, r'entrar|login|sign in', exact=True)
+        if button:
+            tap(button)
+        else:
+            shell('input keyevent KEYCODE_ENTER', check=False)
+        gone, nodes = wait_for(lambda n: (not password_field(n) and app_ready(n)) or None, timeout=45, step=3)
+        if gone:
+            break
+        messages = [label(node) for node in nodes if node.get('package') == state['package'] and label(node)
+                    and not re.fullmatch(r'entrar|nova conta|esqueci minha senha|usuário|senha|[\W_]*', label(node), re.I)
+                    and node.get('class', '').find('EditText') < 0]
+        log(redact(f'login attempt {attempt}: still on the form; texts: {messages[:6]}'))
     if not gone:
-        raise RuntimeError('login did not leave the form within 120 s (wrong test user or API down?)')
+        save_login_logs()
+        raise RuntimeError('login did not leave the form after 3 taps on "Entrar" (wrong test user or API down?)')
     # The form is gone, so no credential is on screen anymore.
     state['sensitive'] = False
     sleep(6)
