@@ -1,27 +1,30 @@
 {
-  "version": "1.10.330",
+  "version": "1.10.331",
   "rc": 1,
-  "branch": "rc/1.10.330-rc.1",
+  "branch": "rc/1.10.331-rc.1",
   "target": "master",
-  "baseMaster": "d813fff8490701e3d9a7b5131d8c503fcce2bd73",
-  "baseTag": "v1.10.329",
-  "tasks": [2355],
-  "taskRepository": "ControleOnline/app-community",
+  "baseMaster": "9ae48c412923cee9ec92d9aff1bcd99bed02f2f3",
+  "baseTag": "v1.10.330",
+  "tasks": [
+    85
+  ],
+  "taskRepository": "ControleOnline/ui-login",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "d813fff8490701e3d9a7b5131d8c503fcce2bd73"
+    "ControleOnline/app-community": "9ae48c412923cee9ec92d9aff1bcd99bed02f2f3",
+    "ControleOnline/ui-login": "1a69634f5f19b3e41c1a8bade5e6870f301e4089"
   },
   "modules": {
-    "@controleonline/ui-ppc": "1.0.134"
+    "@controleonline/ui-login": "1.0.132"
   },
   "taskCommits": {
-    "ControleOnline/app-community#2355": [
-      "042232f496 (PR #2356: aviso de atualização com fundo sólido, no fluxo da tela, sem sobrepor o conteúdo)"
+    "ControleOnline/ui-login#85": [
+      "rc/1.0.132-rc.1 (PR #88 staging, PR #89 master), npm 1.0.132 gitHead 1a69634"
     ]
   },
-  "validation": "master 1.10.329 + #2356; teste de fonte tests/app-update-banner.local.test.cjs; visual aprovado pelo dono no aparelho depois (pedido dele 28/12).",
+  "validation": "master 1.10.330 + ui-login 1.0.129 -> 1.0.132 (#85), o mesmo pin homologado em rc/1.10.324-rc.1. Só pin + versão. Condição de Security cumprida: api-platform-users v1.0.24 (#108) em produção via api-community 1.10.363.",
   "force_deploy": true,
   "coveredIssues": [
-    "ControleOnline/app-community#2355"
+    "ControleOnline/ui-login#85"
   ]
 }
