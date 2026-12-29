@@ -418,6 +418,7 @@ jobs:
             app_domain: https://manager.controleonline.com
             track: internal
             release_status: completed
+            require_push: "true"
           - display_name: PDV
             app_domain: https://pos.controleonline.com
             track: internal
@@ -470,6 +471,8 @@ jobs:
             track: internal
             release_status: completed
             publish_github: "false"
+            # Gestor pushes orders: never publish it without FCM (app-community#2420).
+            require_push: "true"
     steps:
       - uses: actions/checkout@v5
       - name: Client brand assets
@@ -501,6 +504,7 @@ jobs:
           name_prefix: ${{ matrix.name_prefix || vars.APP_NAME_PREFIX }}
           assets_variant: ${{ matrix.assets_variant || vars.ASSETS_VARIANT }}
           key_alias: ${{ matrix.key_alias || vars.ANDROID_KEY_ALIAS }}
+          require_push: ${{ matrix.require_push || 'false' }}
           release_title_prefix: ${{ vars.RELEASE_TITLE_PREFIX }}
           display_name: ${{ matrix.display_name }}
           api_entrypoint: ${{ needs.configure.outputs.api }}

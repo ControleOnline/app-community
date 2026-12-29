@@ -26,6 +26,13 @@ describe('client apps in the Android deploy matrix', () => {
     expect(clients.find(entry => entry.package_name === 'br.com.jaguncos.ppc').app_type).toBe('PPC');
   });
 
+  test('Gestor entries require push so they are never published without FCM (#2420)', () => {
+    const gestor = matrix.filter(entry => entry.display_name === 'Gestor');
+    expect(gestor).toHaveLength(2);
+    for (const entry of gestor) expect(entry.require_push).toBe('true');
+    expect(build.with.require_push).toBe("${{ matrix.require_push || 'false' }}");
+  });
+
   test('client entries sign with the client key, others with the Controle Online key', () => {
     expect(build.env.CERT).toBe("${{ matrix.client == 'jaguncos' && secrets.JAGUNCOS_CERT || secrets.CERT }}");
     expect(build.env.ANDROID_KEYSTORE_PASSWORD)
