@@ -12,7 +12,7 @@ import android.os.Bundle
  *
  * ACTION_APPWIDGET_CONFIGURE never opens the app: the launcher only receives the result once this
  * activity leaves the top of its task, so starting another task first meant pressing Home during setup
- * dropped the widget. The widget is placed in its "Toque para configurar" state and the choice happens
+ * dropped the widget. The widget is placed in its unconfigured (tap to configure) state and the choice happens
  * when the user taps it (action "configure" below).
  */
 class DashboardWidgetLaunchActivity : Activity() {
