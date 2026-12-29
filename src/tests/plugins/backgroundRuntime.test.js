@@ -229,4 +229,24 @@ describe('background runtime Firebase inbox', () => {
     expect(service).toContain('messageDeduper.seen(normalizedPayload) && firebaseRealtime.isListening');
     expect(realtime).toContain('snapshot.ref.removeValue()');
   });
+
+  // QA rejection: items already in the inbox when the listener attaches must not replay alerts.
+  it('removes inbox items older than the dedupe window without handling them', () => {
+    expect(realtime).toContain(
+      'createdAt == null || serverNow - createdAt > DEDUPE_WINDOW_MS',
+    );
+    expect(realtime).toContain('.info/serverTimeOffset');
+    const handler = realtime.slice(
+      realtime.indexOf('override fun onChildAdded'),
+      realtime.indexOf('override fun onChildChanged'),
+    );
+    const staleCheck = handler.indexOf('isStaleInboxItem(createdAt, serverNow)');
+    expect(staleCheck).toBeGreaterThan(-1);
+    expect(handler.indexOf('onPayload(registration, it)')).toBeGreaterThan(staleCheck);
+    expect(handler.indexOf('snapshot.ref.removeValue()')).toBeGreaterThan(
+      handler.indexOf('onPayload(registration, it)'),
+    );
+    expect(handler).toContain('Log.i(LOG_TAG, "inbox item discarded as stale")');
+    expect(handler).not.toMatch(/Log\.[a-z]\([^)]*payload/);
+  });
 });
