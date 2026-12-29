@@ -1,12 +1,13 @@
 {
-  "version": "1.10.343",
+  "version": "1.10.344",
   "rc": 1,
-  "branch": "rc/1.10.343-rc.1",
+  "branch": "rc/1.10.344-rc.1",
   "target": "master",
   "baseMaster": "55256207aad8e4ebcca7aa9aaeb8acc2c3ecfe01",
+  "baseStaging": "4c2f506cab02ee315fe27c2656e64b4090404810",
   "baseTag": "v1.10.342",
   "tasks": [
-    383
+    385
   ],
   "taskRepository": "ControleOnline/ui-common",
   "frozen": true,
@@ -14,19 +15,20 @@
     "ControleOnline/app-community": "55256207aad8e4ebcca7aa9aaeb8acc2c3ecfe01"
   },
   "modules": {
-    "@controleonline/ui-common": "1.2.212"
+    "@controleonline/ui-common": "1.2.213"
   },
   "taskCommits": {
-    "ControleOnline/app-community#2407": [
-      "5acaca13 (só os três pins, aplicados sobre a master): telas de tickets, atendimento e IA vindas do ui-tasks (ui-tasks#13, ui-crm#160, ui-support#16)"
+    "ControleOnline/ui-common#385": [
+      "3430667 via npm 1.2.213 (dev 0522b77): texto de ajuda do Permitir reconferir abaixo do proprio switch"
     ]
   },
-  "validation": "master 1.10.342 (== arvore de staging) + pin ui-common 1.2.211 -> 1.2.212 (npm dev d5e96d86 = 1.2.211 + so arquivos websocket* do PR #391, mesmo build que QA validou no dev 40ce50b8) e travas de versao dos 9 patches; nenhum overlay aponta para websocket*. Gates QA/Security/Design-UX aceitos em ui-common#383.",
+  "validation": "staging 1.10.343 (RC 1.10.343-rc.1, #383/#2407 preservados) + pin ui-common 1.2.212 -> 1.2.213 (npm dev 0522b77 = 1.2.212 + so DeviceLabelPrintSection.js e teste, mesmo build que QA/Security/Design-UX aceitaram no dev, app dev #2415) e travas de versao dos patches de ui-common; nenhum overlay aponta para DeviceLabelPrintSection.js. RC do modulo: ui-common rc/1.2.215-rc.1.",
   "force_deploy": true,
   "coveredIssues": [
-    "ControleOnline/ui-common#383"
+    "ControleOnline/ui-common#385"
   ],
   "preservedTasks": [
+    383,
     2407
   ]
 }
