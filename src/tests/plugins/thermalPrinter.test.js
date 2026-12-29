@@ -121,9 +121,17 @@ describe('thermal printer native templates', () => {
     expect(hub).toMatch(/try \{\s*return action\(connection\)\s*\} catch \(error: IOException\) \{\s*throw JobInterruptedException\(error\)\s*\} finally/);
   });
 
-  it('paces Bluetooth at ~10 KB/s and closes, never reprints, a job that failed half-way (app-community#2347)', () => {
-    expect(connections).toContain('private const val WRITE_CHUNK_BYTES = 512');
-    expect(connections).toContain('private const val WRITE_CHUNK_PAUSE_MS = 50L');
+  it('sends Bluetooth fast by default, with the pacing of the printer settings (app-community#2382)', () => {
+    expect(connections).toContain('internal const val DEFAULT_CHUNK_BYTES = 1024');
+    expect(connections).toContain('internal const val DEFAULT_CHUNK_PAUSE_MS = 4L');
+    expect(connections).toContain('minOf(pacing.chunkBytes, data.size - offset)');
+    expect(connections).toContain('Thread.sleep(pacing.pauseMs)');
+    expect(module_).toContain('fun setPacing(transport: String, address: String, chunkBytes: Int, pauseMs: Int, promise: Promise)');
+    expect(hub).toContain('File(context.filesDir, "printer-pacing-"');
+    expect(hub).toContain('BluetoothPrinterConnection(adapter, address, pacingOf(context, transport, address))');
+  });
+
+  it('closes, never reprints, a job that failed half-way (app-community#2347)', () => {
     expect(hub).toContain('internal class JobInterruptedException(cause: IOException) : IOException(');
     expect(service).toContain('import __PACKAGE__.thermalprinter.JobInterruptedException');
     expect(service).toMatch(/\}\.getOrElse \{ error ->[\s\S]{0,240}error is JobInterruptedException/);
