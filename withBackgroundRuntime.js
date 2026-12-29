@@ -26,15 +26,26 @@ const FIREBASE_MESSAGING_EVENT = 'com.google.firebase.MESSAGING_EVENT';
 const FIREBASE_MESSAGING_DEPENDENCY =
   'implementation("com.google.firebase:firebase-messaging:24.0.1")';
 
-const ensureFirebaseMessagingDependency = contents => {
-  if (contents.includes('com.google.firebase:firebase-messaging')) {
-    return contents;
-  }
-  return contents.replace(
-    /^dependencies\s*\{\s*\n/m,
-    match => `${match}    ${FIREBASE_MESSAGING_DEPENDENCY}\n`,
+// Realtime Database inbox (app-community#2393); versions of the same BoM (33.2.0) as messaging 24.0.1.
+const FIREBASE_REALTIME_DEPENDENCIES = [
+  'implementation("com.google.firebase:firebase-auth:23.0.0")',
+  'implementation("com.google.firebase:firebase-database:21.0.0")',
+];
+
+const ensureFirebaseMessagingDependency = contents =>
+  [FIREBASE_MESSAGING_DEPENDENCY, ...FIREBASE_REALTIME_DEPENDENCIES].reduce(
+    (result, dependency) => {
+      const artifact = dependency.match(/com\.google\.firebase:[a-z-]+/)[0];
+      if (result.includes(artifact)) {
+        return result;
+      }
+      return result.replace(
+        /^dependencies\s*\{\s*\n/m,
+        match => `${match}    ${dependency}\n`,
+      );
+    },
+    contents,
   );
-};
 
 const ensureFileContents = (filePath, contents) => {
   fs.mkdirSync(path.dirname(filePath), {recursive: true});
@@ -48,10 +59,24 @@ const ensureFileContents = (filePath, contents) => {
   }
 };
 
+// Public Firebase identifiers of the messaging project; anything that could leave a Kotlin string is dropped.
+const firebaseMessagingValues = (env = process.env) => {
+  const clean = value => String(value || '').replace(/[^A-Za-z0-9_:.-]/g, '');
+  return {
+    __FIREBASE_MESSAGING_API_KEY__: clean(env.EXPO_PUBLIC_FIREBASE_MESSAGING_API_KEY),
+    __FIREBASE_MESSAGING_APP_ID__: clean(env.EXPO_PUBLIC_FIREBASE_MESSAGING_APP_ID),
+    __FIREBASE_MESSAGING_PROJECT_ID__:
+      clean(env.EXPO_PUBLIC_FIREBASE_MESSAGING_PROJECT_ID) || 'controleonline-messaging',
+  };
+};
+
 const readTemplate = (templateName, packageName) =>
-  fs
-    .readFileSync(path.join(TEMPLATE_DIR, templateName), 'utf8')
-    .replace(/__PACKAGE__/g, packageName);
+  Object.entries(firebaseMessagingValues()).reduce(
+    (contents, [placeholder, value]) => contents.split(placeholder).join(value),
+    fs
+      .readFileSync(path.join(TEMPLATE_DIR, templateName), 'utf8')
+      .replace(/__PACKAGE__/g, packageName),
+  );
 
 const ensurePermission = (manifest, permissionName) => {
   manifest.manifest['uses-permission'] = manifest.manifest['uses-permission'] || [];
@@ -237,6 +262,10 @@ module.exports = function withBackgroundRuntime(config) {
         readTemplate('BackgroundRuntimeService.kt.template', packageName),
       );
       ensureFileContents(
+        path.join(backgroundRoot, 'BackgroundRuntimeFirebaseRealtime.kt'),
+        readTemplate('BackgroundRuntimeFirebaseRealtime.kt.template', packageName),
+      );
+      ensureFileContents(
         path.join(backgroundRoot, 'BackgroundRuntimeBootReceiver.kt'),
         readTemplate('BackgroundRuntimeBootReceiver.kt.template', packageName),
       );
@@ -267,4 +296,5 @@ module.exports.__private__ = {
   ensurePermission,
   ensurePrintWakeService,
   ensureService,
+  firebaseMessagingValues,
 };
