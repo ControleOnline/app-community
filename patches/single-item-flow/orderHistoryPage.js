@@ -49,6 +49,8 @@ import OrderHistoryRowActions from './OrderHistoryRowActions';
 import OrderHistoryMarkAsPaidModal from './OrderHistoryMarkAsPaidModal';
 import OrderHistoryCard from './OrderHistoryCard';
 import usePurchaseSupplierLabels from './usePurchaseSupplierLabels';
+import PurchaseHistoryNotice from './PurchaseHistoryNotice';
+import { buildLast12MonthsPeriod } from '../../utils/orderHistoryQuery';
 import useOrderCancellation from './useOrderCancellation';
 import useOrderHistoryFilters from './useOrderHistoryFilters';
 
@@ -113,17 +115,21 @@ export default function OrderHistoryPage({ navigation, route, operationalCompany
     }),
     [],
   );
-  const { historyFilters, applyHistoryFilters, statusOptions } = useOrderHistoryFilters({
-    orderActions,
-    statusItems,
-    operationalSingleItem: isSingleItemHistory,
-  });
-
   const routeOrderTypeFilter = useMemo(
     () => resolveOrderTypeFilter(route?.params?.orderTypeFilter),
     [route?.params?.orderTypeFilter],
   );
   const orderTypeFilter = routeOrderTypeFilter;
+  const isPurchaseTab = orderTypeFilter === 'purchase';
+
+  const { historyFilters, applyHistoryFilters, statusOptions } = useOrderHistoryFilters({
+    orderActions,
+    statusItems,
+    operationalSingleItem: isSingleItemHistory,
+    orderTypeFilter,
+  });
+  // Supplier labels resolved after the list loads; the purchase supplier column reads them through this ref.
+  const purchaseSuppliersRef = useRef({});
 
   const defaultHistoryTitle =
     normalizeText(global.t?.t('configs', 'title', 'orderHistory')) ||
@@ -216,7 +222,7 @@ export default function OrderHistoryPage({ navigation, route, operationalCompany
   const configuredOrderColumns = useMemo(
     () => configureOrderHistoryColumns({
       columns: ordersGetters.columns, showAdvancedFilters, orderTypeFilter,
-      allChannelLabel: allChannelOption.label,
+      allChannelLabel: allChannelOption.label, purchaseSuppliersRef,
     }),
     [allChannelOption.label, orderTypeFilter, ordersGetters.columns, showAdvancedFilters],
   );
@@ -289,6 +295,12 @@ export default function OrderHistoryPage({ navigation, route, operationalCompany
     [ordersGetters.items],
   );
   const purchaseSuppliersById = usePurchaseSupplierLabels(orders, peopleActions);
+  purchaseSuppliersRef.current = purchaseSuppliersById;
+  const historyRequestSignature = useMemo(() => JSON.stringify(historyRequestParams || {}), [historyRequestParams]);
+  const showLast12Months = useCallback(() => {
+    applyHistoryFilters({ ...historyFilters, alterDate: buildLast12MonthsPeriod() });
+  }, [applyHistoryFilters, historyFilters]);
+  const retryHistory = useCallback(() => orderActions.setReload?.(true), [orderActions]);
 
   const orderToolbarActions = useMemo(
     () => [
@@ -417,6 +429,17 @@ export default function OrderHistoryPage({ navigation, route, operationalCompany
           storeName="orders"
         /> : null}
 
+        {isPurchaseTab && showAdvancedFilters ? <PurchaseHistoryNotice
+          error={ordersGetters.error}
+          isLoading={Boolean(ordersGetters.isLoadingList)}
+          itemsCount={orders.length}
+          requestSignature={historyRequestSignature}
+          periodShortcut={historyFilters?.alterDate?.shortcut}
+          onShowLast12Months={showLast12Months}
+          onRetry={retryHistory}
+          themeColors={themeColors}
+        /> : null}
+
         <View style={styles.tableWrap}>
           <DefaultTable
             paginationMode={isSingleItemHistory ? "infinite" : "pages"}
@@ -427,7 +450,7 @@ export default function OrderHistoryPage({ navigation, route, operationalCompany
             showToolbarActions={!isSingleItemHistory}
             showAdministrativeTools={!isSingleItemHistory}
             pageSize={20}
-            addLabel="Novo pedido"
+            addLabel={isPurchaseTab ? 'Nova compra' : 'Novo pedido'}
             rowActionsWidth={210}
             footerComponent={isSingleItemHistory ? null : OrderHistoryCompactFooter}
             accentColor={themeColors.primary}
@@ -441,7 +464,7 @@ export default function OrderHistoryPage({ navigation, route, operationalCompany
             requestParams={historyRequestParams}
             renderCard={renderCard}
             showSearch={isSingleItemHistory || showAdvancedFilters}
-            searchPlaceholder="Buscar por ID ou cliente"
+            searchPlaceholder={isPurchaseTab ? 'Buscar por ID ou fornecedor' : 'Buscar por ID ou cliente'}
             getOptionsForColumn={getExternalFilterOptions}
             showRowActions={showOrderHistoryRowActions}
             showToolbar={showHistoryToolbar && !(isSingleItemHistory && renderOperationalHeader)}
