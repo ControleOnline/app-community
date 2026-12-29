@@ -48,6 +48,9 @@ jobs:
       - name: Verify background print runtime and Firebase wake-up (app-community#2339)
         run: node node_modules/jest/bin/jest.js --config='{"testEnvironment":"node","transform":{},"testPathIgnorePatterns":["/node_modules/"]}' src/tests/plugins/backgroundRuntime.test.js --runInBand
 
+      - name: Verify theme saves drop per-screen keys (app-community#1460)
+        run: node node_modules/jest/bin/jest.js --config jest.theme.config.cjs --runInBand --runTestsByPath src/tests/theme-system/service.test.js src/tests/theme-system/editor.test.js
+
       - name: Verify Home dashboard cards come from the single catalog (app-community#2253)
         run: node node_modules/jest/bin/jest.js --config jest.homepage.config.cjs --runInBand --runTestsByPath src/tests/homepage/managerMetrics.test.js src/tests/homepage/managerHomePresentation.test.js src/tests/homepage/managementHomeGate.test.js
 
