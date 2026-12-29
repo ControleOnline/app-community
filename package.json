@@ -1,6 +1,6 @@
 {
   "name": "app",
-  "version": "1.10.341",
+  "version": "1.10.342",
   "private": true,
   "scripts": {
     "android": "npm run manager:prepare && node scripts/apply-native-screens-patch.cjs && expo run:android",
@@ -54,7 +54,7 @@
     "@controleonline/ui-common": "1.2.211",
     "@controleonline/ui-config": "1.0.55",
     "@controleonline/ui-contracts": "1.6.81",
-    "@controleonline/ui-crm": "1.0.123",
+    "@controleonline/ui-crm": "1.0.125",
     "@controleonline/ui-customers": "1.0.93",
     "@controleonline/ui-default": "1.0.310",
     "@controleonline/ui-employee": "1.0.28",
@@ -71,8 +71,8 @@
     "@controleonline/ui-providers": "1.0.28",
     "@controleonline/ui-report": "1.2.49",
     "@controleonline/ui-shop": "1.0.22",
-    "@controleonline/ui-support": "1.0.20",
-    "@controleonline/ui-tasks": "1.1.64",
+    "@controleonline/ui-support": "1.0.24",
+    "@controleonline/ui-tasks": "1.1.68",
     "@controleonline/ui-tests": "1.0.24",
     "@controleonline/ui-translate": "1.1.69",
     "@controleonline/ui-users": "1.0.50",
