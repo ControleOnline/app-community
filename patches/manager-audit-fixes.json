@@ -42,10 +42,10 @@
     },
     {
       "package": "@controleonline/ui-default",
-      "version": "1.0.303",
+      "version": "1.0.310",
       "file": "src/react/components/table/useDefaultTableStoreSync.js",
-      "before": "598a84da1eeb74d47a02065a18c10eda3507e6d442716225b724409fcb42c317",
-      "after": "598a84da1eeb74d47a02065a18c10eda3507e6d442716225b724409fcb42c317",
+      "before": "df6c5ec8ae5a2e31c821b2abc8de99cd6840ece5d07a5dcf951f5961eadb123c",
+      "after": "df6c5ec8ae5a2e31c821b2abc8de99cd6840ece5d07a5dcf951f5961eadb123c",
       "payload": "audit-table-store-sync.after.js"
     },
     {

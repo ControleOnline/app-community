@@ -1,29 +1,36 @@
 {
-  "version": "1.10.334",
+  "version": "1.10.335",
   "rc": 1,
-  "branch": "rc/1.10.334-rc.1",
-  "target": "master",
-  "baseMaster": "4dbd8ac9fcf74e2fd8560beef6d98694582728b3",
-  "baseTag": "v1.10.333",
+  "branch": "rc/1.10.335-rc.1",
+  "target": "staging",
+  "baseMaster": "36f08d8643caa9fd20eed08213636409e2133e5c",
+  "baseStaging": "c81eb856354254e69ea30d05745fbe747c766163",
+  "baseTag": "v1.10.334",
   "tasks": [
-    637
+    2368
   ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "3324da22324e796cc778d377bf50416e2b1ecf34"
+    "ControleOnline/app-community": "c81eb856354254e69ea30d05745fbe747c766163",
+    "ControleOnline/ui-default": "ddacb71c109e29b1d9360ad3b5ffdc8324db4889"
   },
   "modules": {
-    "@controleonline/ui-ppc": "1.0.135"
+    "@controleonline/ui-default": "1.0.310"
   },
   "taskCommits": {
-    "ControleOnline/ui-ppc#182": [
-      "ui-ppc 1.0.135 (separados ficam na coluna direita e a lista fica na tela no fim)"
+    "ControleOnline/ui-default#99": [
+      "ui-default rc/1.0.310-rc.1 (fcb2d9c, ed90be3, 1bb8107, f68f067 via cherry-pick -x)"
+    ],
+    "ControleOnline/api-platform-integration#630": [
+      "integration rc/1.0.132-rc.1 via api-community rc/1.10.370-rc.1"
     ]
   },
-  "validation": "master 1.10.333 + ui-ppc 1.0.135. Urgente: conferência de 29/12 no tablet do Jagunços (Kim).",
+  "validation": "staging 1.10.334 (== master) + ui-default 1.0.303 -> 1.0.310 (botão Painel e chip 'Vindo do painel', ui-default#99). Locks: version gates ui-default 1.0.310 em 6 patches; identity overlay audit-table-store-sync atualizado para o arquivo novo. O smoke pedidos.smoke.cjs (dev-only) fica fora.",
   "force_deploy": true,
   "coveredIssues": [
-    "ControleOnline/ui-ppc#182"
+    "ControleOnline/ui-default#99",
+    "ControleOnline/app-community#2368",
+    "ControleOnline/api-platform-integration#630"
   ]
 }
