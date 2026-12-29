@@ -1,7 +1,7 @@
 {
   "version": "1.10.341",
-  "rc": 1,
-  "branch": "rc/1.10.341-rc.1",
+  "rc": 2,
+  "branch": "rc/1.10.341-rc.2",
   "target": "master",
   "baseMaster": "00af81708b2301009b07d10cffa4191b36848701",
   "baseTag": "v1.10.339",
@@ -30,7 +30,7 @@
       "ui-common 1.2.211: ouvinte Firebase Realtime (#384) e pedaço/pausa do Bluetooth na impressora (#2382)"
     ]
   },
-  "validation": "Build único pedido pelo Kim (CON-1814): master 1.10.340 (build cancelado) + #2393 + ui-ppc 1.0.143 + ui-common 1.2.211. Tarballs 1.0.142 e 1.0.143 conferidos idênticos (só a versão difere). Native Build Checks do #2393 verde (run 52552929505).",
+  "validation": "Build único pedido pelo Kim (CON-1814): master 1.10.340 (build cancelado) + #2393 + ui-ppc 1.0.143 + ui-common 1.2.211. Tarballs 1.0.142 e 1.0.143 conferidos idênticos (só a versão difere). Native Build Checks do #2393 verde (run 52552929505). rc.2: pins de ui-common nos patches/*.json 1.2.208->1.2.211 (deploy 52592015710 falhou no overlay; arquivos alvo idênticos por sha256).",
   "force_deploy": true,
   "coveredIssues": [
     "ControleOnline/app-community#2393",
