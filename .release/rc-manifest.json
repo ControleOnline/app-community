@@ -1,27 +1,27 @@
 {
-  "version": "1.10.338",
+  "version": "1.10.339",
   "rc": 1,
-  "branch": "rc/1.10.338-rc.1",
+  "branch": "rc/1.10.339-rc.1",
   "target": "master",
-  "baseMaster": "4ae89bc8581b5f311b653b40f538fa942cecc50a",
-  "baseTag": "v1.10.337",
+  "baseMaster": "506180c54dec492af2f25a69afdf91c7d29ab376",
+  "baseTag": "v1.10.338",
   "tasks": [
     188
   ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "4ae89bc8581b5f311b653b40f538fa942cecc50a"
+    "ControleOnline/app-community": "506180c54dec492af2f25a69afdf91c7d29ab376"
   },
   "modules": {
-    "@controleonline/ui-ppc": "1.0.139"
+    "@controleonline/ui-ppc": "1.0.140"
   },
   "taskCommits": {
     "ControleOnline/ui-ppc#188": [
-      "ui-ppc 1.0.139: quantidade grande no lugar do check (1 normal, >1 vermelho), foto pequena, toque abre detalhe"
+      "ui-ppc 1.0.140 (publicado do master com #189): quantidade no lugar do check, foto, detalhe. A 1.10.338 levou o 1.0.139, publicado antes pelo bump automático, sem a mudança."
     ]
   },
-  "validation": "master 1.10.337 + ui-ppc 1.0.139. Pedido do Kim 29/12 14:37-14:51Z para o tablet do Jagunços; merge do RC do ui-ppc aprovado pelo Kim.",
+  "validation": "master 1.10.338 + ui-ppc 1.0.140 (tarball conferido: PickingDetailModal e QuantityBadge presentes). Kim 16:06Z: 'Não mudou nada' na 1.10.338.",
   "force_deploy": true,
   "coveredIssues": [
     "ControleOnline/ui-ppc#188"
