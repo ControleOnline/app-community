@@ -16,7 +16,7 @@ const googleServices = JSON.stringify({
   client: [{client_info: {android_client_info: {package_name: 'com.controleonline.manager'}}}],
 });
 
-const runFirebaseStep = secret => {
+const runFirebaseStep = (secret, {requirePush = 'false'} = {}) => {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-'));
   const githubEnv = path.join(cwd, 'github.env');
   fs.writeFileSync(githubEnv, '');
@@ -29,6 +29,7 @@ const runFirebaseStep = secret => {
       PACKAGE_NAME: 'com.controleonline.manager',
       FIREBASE_GOOGLE_SERVICES_JSON: secret,
       GITHUB_ENV: githubEnv,
+      REQUIRE_PUSH: requirePush,
     },
   });
   return {stdout, env: fs.readFileSync(githubEnv, 'utf8'), cwd};
@@ -65,5 +66,22 @@ describe('Android google-services.json from the secret (#2029)', () => {
     const {stdout, env} = runFirebaseStep('');
     expect(env).toBe('');
     expect(stdout).toContain('No google-services.json');
+  });
+
+  // app-community#2420: Jagunços Gestor 1.10.341 was published without FCM and never registered a token.
+  test('require_push fails the build when the package is missing', () => {
+    const other = googleServices.replace('com.controleonline.manager', 'com.other.app');
+    expect(() => runFirebaseStep(other, {requirePush: 'true'})).toThrow(/has no Android app for com.controleonline.manager/);
+    expect(() => runFirebaseStep('', {requirePush: 'true'})).toThrow(/No google-services.json/);
+  });
+
+  test('require_push keeps a build whose file covers the package', () => {
+    const {env} = runFirebaseStep(googleServices, {requirePush: 'true'});
+    expect(env.trim()).toBe('FIREBASE_ANDROID_GOOGLE_SERVICES_FILE=./config/firebase/google-services.ci.json');
+  });
+
+  test('the action passes require_push to the Firebase step', () => {
+    expect(firebaseStep.env.REQUIRE_PUSH).toBe('${{ inputs.require_push }}');
+    expect(action.inputs.require_push.default).toBe('false');
   });
 });

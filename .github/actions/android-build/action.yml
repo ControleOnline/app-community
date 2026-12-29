@@ -81,6 +81,12 @@ inputs:
     description: "Alias of the upload key in the keystore (vars.ANDROID_KEY_ALIAS); empty keeps controle-online."
     required: false
     default: ""
+  require_push:
+    description: >-
+      "true" fails the build when google-services.json has no Android app for the package, instead
+      of publishing an app without FCM (app-community#2420: Jagunços Gestor shipped without push).
+    required: false
+    default: "false"
 
 runs:
   using: composite
@@ -218,6 +224,8 @@ runs:
 
     - name: Firebase config
       shell: bash
+      env:
+        REQUIRE_PUSH: ${{ inputs.require_push }}
       run: |
         # FCM push (app-community#1766). `expo prebuild --clean` recreates android/, so the file
         # goes through app.config.js (FIREBASE_ANDROID_GOOGLE_SERVICES_FILE) instead of android/app.
@@ -237,14 +245,19 @@ runs:
         elif [ -f "config/firebase/${APP_LOWER}/google-services.json" ]; then
           FILE="./config/firebase/${APP_LOWER}/google-services.json"
         fi
+        # require_push (app-community#2420): an app that needs push must not be published without FCM.
+        NO_PUSH_LEVEL=warning
+        [ "${REQUIRE_PUSH:-false}" = "true" ] && NO_PUSH_LEVEL=error
         if [ -z "$FILE" ]; then
-          echo "::warning::No google-services.json (secret FIREBASE_GOOGLE_SERVICES_JSON): the app is built without push."
+          echo "::${NO_PUSH_LEVEL}::No google-services.json (secret FIREBASE_GOOGLE_SERVICES_JSON): the app is built without push."
+          [ "$NO_PUSH_LEVEL" = "error" ] && exit 1
           exit 0
         fi
         # Project and package names only (no keys), to tell which Android apps the file covers.
         node -e "try{const j=require('$FILE');console.log('Firebase project:',j.project_info?.project_id,'| packages:',(j.client||[]).map(c=>c.client_info?.android_client_info?.package_name).join(', '))}catch(e){console.log('::warning::google-services.json is not valid JSON')}" || true
         if ! node -e "const j=require('$FILE');process.exit((j.client||[]).some(c=>c.client_info?.android_client_info?.package_name===process.env.PACKAGE_NAME)?0:1)"; then
-          echo "::warning::google-services.json has no Android app for ${PACKAGE_NAME}: the app is built without push."
+          echo "::${NO_PUSH_LEVEL}::google-services.json has no Android app for ${PACKAGE_NAME}: the app is built without push. Add it to the Firebase project and update the secret FIREBASE_GOOGLE_SERVICES_JSON."
+          [ "$NO_PUSH_LEVEL" = "error" ] && exit 1
           exit 0
         fi
         echo "FIREBASE_ANDROID_GOOGLE_SERVICES_FILE=$FILE" >> "$GITHUB_ENV"
