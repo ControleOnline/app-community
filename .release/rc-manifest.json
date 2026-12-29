@@ -1,17 +1,30 @@
 {
-  "version": "1.10.332",
+  "version": "1.10.333",
   "rc": 1,
-  "branch": "rc/1.10.332-rc.1",
+  "branch": "rc/1.10.333-rc.1",
   "target": "master",
-  "baseMaster": "3324da22324e796cc778d377bf50416e2b1ecf34",
-  "baseTag": "v1.10.331",
-  "tasks": [2360],
+  "baseMaster": "d76dbe7037383e245d140f0878682e4cbda34848",
+  "baseTag": "v1.10.332",
+  "tasks": [
+    2360
+  ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
-  "repositories": {"ControleOnline/app-community": "3324da22324e796cc778d377bf50416e2b1ecf34"},
-  "modules": {"@controleonline/ui-common": "1.2.208"},
-  "taskCommits": {"ControleOnline/app-community#2360": ["8acb4db34b (PR #2361: serviço nativo reserva o spool antes de imprimir)", "ui-common 1.2.208 (ui-common#372: claim no PrintService)"]},
-  "validation": "master 1.10.331 + #2361 + ui-common 1.2.208; servidor com common 1.0.47 (POST /spools/{id}/claim). Urgente: etiqueta dupla com 2 aparelhos na mesma impressora (Kim, 28/12).",
+  "repositories": {
+    "ControleOnline/app-community": "3324da22324e796cc778d377bf50416e2b1ecf34"
+  },
+  "modules": {
+    "@controleonline/ui-common": "1.2.208"
+  },
+  "taskCommits": {
+    "ControleOnline/app-community#2360": [
+      "8acb4db34b (PR #2361: serviço nativo reserva o spool antes de imprimir)",
+      "ui-common 1.2.208 (ui-common#372: claim no PrintService)"
+    ]
+  },
+  "validation": "master 1.10.331 + #2361 + ui-common 1.2.208; servidor com common 1.0.47 (POST /spools/{id}/claim). Urgente: etiqueta dupla com 2 aparelhos na mesma impressora (Kim, 28/12). rc 1.10.333: overlays de patches/ atualizados de ui-common 1.2.207 para 1.2.208 (só versão; nenhum overlay toca PrintService/printSpoolUtils). Deploy 1.10.332 falhou no apply-admin-bootstrap-patch.",
   "force_deploy": true,
-  "coveredIssues": ["ControleOnline/app-community#2360"]
+  "coveredIssues": [
+    "ControleOnline/app-community#2360"
+  ]
 }
