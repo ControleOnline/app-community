@@ -16,10 +16,12 @@ import android.util.Base64
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -58,8 +60,25 @@ private const val ORDER_CHANNEL_ID = "controleonline-background-orders"
 private const val SERVICE_NOTIFICATION_ID = 201501
 private const val SOCKET_CONNECT_TIMEOUT_MS = 5000L
 private const val SOCKET_FLUSH_DELAY_MS = 180L
-private const val SPOOL_POLL_INTERVAL_MS = 10000L
+// The print queue is read when the server says there is work (app-community#2434, Kim 29/12: no polling,
+// the events come by Firebase): the FCM data message print-spool or the {store: print} event (Firebase
+// inbox or socket). Each event drains the queue until a round prints nothing. Only a slow safety
+// reconciliation remains: runtime start / socket reconnect (at most once a minute) and every 5 min.
+private const val SPOOL_RECONCILE_INTERVAL_MS = 5L * 60L * 1000L
+private const val SPOOL_RECONCILE_MIN_GAP_MS = 60_000L
+// A drain stops after this many rounds even if every round printed something (runaway guard).
+private const val SPOOL_DRAIN_MAX_ROUNDS = 50
 private const val FAILED_SPOOL_RETRY_MS = 30000L
+// A failed spool is retried a few times after FAILED_SPOOL_RETRY_MS, then waits for the next event or
+// the reconciliation: a broken printer must not turn into a 30 s poll.
+private const val FAILED_SPOOL_MAX_RETRIES = 3
+// REST calls get finite timeouts: one stalled response used to freeze the print poll forever
+// while the job still looked active, so labels only printed on app reopen (app-community#2425).
+// The WebSocket keeps the infinite read (ping keeps it alive).
+private const val REST_READ_TIMEOUT_MS = 20000L
+private const val REST_CALL_TIMEOUT_MS = 30000L
+private const val SPOOL_POLL_STALE_MS = 90000L
+private const val SPOOL_POLL_WATCHDOG_MS = 30000L
 private const val LOCAL_EVENT_PORT = 41572
 private const val REGISTRATION_TTL_MS = 7L * 24L * 60L * 60L * 1000L
 private const val DEFAULT_ALERT_SOUND_RESOURCE_NAME = "caixa"
@@ -311,7 +330,7 @@ internal fun selectSocketOwnerRegistrationCandidate(
   registrations: Collection<RuntimeRegistration>,
 ): RuntimeRegistration? {
   return registrations
-    .filter { it.isSocketCapable() }
+    .filter { it.isRealtimeCapable() }
     .sortedWith(
       compareByDescending<RuntimeRegistration> {
         it.appType.equals("MANAGER", ignoreCase = true)
@@ -369,6 +388,26 @@ internal data class RuntimeManagedPrinter(
     }
   }
 }
+
+/** Outcome of one read of the print queue of a registration (app-community#2434). */
+internal data class SpoolRoundResult(val printed: Int = 0, val failed: Int = 0) {
+  operator fun plus(other: SpoolRoundResult) = SpoolRoundResult(printed + other.printed, failed + other.failed)
+}
+
+/** Another round is needed while the last one printed something: new jobs may have arrived meanwhile. */
+internal fun shouldContinueSpoolDrain(round: SpoolRoundResult, rounds: Int, maxRounds: Int = SPOOL_DRAIN_MAX_ROUNDS): Boolean =
+  round.printed > 0 && rounds < maxRounds
+
+/** Safety reconciliation is due (app-community#2434): never asked before, or older than the interval. */
+internal fun isSpoolReconcileDue(lastAt: Long, now: Long, intervalMs: Long = SPOOL_RECONCILE_INTERVAL_MS): Boolean =
+  lastAt <= 0L || now - lastAt >= intervalMs
+
+/** True when the drain has not completed a step for too long and must be replaced (#2425). */
+internal fun isSpoolPollStale(
+  lastHeartbeatAt: Long,
+  now: Long,
+  staleMs: Long = SPOOL_POLL_STALE_MS,
+): Boolean = lastHeartbeatAt > 0L && now - lastHeartbeatAt > staleMs
 
 /** Result of reserving a spool on the server before printing it (api-platform-common#200). */
 internal enum class SpoolClaimOutcome { CLAIMED, TAKEN, LEGACY, FAILED }
@@ -448,12 +487,23 @@ internal data class RuntimeRegistration(
     return updatedAt <= 0L || now - updatedAt > REGISTRATION_TTL_MS
   }
 
-  fun isSocketCapable(): Boolean {
+  fun hasSocket(): Boolean = socketUrl.isNotEmpty()
+
+  /**
+   * Can own the realtime connection: the Firebase inbox (needs the API for its session) and, when
+   * a socketUrl is set, the websocket too. Since the WebSocket shutdown (app-community#2436) a
+   * registration without socketUrl is valid: Firebase only.
+   */
+  fun isRealtimeCapable(): Boolean {
     return backgroundEnabled &&
-      socketUrl.isNotEmpty() &&
+      (socketUrl.isNotEmpty() || apiBaseUrl.isNotEmpty()) &&
       token.isNotEmpty() &&
       deviceId.isNotEmpty() &&
       !isExpired()
+  }
+
+  fun isSocketCapable(): Boolean {
+    return isRealtimeCapable() && hasSocket()
   }
 
   fun isPrintCapable(): Boolean {
@@ -584,10 +634,15 @@ internal data class RuntimeSocketState(
   val lastEventCount: Int = 0,
   val lastStores: List<String> = emptyList(),
   val lastCompanies: List<String> = emptyList(),
+  // "websocket" or "firebase" (no socketUrl, app-community#2436): what connected/status describe.
+  val transport: String = "websocket",
+  val firebaseStatus: String = "idle",
 ) {
   fun toJson(): JSONObject {
     val json = JSONObject()
       .put("type", "socket-state")
+      .put("transport", transport)
+      .put("firebaseStatus", firebaseStatus)
       .put("connected", connected)
       .put("identified", identified)
       .put("status", status)
@@ -628,6 +683,30 @@ internal data class RuntimeSocketState(
     return json
   }
 }
+
+/**
+ * Runtime state of a Firebase-only owner (no socketUrl, app-community#2436): connected/status
+ * follow the Firebase inbox, never a websocket that does not exist.
+ */
+internal fun firebaseOnlySocketState(
+  current: RuntimeSocketState,
+  firebase: FirebaseRealtimeState,
+  owner: RuntimeRegistration,
+): RuntimeSocketState = current.copy(
+  transport = "firebase",
+  firebaseStatus = firebase.status,
+  connected = firebase.connected,
+  identified = firebase.connected,
+  status = firebase.status,
+  attempts = 0,
+  device = owner.deviceId,
+  error = firebase.error,
+  code = null,
+  reason = "",
+  ownerRegistrationId = owner.registrationId,
+  ownerPackageName = owner.packageName,
+  ownerCompanyId = owner.companyId,
+)
 
 internal data class LocalEventClient(
   val socket: Socket,
@@ -887,6 +966,10 @@ class BackgroundRuntimeService : Service() {
     .pingInterval(30L, TimeUnit.SECONDS)
     .readTimeout(0L, TimeUnit.MILLISECONDS)
     .build()
+  private val restHttpClient = okHttpClient.newBuilder()
+    .readTimeout(REST_READ_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+    .callTimeout(REST_CALL_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+    .build()
   private val refreshMutex = Mutex()
   private val activeRegistrations =
     ConcurrentHashMap<String, RuntimeRegistration>()
@@ -903,13 +986,21 @@ class BackgroundRuntimeService : Service() {
   private var localEventSocket: ServerSocket? = null
   private var localEventServerJob: Job? = null
   private var activeSocket: WebSocket? = null
-  private var activeSocketOwnerRegistrationId: String? = null
+  @Volatile private var activeSocketOwnerRegistrationId: String? = null
   private var activeSocketOwnerSignature: String? = null
   private var closingSocketRegistrationId: String? = null
   private var reconnectAttempt = 0
   private var reconnectJob: Job? = null
   private var socketRuntimeState = RuntimeSocketState()
-  private var spoolPollingJob: Job? = null
+  // Event-driven print queue (app-community#2434): requests are conflated, so events that arrive during a
+  // drain cause exactly one more drain after it.
+  @Volatile private var spoolDrainRequests = Channel<Unit>(Channel.CONFLATED)
+  private var spoolDrainJob: Job? = null
+  private var spoolPollWatchdogJob: Job? = null
+  @Volatile private var lastSpoolPollHeartbeatAt = 0L
+  @Volatile private var spoolDrainRunning = false
+  @Volatile private var lastSpoolDrainRequestAt = 0L
+  @Volatile private var failedSpoolRetries = 0
   private val messageDeduper = RuntimeMessageDeduper()
   private val firebaseRealtime by lazy {
     BackgroundRuntimeFirebaseRealtime(
@@ -917,6 +1008,7 @@ class BackgroundRuntimeService : Service() {
       serviceScope,
       okHttpClient,
       ::handleRealtimeInboxPayload,
+      ::handleFirebaseState,
     )
   }
 
@@ -977,11 +1069,9 @@ class BackgroundRuntimeService : Service() {
     val pollSpoolsNow = intent?.getBooleanExtra(EXTRA_POLL_SPOOLS_NOW, false) == true
     serviceScope.launch {
       refreshRuntime()
-      // Firebase wake-up (app-community#2339): fetch the print queue now, not at the next poll.
+      // Firebase wake-up (app-community#2339, #2434): FCM print-spool drains the print queue now.
       if (pollSpoolsNow) {
-        activeRegistrations.values.forEach { registration ->
-          runCatching { pollRegistrationSpools(registration) }
-        }
+        requestSpoolDrain()
       }
     }
 
@@ -1513,10 +1603,10 @@ class BackgroundRuntimeService : Service() {
   private fun syncSocketConnection() {
     val currentOwner = activeSocketOwnerRegistrationId
       ?.let { activeRegistrations[it] }
-      ?.takeIf { it.isSocketCapable() }
+      ?.takeIf { it.isRealtimeCapable() }
     val desiredOwner = currentOwner ?: selectSocketOwnerRegistration()
 
-    // Second source of the same messages, for the same device as the socket.
+    // Firebase inbox of the owner device: the only source without socketUrl, else beside the socket.
     if (desiredOwner == null) {
       firebaseRealtime.stop()
     } else {
@@ -1538,8 +1628,15 @@ class BackgroundRuntimeService : Service() {
           ownerRegistrationId = "",
           ownerPackageName = "",
           ownerCompanyId = "",
+          transport = "websocket",
+          firebaseStatus = firebaseRealtime.state.status,
         )
       }
+      return
+    }
+
+    if (!desiredOwner.hasSocket()) {
+      useFirebaseOnly(desiredOwner)
       return
     }
 
@@ -1562,6 +1659,38 @@ class BackgroundRuntimeService : Service() {
     openSocketConnection(desiredOwner)
   }
 
+  /**
+   * Owner without socketUrl (WebSocket shutdown, app-community#2436): no websocket and no reconnect
+   * loop; events come from the Firebase inbox and the state follows Firebase.
+   */
+  private fun useFirebaseOnly(owner: RuntimeRegistration) {
+    if (activeSocket != null || reconnectJob != null) {
+      closeCurrentSocketConnection(clearOwner = true)
+    }
+    activeSocketOwnerRegistrationId = owner.registrationId
+    activeSocketOwnerSignature = owner.connectionSignature()
+    val firebase = firebaseRealtime.state
+    updateSocketState { current -> firebaseOnlySocketState(current, firebase, owner) }
+  }
+
+  private fun firebaseOnlyOwner(): RuntimeRegistration? =
+    activeSocketOwnerRegistrationId
+      ?.let { activeRegistrations[it] }
+      ?.takeIf { !it.hasSocket() }
+
+  private fun handleFirebaseState(state: FirebaseRealtimeState) {
+    val owner = firebaseOnlyOwner()
+    if (owner != null) {
+      updateSocketState { current -> firebaseOnlySocketState(current, state, owner) }
+    } else {
+      updateSocketState { current -> current.copy(firebaseStatus = state.status) }
+    }
+    // Back online: jobs created while offline sent events nobody got (throttled, app-community#2434).
+    if (state.connected) {
+      requestSpoolReconcile()
+    }
+  }
+
   private fun openSocketConnection(registration: RuntimeRegistration) {
     reconnectJob?.cancel()
     reconnectJob = null
@@ -1571,6 +1700,7 @@ class BackgroundRuntimeService : Service() {
 
     updateSocketState { current ->
       current.copy(
+        transport = "websocket",
         connected = false,
         identified = false,
         status = "connecting",
@@ -1598,6 +1728,8 @@ class BackgroundRuntimeService : Service() {
           }
 
           reconnectAttempt = 0
+          // Back online: jobs created while offline sent events nobody got (throttled, app-community#2434).
+          requestSpoolReconcile()
           updateSocketState { current ->
             current.copy(
               connected = false,
@@ -1742,6 +1874,10 @@ class BackgroundRuntimeService : Service() {
 
   private fun scheduleSocketReconnect() {
     if (reconnectJob?.isActive == true) {
+      return
+    }
+    // No socketUrl (app-community#2436): nothing to reconnect, Firebase carries the events.
+    if (activeSocketOwnerRegistrationId?.let { activeRegistrations[it] }?.hasSocket() != true) {
       return
     }
 
@@ -1919,7 +2055,10 @@ class BackgroundRuntimeService : Service() {
     }
   }
 
-  /** A message from the Firebase inbox: same events as the websocket, without touching its state. */
+  /**
+   * A message from the Firebase inbox: same events as the websocket (print included). With a
+   * socketUrl it leaves the websocket state alone; Firebase only, it records the last event.
+   */
   private fun handleRealtimeInboxPayload(registration: RuntimeRegistration, payload: String) {
     val normalizedPayload = payload.trim()
     if (normalizedPayload.isEmpty() || messageDeduper.seen(normalizedPayload)) {
@@ -1929,13 +2068,32 @@ class BackgroundRuntimeService : Service() {
     // The owner may have new notification or printer settings since the listener started.
     val current = activeRegistrations[registration.registrationId] ?: registration
     runCatching {
+      val stores = linkedSetOf<String>()
+      val companies = linkedSetOf<String>()
+      var count = 0
       if (normalizedPayload.startsWith("[")) {
         val events = JSONArray(normalizedPayload)
         for (index in 0 until events.length()) {
-          processEvent(current, events.optJSONObject(index) ?: continue)
+          val event = events.optJSONObject(index) ?: continue
+          processEvent(current, event)
+          collectSocketEventSummary(event, stores, companies)
+          count += 1
         }
       } else {
-        processEvent(current, JSONObject(normalizedPayload))
+        val event = JSONObject(normalizedPayload)
+        processEvent(current, event)
+        collectSocketEventSummary(event, stores, companies)
+        count = 1
+      }
+      if (!current.hasSocket()) {
+        updateSocketState { state ->
+          state.copy(
+            lastEventAt = System.currentTimeMillis(),
+            lastEventCount = count,
+            lastStores = stores.toList(),
+            lastCompanies = companies.toList(),
+          )
+        }
       }
       broadcastLocalPayload(normalizedPayload)
     }
@@ -2051,10 +2209,9 @@ class BackgroundRuntimeService : Service() {
       }
     }
 
+    // A print event (Firebase inbox or socket) drains the queue of every print-capable registration.
     if (registration.isPrintCapable() && (store == "print" || action == "print")) {
-      serviceScope.launch {
-        pollRegistrationSpools(registration)
-      }
+      requestSpoolDrain()
     }
   }
 
@@ -2087,43 +2244,136 @@ class BackgroundRuntimeService : Service() {
     }
   }
 
+  @Synchronized
   private fun syncSpoolPolling() {
-    val shouldPoll = activeRegistrations.values.any { it.isPrintCapable() }
+    val shouldPrint = activeRegistrations.values.any { it.isPrintCapable() }
 
-    if (!shouldPoll) {
-      spoolPollingJob?.cancel()
-      spoolPollingJob = null
+    if (!shouldPrint) {
+      stopSpoolDrain()
       return
     }
 
-    if (spoolPollingJob?.isActive == true) {
-      return
+    ensureSpoolPollWatchdog()
+
+    if (spoolDrainJob?.isActive == true) {
+      if (!spoolDrainRunning || !isSpoolPollStale(lastSpoolPollHeartbeatAt, System.currentTimeMillis())) {
+        // Runtime refresh (app start, settings sync): a safety reconciliation, throttled.
+        requestSpoolReconcile()
+        return
+      }
+      // Stuck in a drain (stalled call or printer write): replace it. The server claim keeps a
+      // late finish of the old drain from printing the same spool twice.
+      spoolDrainJob?.cancel()
+      spoolDrainRunning = false
+      spoolDrainRequests = Channel<Unit>(Channel.CONFLATED)
     }
 
-    spoolPollingJob = serviceScope.launch {
-      while (isActive) {
-        activeRegistrations.values
-          .filter { it.isPrintCapable() }
-          .forEach { registration ->
-            runCatching {
-              pollRegistrationSpools(registration)
-            }
-          }
+    val requests = spoolDrainRequests
+    // Lazy: the job is stored before it runs, so a replaced worker never clears the flag of the new one.
+    val worker = serviceScope.launch(start = CoroutineStart.LAZY) {
+      val self = coroutineContext[Job]
+      for (signal in requests) {
+        spoolDrainRunning = true
+        try {
+          drainSpoolQueues()
+        } finally {
+          if (spoolDrainJob === self) spoolDrainRunning = false
+        }
+      }
+    }
+    spoolDrainJob = worker
+    worker.start()
+    // A new drain worker reads the queue once: jobs created while no event could reach this device.
+    requestSpoolDrain()
+  }
 
-        delay(SPOOL_POLL_INTERVAL_MS)
+  /** The server said there is print work (FCM print-spool or a print event): drain now, not throttled. */
+  private fun requestSpoolDrain() {
+    lastSpoolDrainRequestAt = System.currentTimeMillis()
+    failedSpoolRetries = 0
+    spoolDrainRequests.trySend(Unit)
+  }
+
+  /** Safety reconciliation (runtime refresh, socket reconnect): at most once per SPOOL_RECONCILE_MIN_GAP_MS. */
+  private fun requestSpoolReconcile() {
+    if (!activeRegistrations.values.any { it.isPrintCapable() }) return
+    if (!isSpoolReconcileDue(lastSpoolDrainRequestAt, System.currentTimeMillis(), SPOOL_RECONCILE_MIN_GAP_MS)) return
+    requestSpoolDrain()
+  }
+
+  /** Reads, claims and prints until a round prints nothing: the queue is empty (or only has failures). */
+  private suspend fun drainSpoolQueues() {
+    var rounds = 0
+    while (true) {
+      rounds += 1
+      lastSpoolPollHeartbeatAt = System.currentTimeMillis()
+      var round = SpoolRoundResult()
+      activeRegistrations.values
+        .filter { it.isPrintCapable() }
+        .forEach { registration ->
+          round += runCatching { pollRegistrationSpools(registration) }.getOrDefault(SpoolRoundResult())
+        }
+
+      if (!shouldContinueSpoolDrain(round, rounds)) {
+        if (round.failed > 0) scheduleFailedSpoolRetry()
+        return
       }
     }
   }
 
-  private suspend fun pollRegistrationSpools(registration: RuntimeRegistration) {
-    if (!registration.isPrintCapable()) {
+  private fun scheduleFailedSpoolRetry() {
+    if (failedSpoolRetries >= FAILED_SPOOL_MAX_RETRIES) return
+    failedSpoolRetries += 1
+    val retry = failedSpoolRetries
+    serviceScope.launch {
+      delay(FAILED_SPOOL_RETRY_MS)
+      // A newer event already reset the counter and drained: nothing to do.
+      if (failedSpoolRetries == retry) spoolDrainRequests.trySend(Unit)
+    }
+  }
+
+  @Synchronized
+  private fun stopSpoolDrain() {
+    spoolPollWatchdogJob?.cancel()
+    spoolPollWatchdogJob = null
+    spoolDrainJob?.cancel()
+    spoolDrainJob = null
+    spoolDrainRunning = false
+    spoolDrainRequests = Channel<Unit>(Channel.CONFLATED)
+  }
+
+  // Local check only (no server call): replaces a stuck drain and asks the 5 min reconciliation.
+  private fun ensureSpoolPollWatchdog() {
+    if (spoolPollWatchdogJob?.isActive == true) {
       return
+    }
+
+    spoolPollWatchdogJob = serviceScope.launch {
+      while (isActive) {
+        delay(SPOOL_POLL_WATCHDOG_MS)
+        runCatching {
+          if (spoolDrainRunning && isSpoolPollStale(lastSpoolPollHeartbeatAt, System.currentTimeMillis())) {
+            syncSpoolPolling()
+          } else if (isSpoolReconcileDue(lastSpoolDrainRequestAt, System.currentTimeMillis())) {
+            requestSpoolDrain()
+          }
+        }
+      }
+    }
+  }
+
+  private suspend fun pollRegistrationSpools(registration: RuntimeRegistration): SpoolRoundResult {
+    if (!registration.isPrintCapable()) {
+      return SpoolRoundResult()
     }
 
     val openSpools = loadOpenSpools(registration)
     val now = System.currentTimeMillis()
+    var printedCount = 0
+    var failedCount = 0
 
     openSpools.forEach { spoolReference ->
+      lastSpoolPollHeartbeatAt = System.currentTimeMillis()
       val spoolId = resolveSpoolId(spoolReference)
       if (spoolId.isEmpty()) {
         return@forEach
@@ -2133,6 +2383,7 @@ class BackgroundRuntimeService : Service() {
       val lastFailureAt = failedSpoolAttempts[failureKey] ?: 0L
 
       if (lastFailureAt > 0L && now - lastFailureAt < FAILED_SPOOL_RETRY_MS) {
+        failedCount += 1
         return@forEach
       }
 
@@ -2143,6 +2394,7 @@ class BackgroundRuntimeService : Service() {
         SpoolClaimOutcome.TAKEN -> return@forEach
         SpoolClaimOutcome.FAILED -> {
           failedSpoolAttempts[failureKey] = System.currentTimeMillis()
+          failedCount += 1
           return@forEach
         }
         else -> Unit
@@ -2154,6 +2406,7 @@ class BackgroundRuntimeService : Service() {
 
       if (!printed) {
         failedSpoolAttempts[failureKey] = System.currentTimeMillis()
+        failedCount += 1
         releaseSpoolClaim(registration, spoolId)
         return@forEach
       }
@@ -2163,7 +2416,10 @@ class BackgroundRuntimeService : Service() {
       }
 
       failedSpoolAttempts.remove(failureKey)
+      printedCount += 1
     }
+
+    return SpoolRoundResult(printed = printedCount, failed = failedCount)
   }
 
   private suspend fun loadOpenSpools(
@@ -2285,7 +2541,7 @@ class BackgroundRuntimeService : Service() {
     }
 
     return kotlinx.coroutines.withContext(Dispatchers.IO) {
-      okHttpClient.newCall(builder.build()).execute().use { it.code }
+      restHttpClient.newCall(builder.build()).execute().use { it.code }
     }
   }
 
@@ -2413,7 +2669,7 @@ class BackgroundRuntimeService : Service() {
 
     return kotlinx.coroutines.withContext(Dispatchers.IO) {
       val request = requestBuilder.build()
-      val response = okHttpClient.newCall(request).execute()
+      val response = restHttpClient.newCall(request).execute()
       response.use {
         if (!it.isSuccessful) {
           return@withContext null
@@ -2562,7 +2818,7 @@ class BackgroundRuntimeService : Service() {
       "Controle Online em segundo plano",
       NotificationManager.IMPORTANCE_LOW,
     ).apply {
-      description = "Mantem websocket e impressao em segundo plano."
+      description = "Mantem tempo real e impressao em segundo plano."
       setShowBadge(false)
     }
 
@@ -2600,9 +2856,9 @@ class BackgroundRuntimeService : Service() {
       .setContentTitle("Controle Online em background")
       .setContentText(
         if (activeCount > 1) {
-          "$activeCount ambientes ativos com websocket e impressao."
+          "$activeCount ambientes ativos com tempo real e impressao."
         } else {
-          "Websocket e impressao ativos em segundo plano."
+          "Tempo real e impressao ativos em segundo plano."
         },
       )
       .setSmallIcon(android.R.drawable.stat_notify_sync)
@@ -2777,8 +3033,7 @@ class BackgroundRuntimeService : Service() {
   private fun shutdownRuntime() {
     firebaseRealtime.stop()
 
-    spoolPollingJob?.cancel()
-    spoolPollingJob = null
+    stopSpoolDrain()
 
     reconnectJob?.cancel()
     reconnectJob = null
