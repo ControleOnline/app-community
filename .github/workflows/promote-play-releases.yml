@@ -1,0 +1,47 @@
+# Promotes, on Google Play, the newest internal-track release to production (same AAB, no build)
+# for the Controle Online apps of the Android deploy plus com.lavego.shop (app-community#2427).
+# Jagunços apps and publish_play=false apps (Menu, Marketing) are not in the list.
+name: Promote Play releases
+
+on:
+  workflow_dispatch:
+    inputs:
+      packages:
+        description: "Pacotes separados por vírgula (vazio = todos da lista)"
+        required: false
+        type: string
+        default: ""
+      dry_run:
+        description: "Só listar internal x production, sem promover"
+        required: false
+        type: boolean
+        default: true
+
+concurrency:
+  group: promote-play-releases
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  promote:
+    name: "Play internal → production${{ inputs.dry_run && ' (dry run)' || '' }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+      # Credentials stay in env (same base64 secret as deploy.yml); the script never writes or prints them.
+      - name: Promote
+        env:
+          PLAY_SERVICE_ACCOUNT: ${{ secrets.ANDROID_SERVICE_ACCOUNT_JSON }}
+          PLAY_SERVICE_ACCOUNT_LAVEGO_SHOP: ${{ secrets.ANDROID_SERVICE_ACCOUNT_JSON_LAVEGO_SHOP }}
+          PLAY_SERVICE_ACCOUNT_LAVEGO_SHOP_ALT: ${{ secrets.LAVEGO_SHOP_SERVICE_ACCOUNT }}
+          PACKAGES: ${{ inputs.packages }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: node scripts/promote-play-releases.cjs
