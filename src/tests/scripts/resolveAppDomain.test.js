@@ -20,6 +20,7 @@ describe('resolveAppDomain', () => {
 
   it('has an explicit namespace for every native build app type', () => {
     expect(Object.keys(APP_DOMAIN_NAMESPACES).sort()).toEqual([
+      'ACT',
       'ADMIN',
       'CHECKOUT',
       'CRM',

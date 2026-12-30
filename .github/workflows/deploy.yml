@@ -433,6 +433,13 @@ jobs:
             # Play refuses to auto-send this app's edits for review (app-community#1491):
             # the version stays pending and someone sends it for review in the Play Console.
             play_changes_not_sent_for_review: "true"
+          # On Act (app-community#2442): Play does not accept the first upload of a new package via
+          # API, so the signed AAB artifact is uploaded by hand once; then switch publish_play on.
+          - display_name: Act
+            app_domain: https://act.controleonline.com
+            track: internal
+            release_status: completed
+            publish_play: "false"
           - display_name: Marketing
             app_domain: https://mkt.controleonline.com
             track: internal
