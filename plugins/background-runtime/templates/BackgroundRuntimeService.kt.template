@@ -330,7 +330,7 @@ internal fun selectSocketOwnerRegistrationCandidate(
   registrations: Collection<RuntimeRegistration>,
 ): RuntimeRegistration? {
   return registrations
-    .filter { it.isSocketCapable() }
+    .filter { it.isRealtimeCapable() }
     .sortedWith(
       compareByDescending<RuntimeRegistration> {
         it.appType.equals("MANAGER", ignoreCase = true)
@@ -487,12 +487,23 @@ internal data class RuntimeRegistration(
     return updatedAt <= 0L || now - updatedAt > REGISTRATION_TTL_MS
   }
 
-  fun isSocketCapable(): Boolean {
+  fun hasSocket(): Boolean = socketUrl.isNotEmpty()
+
+  /**
+   * Can own the realtime connection: the Firebase inbox (needs the API for its session) and, when
+   * a socketUrl is set, the websocket too. Since the WebSocket shutdown (app-community#2436) a
+   * registration without socketUrl is valid: Firebase only.
+   */
+  fun isRealtimeCapable(): Boolean {
     return backgroundEnabled &&
-      socketUrl.isNotEmpty() &&
+      (socketUrl.isNotEmpty() || apiBaseUrl.isNotEmpty()) &&
       token.isNotEmpty() &&
       deviceId.isNotEmpty() &&
       !isExpired()
+  }
+
+  fun isSocketCapable(): Boolean {
+    return isRealtimeCapable() && hasSocket()
   }
 
   fun isPrintCapable(): Boolean {
@@ -623,10 +634,15 @@ internal data class RuntimeSocketState(
   val lastEventCount: Int = 0,
   val lastStores: List<String> = emptyList(),
   val lastCompanies: List<String> = emptyList(),
+  // "websocket" or "firebase" (no socketUrl, app-community#2436): what connected/status describe.
+  val transport: String = "websocket",
+  val firebaseStatus: String = "idle",
 ) {
   fun toJson(): JSONObject {
     val json = JSONObject()
       .put("type", "socket-state")
+      .put("transport", transport)
+      .put("firebaseStatus", firebaseStatus)
       .put("connected", connected)
       .put("identified", identified)
       .put("status", status)
@@ -667,6 +683,30 @@ internal data class RuntimeSocketState(
     return json
   }
 }
+
+/**
+ * Runtime state of a Firebase-only owner (no socketUrl, app-community#2436): connected/status
+ * follow the Firebase inbox, never a websocket that does not exist.
+ */
+internal fun firebaseOnlySocketState(
+  current: RuntimeSocketState,
+  firebase: FirebaseRealtimeState,
+  owner: RuntimeRegistration,
+): RuntimeSocketState = current.copy(
+  transport = "firebase",
+  firebaseStatus = firebase.status,
+  connected = firebase.connected,
+  identified = firebase.connected,
+  status = firebase.status,
+  attempts = 0,
+  device = owner.deviceId,
+  error = firebase.error,
+  code = null,
+  reason = "",
+  ownerRegistrationId = owner.registrationId,
+  ownerPackageName = owner.packageName,
+  ownerCompanyId = owner.companyId,
+)
 
 internal data class LocalEventClient(
   val socket: Socket,
@@ -946,7 +986,7 @@ class BackgroundRuntimeService : Service() {
   private var localEventSocket: ServerSocket? = null
   private var localEventServerJob: Job? = null
   private var activeSocket: WebSocket? = null
-  private var activeSocketOwnerRegistrationId: String? = null
+  @Volatile private var activeSocketOwnerRegistrationId: String? = null
   private var activeSocketOwnerSignature: String? = null
   private var closingSocketRegistrationId: String? = null
   private var reconnectAttempt = 0
@@ -968,6 +1008,7 @@ class BackgroundRuntimeService : Service() {
       serviceScope,
       okHttpClient,
       ::handleRealtimeInboxPayload,
+      ::handleFirebaseState,
     )
   }
 
@@ -1562,10 +1603,10 @@ class BackgroundRuntimeService : Service() {
   private fun syncSocketConnection() {
     val currentOwner = activeSocketOwnerRegistrationId
       ?.let { activeRegistrations[it] }
-      ?.takeIf { it.isSocketCapable() }
+      ?.takeIf { it.isRealtimeCapable() }
     val desiredOwner = currentOwner ?: selectSocketOwnerRegistration()
 
-    // Second source of the same messages, for the same device as the socket.
+    // Firebase inbox of the owner device: the only source without socketUrl, else beside the socket.
     if (desiredOwner == null) {
       firebaseRealtime.stop()
     } else {
@@ -1587,8 +1628,15 @@ class BackgroundRuntimeService : Service() {
           ownerRegistrationId = "",
           ownerPackageName = "",
           ownerCompanyId = "",
+          transport = "websocket",
+          firebaseStatus = firebaseRealtime.state.status,
         )
       }
+      return
+    }
+
+    if (!desiredOwner.hasSocket()) {
+      useFirebaseOnly(desiredOwner)
       return
     }
 
@@ -1611,6 +1659,38 @@ class BackgroundRuntimeService : Service() {
     openSocketConnection(desiredOwner)
   }
 
+  /**
+   * Owner without socketUrl (WebSocket shutdown, app-community#2436): no websocket and no reconnect
+   * loop; events come from the Firebase inbox and the state follows Firebase.
+   */
+  private fun useFirebaseOnly(owner: RuntimeRegistration) {
+    if (activeSocket != null || reconnectJob != null) {
+      closeCurrentSocketConnection(clearOwner = true)
+    }
+    activeSocketOwnerRegistrationId = owner.registrationId
+    activeSocketOwnerSignature = owner.connectionSignature()
+    val firebase = firebaseRealtime.state
+    updateSocketState { current -> firebaseOnlySocketState(current, firebase, owner) }
+  }
+
+  private fun firebaseOnlyOwner(): RuntimeRegistration? =
+    activeSocketOwnerRegistrationId
+      ?.let { activeRegistrations[it] }
+      ?.takeIf { !it.hasSocket() }
+
+  private fun handleFirebaseState(state: FirebaseRealtimeState) {
+    val owner = firebaseOnlyOwner()
+    if (owner != null) {
+      updateSocketState { current -> firebaseOnlySocketState(current, state, owner) }
+    } else {
+      updateSocketState { current -> current.copy(firebaseStatus = state.status) }
+    }
+    // Back online: jobs created while offline sent events nobody got (throttled, app-community#2434).
+    if (state.connected) {
+      requestSpoolReconcile()
+    }
+  }
+
   private fun openSocketConnection(registration: RuntimeRegistration) {
     reconnectJob?.cancel()
     reconnectJob = null
@@ -1620,6 +1700,7 @@ class BackgroundRuntimeService : Service() {
 
     updateSocketState { current ->
       current.copy(
+        transport = "websocket",
         connected = false,
         identified = false,
         status = "connecting",
@@ -1793,6 +1874,10 @@ class BackgroundRuntimeService : Service() {
 
   private fun scheduleSocketReconnect() {
     if (reconnectJob?.isActive == true) {
+      return
+    }
+    // No socketUrl (app-community#2436): nothing to reconnect, Firebase carries the events.
+    if (activeSocketOwnerRegistrationId?.let { activeRegistrations[it] }?.hasSocket() != true) {
       return
     }
 
@@ -1970,7 +2055,10 @@ class BackgroundRuntimeService : Service() {
     }
   }
 
-  /** A message from the Firebase inbox: same events as the websocket, without touching its state. */
+  /**
+   * A message from the Firebase inbox: same events as the websocket (print included). With a
+   * socketUrl it leaves the websocket state alone; Firebase only, it records the last event.
+   */
   private fun handleRealtimeInboxPayload(registration: RuntimeRegistration, payload: String) {
     val normalizedPayload = payload.trim()
     if (normalizedPayload.isEmpty() || messageDeduper.seen(normalizedPayload)) {
@@ -1980,13 +2068,32 @@ class BackgroundRuntimeService : Service() {
     // The owner may have new notification or printer settings since the listener started.
     val current = activeRegistrations[registration.registrationId] ?: registration
     runCatching {
+      val stores = linkedSetOf<String>()
+      val companies = linkedSetOf<String>()
+      var count = 0
       if (normalizedPayload.startsWith("[")) {
         val events = JSONArray(normalizedPayload)
         for (index in 0 until events.length()) {
-          processEvent(current, events.optJSONObject(index) ?: continue)
+          val event = events.optJSONObject(index) ?: continue
+          processEvent(current, event)
+          collectSocketEventSummary(event, stores, companies)
+          count += 1
         }
       } else {
-        processEvent(current, JSONObject(normalizedPayload))
+        val event = JSONObject(normalizedPayload)
+        processEvent(current, event)
+        collectSocketEventSummary(event, stores, companies)
+        count = 1
+      }
+      if (!current.hasSocket()) {
+        updateSocketState { state ->
+          state.copy(
+            lastEventAt = System.currentTimeMillis(),
+            lastEventCount = count,
+            lastStores = stores.toList(),
+            lastCompanies = companies.toList(),
+          )
+        }
       }
       broadcastLocalPayload(normalizedPayload)
     }
@@ -2711,7 +2818,7 @@ class BackgroundRuntimeService : Service() {
       "Controle Online em segundo plano",
       NotificationManager.IMPORTANCE_LOW,
     ).apply {
-      description = "Mantem websocket e impressao em segundo plano."
+      description = "Mantem tempo real e impressao em segundo plano."
       setShowBadge(false)
     }
 
@@ -2749,9 +2856,9 @@ class BackgroundRuntimeService : Service() {
       .setContentTitle("Controle Online em background")
       .setContentText(
         if (activeCount > 1) {
-          "$activeCount ambientes ativos com websocket e impressao."
+          "$activeCount ambientes ativos com tempo real e impressao."
         } else {
-          "Websocket e impressao ativos em segundo plano."
+          "Tempo real e impressao ativos em segundo plano."
         },
       )
       .setSmallIcon(android.R.drawable.stat_notify_sync)
