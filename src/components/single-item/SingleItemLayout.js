@@ -18,6 +18,7 @@ import {managerTableTheme} from '../manager-preview/managerTableTheme';
 import {resolveManagerTheme} from '../../styles/managerTheme';
 import {readPreviewMode} from '../manager-preview/model';
 import DefaultLayout from '../manager-preview/ManagerLayout';
+import ActLayout from '../act/ActLayout';
 import ManagerAccountMenu from '../manager-preview/ManagerAccountMenu';
 import {useManagerPreview} from '../manager-preview/ManagerPreviewProvider';
 import SingleItemOperationInfo from './SingleItemOperationInfo';
@@ -27,7 +28,8 @@ import {isSingleItemPos, SINGLE_ITEM_ROUTES, singleItemNavigation} from './polic
 export default function SingleItemLayout(props) {
   const {item:device} = useStore('device_config').getters;
   const {isLogged} = useStore('auth').getters;
-  if (!isLogged || !isSingleItemPos(app_type,device?.configs) || !SINGLE_ITEM_ROUTES.has(props.route?.name)) return <DefaultLayout {...props}/>;
+  if (app_type === 'ACT') return <ActLayout {...props}/>;
+  if (!isLogged ||!isSingleItemPos(app_type,device?.configs) || !SINGLE_ITEM_ROUTES.has(props.route?.name)) return <DefaultLayout {...props}/>;
   return <SingleItemShell {...props}/>;
 }
 

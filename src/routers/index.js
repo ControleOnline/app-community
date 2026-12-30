@@ -9,6 +9,7 @@ import CRMHomePage from '@controleonline/ui-crm/src/react/pages/home/index'
 import MarketingHomePage from '@controleonline/ui-crm/src/react/pages/marketing/MarketingHomePage'
 import ManagerHomePage from '../pages/OnGestorHome'
 import ActHomePage from '../pages/OnActHome'
+import {actRoutes} from '../pages/act/routes'
 import {homepageAppearanceForApp} from '../pages/homeAppearance'
 import SingleItemOrdersPage from '../components/single-item/SingleItemOrdersPage'
 import POSHomePage from '../components/single-item/SingleItemHome'
@@ -200,6 +201,10 @@ if (homeByType[normalizedAppType]) {
       homepageAppearance: homepageAppearanceForApp(normalizedAppType),
     },
   })
+}
+
+if (normalizedAppType === 'ACT') {
+  allRoutes.push(...actRoutes)
 }
 
 const routeDefinitions = (() => {
