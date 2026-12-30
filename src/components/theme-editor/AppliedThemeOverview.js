@@ -99,7 +99,7 @@ export default function AppliedThemeOverview({ companyThemes = [], onResolved, o
   </View>}
    </View>
    {(sidebar?.ready || moduleIcons?.key) && <View style={card}>
-    <Text accessibilityRole="header" style={title}>{t("Minha interface")}</Text>
+    <Text accessibilityRole="header" style={title}>{t("Layout do tema")}</Text>
     {sidebar?.ready && <View style={[actions, {justifyContent: 'space-between'}]}>
      <View style={{flex: 1, gap: 4}}>
       <Text style={{color: c.modalText, fontWeight: '600'}}>{t("Mostrar menu lateral")}</Text>

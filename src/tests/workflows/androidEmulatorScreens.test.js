@@ -1,0 +1,56 @@
+const fs = require('fs');
+const path = require('path');
+const yaml = require('yaml');
+
+const root = path.resolve(__dirname, '../../..');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const workflow = yaml.parse(read('.github/workflows/android-emulator-screens.yml'));
+const nativeChecks = yaml.parse(read('.github/workflows/native-build-checks.yml'));
+const script = read('scripts/android-emulator/capture.py');
+
+const job = workflow.jobs.screens;
+const step = name => job.steps.find(item => item.name && item.name.startsWith(name));
+
+describe('Android emulator screens workflow (#2347)', () => {
+  test('dispatch inputs: app_domain follows the native-build-checks matrix, Gestor by default', () => {
+    const inputs = workflow.on.workflow_dispatch.inputs;
+    const nativeDomains = nativeChecks.jobs.android.strategy.matrix.include.map(app => app.app_domain);
+    expect(inputs.app_domain.options).toEqual(nativeDomains);
+    expect(inputs.app_domain.default).toBe('https://manager.controleonline.com');
+    expect(Object.keys(inputs)).toEqual(expect.arrayContaining(['ref', 'scenario', 'apk_run_id', 'api_environment']));
+  });
+
+  test('never targets the production API', () => {
+    expect(workflow.on.workflow_dispatch.inputs.api_environment.options).toEqual(['staging', 'dev']);
+    expect(step('Resolve app and API').run).not.toContain('api.controleonline.com');
+  });
+
+  test('builds with the shared android-build action without signing or publishing', () => {
+    const build = step('Build APK');
+    expect(build.uses).toBe('./.github/actions/android-build');
+    expect(build.with).toMatchObject({sign_release: 'false', publish_play: 'false', publish_github: 'false', build_apk: 'true'});
+  });
+
+  test('emulator: API 34 x86_64 with KVM on ubuntu-latest', () => {
+    expect(job['runs-on']).toBe('ubuntu-latest');
+    expect(step('Enable KVM').run).toContain('/dev/kvm');
+    const emulator = step('Emulator captures');
+    expect(emulator.uses).toMatch(/^reactivecircus\/android-emulator-runner@/);
+    expect(emulator.with).toMatchObject({'api-level': 34, arch: 'x86_64'});
+  });
+
+  test('test user comes from secrets and the artifact is android-screens-<run_id>', () => {
+    const emulator = step('Emulator captures');
+    expect(emulator.env.SMOKE_ADMIN_USERNAME).toBe('${{ secrets.SMOKE_ADMIN_USERNAME }}');
+    expect(emulator.env.SMOKE_ADMIN_PASSWORD).toBe('${{ secrets.SMOKE_ADMIN_PASSWORD }}');
+    expect(step('Upload screens').with.name).toBe('android-screens-${{ github.run_id }}');
+  });
+
+  test('capture script: both themes, redaction and no screenshot with credentials on screen', () => {
+    expect(script).toContain("cmd uimode night {\"yes\" if enabled else \"no\"}");
+    expect(script).toContain('def redact(');
+    expect(script).toContain("screenshot refused while credentials may be on screen");
+    expect(script).not.toMatch(/print\([^)]*(USER|PASSWORD)\b/);
+    expect(script).toContain("'summary.md'");
+  });
+});

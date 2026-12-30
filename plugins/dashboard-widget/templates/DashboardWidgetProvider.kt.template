@@ -1,0 +1,47 @@
+package __PACKAGE__.dashboardwidget
+
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+
+/**
+ * 2x1 dashboard widget (app-community#2253). Android calls onUpdate every 30 minutes
+ * (updatePeriodMillis); the app also refreshes on login, company switch, saved configuration and when
+ * it comes back to the foreground; the ↻ button, boot and app updates refresh too.
+ */
+open class DashboardWidgetProvider : AppWidgetProvider() {
+  companion object {
+    fun actionRefresh(context: Context) = "${context.packageName}.dashboardwidget.REFRESH"
+  }
+
+  override fun onUpdate(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) {
+    for (id in appWidgetIds) DashboardWidgetUpdater.render(context, manager, id)
+    DashboardWidgetUpdater.refreshAsync(context, appWidgetIds, goAsync())
+  }
+
+  override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, appWidgetId: Int, newOptions: Bundle) {
+    DashboardWidgetUpdater.render(context, manager, appWidgetId)
+  }
+
+  override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+    for (id in appWidgetIds) DashboardWidgetStore.removeWidget(context, id)
+  }
+
+  override fun onReceive(context: Context, intent: Intent) {
+    when (intent.action) {
+      actionRefresh(context) -> {
+        val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+        val ids = if (id == AppWidgetManager.INVALID_APPWIDGET_ID) DashboardWidgetUpdater.allIds(context) else intArrayOf(id)
+        DashboardWidgetUpdater.refreshAsync(context, ids, goAsync())
+      }
+      Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED ->
+        DashboardWidgetUpdater.refreshAsync(context, DashboardWidgetUpdater.allIds(context), goAsync())
+      else -> super.onReceive(context, intent)
+    }
+  }
+}
+
+/** 4x2 dashboard widget: same behaviour, larger default size and up to four metrics. */
+class DashboardWidgetLargeProvider : DashboardWidgetProvider()

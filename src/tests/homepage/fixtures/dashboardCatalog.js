@@ -1,0 +1,7 @@
+// Mirror of the api-platform-report ReportDashboardCatalog public cards (app-community#2253), for Home tests.
+export const dashboardCatalog = [
+  {id: 'closed-sales', title: 'Vendas fechadas', titleKey: {store: 'configs', type: 'metric', key: 'closed_sales'}, descriptionKey: {store: 'configs', type: 'metric_hint', key: 'closed_sales_by_order_date'}, format: 'money', icon: 'credit-card', periods: ['today', 'week', 'all'], permission: 'OrderHistoryPage', route: 'OrderHistoryPage', widgetSizes: ['2x1', '4x2'], position: 1},
+  {id: 'period-orders', title: 'Pedidos', titleKey: {store: 'configs', type: 'metric', key: 'orders'}, descriptionKey: {store: 'configs', type: 'metric_hint', key: 'all_types_by_order_date'}, format: 'integer', icon: 'file-text', periods: ['today', 'week', 'all'], permission: 'OrderHistoryPage', route: 'OrderHistoryPage', widgetSizes: ['2x1', '4x2'], position: 2},
+  {id: 'open-orders', title: 'Em andamento', titleKey: {store: 'configs', type: 'metric', key: 'in_progress'}, descriptionKey: {store: 'configs', type: 'metric_hint', key: 'open_sale_orders'}, format: 'integer', icon: 'clock', periods: [], permission: 'OrderHistoryPage', route: 'OrderHistoryPage', widgetSizes: ['2x1', '4x2'], position: 3},
+  {id: 'clients', title: 'Clientes', titleKey: {store: 'configs', type: 'metric', key: 'clients'}, descriptionKey: {store: 'configs', type: 'metric_hint', key: 'clients_linked_to_company'}, format: 'integer', icon: 'users', periods: [], permission: 'ClientsIndex', route: 'ClientsIndex', widgetSizes: ['2x1', '4x2'], position: 4},
+];
