@@ -60,6 +60,13 @@ private const val SOCKET_CONNECT_TIMEOUT_MS = 5000L
 private const val SOCKET_FLUSH_DELAY_MS = 180L
 private const val SPOOL_POLL_INTERVAL_MS = 10000L
 private const val FAILED_SPOOL_RETRY_MS = 30000L
+// REST calls get finite timeouts: one stalled response used to freeze the print poll forever
+// while the job still looked active, so labels only printed on app reopen (app-community#2425).
+// The WebSocket keeps the infinite read (ping keeps it alive).
+private const val REST_READ_TIMEOUT_MS = 20000L
+private const val REST_CALL_TIMEOUT_MS = 30000L
+private const val SPOOL_POLL_STALE_MS = 90000L
+private const val SPOOL_POLL_WATCHDOG_MS = 30000L
 private const val LOCAL_EVENT_PORT = 41572
 private const val REGISTRATION_TTL_MS = 7L * 24L * 60L * 60L * 1000L
 private const val DEFAULT_ALERT_SOUND_RESOURCE_NAME = "caixa"
@@ -369,6 +376,13 @@ internal data class RuntimeManagedPrinter(
     }
   }
 }
+
+/** True when the poll loop has not completed a round for too long and must be replaced (#2425). */
+internal fun isSpoolPollStale(
+  lastHeartbeatAt: Long,
+  now: Long,
+  staleMs: Long = SPOOL_POLL_STALE_MS,
+): Boolean = lastHeartbeatAt > 0L && now - lastHeartbeatAt > staleMs
 
 /** Result of reserving a spool on the server before printing it (api-platform-common#200). */
 internal enum class SpoolClaimOutcome { CLAIMED, TAKEN, LEGACY, FAILED }
@@ -887,6 +901,10 @@ class BackgroundRuntimeService : Service() {
     .pingInterval(30L, TimeUnit.SECONDS)
     .readTimeout(0L, TimeUnit.MILLISECONDS)
     .build()
+  private val restHttpClient = okHttpClient.newBuilder()
+    .readTimeout(REST_READ_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+    .callTimeout(REST_CALL_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+    .build()
   private val refreshMutex = Mutex()
   private val activeRegistrations =
     ConcurrentHashMap<String, RuntimeRegistration>()
@@ -910,6 +928,8 @@ class BackgroundRuntimeService : Service() {
   private var reconnectJob: Job? = null
   private var socketRuntimeState = RuntimeSocketState()
   private var spoolPollingJob: Job? = null
+  private var spoolPollWatchdogJob: Job? = null
+  @Volatile private var lastSpoolPollHeartbeatAt = 0L
   private val messageDeduper = RuntimeMessageDeduper()
   private val firebaseRealtime by lazy {
     BackgroundRuntimeFirebaseRealtime(
@@ -2087,21 +2107,33 @@ class BackgroundRuntimeService : Service() {
     }
   }
 
+  @Synchronized
   private fun syncSpoolPolling() {
     val shouldPoll = activeRegistrations.values.any { it.isPrintCapable() }
 
     if (!shouldPoll) {
+      spoolPollWatchdogJob?.cancel()
+      spoolPollWatchdogJob = null
       spoolPollingJob?.cancel()
       spoolPollingJob = null
       return
     }
 
+    ensureSpoolPollWatchdog()
+
     if (spoolPollingJob?.isActive == true) {
-      return
+      if (!isSpoolPollStale(lastSpoolPollHeartbeatAt, System.currentTimeMillis())) {
+        return
+      }
+      // Stuck in a round (stalled call or printer write): replace it. The server claim keeps a
+      // late finish of the old round from printing the same spool twice.
+      spoolPollingJob?.cancel()
     }
 
+    lastSpoolPollHeartbeatAt = System.currentTimeMillis()
     spoolPollingJob = serviceScope.launch {
       while (isActive) {
+        lastSpoolPollHeartbeatAt = System.currentTimeMillis()
         activeRegistrations.values
           .filter { it.isPrintCapable() }
           .forEach { registration ->
@@ -2115,6 +2147,19 @@ class BackgroundRuntimeService : Service() {
     }
   }
 
+  private fun ensureSpoolPollWatchdog() {
+    if (spoolPollWatchdogJob?.isActive == true) {
+      return
+    }
+
+    spoolPollWatchdogJob = serviceScope.launch {
+      while (isActive) {
+        delay(SPOOL_POLL_WATCHDOG_MS)
+        runCatching { syncSpoolPolling() }
+      }
+    }
+  }
+
   private suspend fun pollRegistrationSpools(registration: RuntimeRegistration) {
     if (!registration.isPrintCapable()) {
       return
@@ -2124,6 +2169,7 @@ class BackgroundRuntimeService : Service() {
     val now = System.currentTimeMillis()
 
     openSpools.forEach { spoolReference ->
+      lastSpoolPollHeartbeatAt = System.currentTimeMillis()
       val spoolId = resolveSpoolId(spoolReference)
       if (spoolId.isEmpty()) {
         return@forEach
@@ -2285,7 +2331,7 @@ class BackgroundRuntimeService : Service() {
     }
 
     return kotlinx.coroutines.withContext(Dispatchers.IO) {
-      okHttpClient.newCall(builder.build()).execute().use { it.code }
+      restHttpClient.newCall(builder.build()).execute().use { it.code }
     }
   }
 
@@ -2413,7 +2459,7 @@ class BackgroundRuntimeService : Service() {
 
     return kotlinx.coroutines.withContext(Dispatchers.IO) {
       val request = requestBuilder.build()
-      val response = okHttpClient.newCall(request).execute()
+      val response = restHttpClient.newCall(request).execute()
       response.use {
         if (!it.isSuccessful) {
           return@withContext null
@@ -2777,6 +2823,8 @@ class BackgroundRuntimeService : Service() {
   private fun shutdownRuntime() {
     firebaseRealtime.stop()
 
+    spoolPollWatchdogJob?.cancel()
+    spoolPollWatchdogJob = null
     spoolPollingJob?.cancel()
     spoolPollingJob = null
 
