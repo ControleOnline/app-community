@@ -146,6 +146,37 @@ describe('Firebase wake-up for printing (app-community#2339)', () => {
     expect(service).toContain('pollRegistrationSpools(registration)');
   });
 
+  // app-community#2434 (Kim 29/12): the print queue follows the Firebase events, no 10 s polling.
+  it('drains the print queue on FCM print-spool and on print events, not on a timer', () => {
+    expect(service).not.toContain('SPOOL_POLL_INTERVAL_MS');
+    expect(service).toContain('@Volatile private var spoolDrainRequests = Channel<Unit>(Channel.CONFLATED)');
+    const startCommand = service.slice(service.indexOf('override fun onStartCommand'), service.indexOf('override fun onDestroy'));
+    expect(startCommand).toContain('if (pollSpoolsNow) {\n        requestSpoolDrain()');
+    expect(service).toContain('if (registration.isPrintCapable() && (store == "print" || action == "print")) {\n      requestSpoolDrain()');
+  });
+
+  it('keeps draining while a round printed something and stops when the queue is empty', () => {
+    const drain = service.slice(service.indexOf('private suspend fun drainSpoolQueues'), service.indexOf('private fun scheduleFailedSpoolRetry'));
+    expect(drain).toContain('pollRegistrationSpools(registration)');
+    expect(drain).toContain('if (!shouldContinueSpoolDrain(round, rounds)) {');
+    expect(service).toContain('round.printed > 0 && rounds < maxRounds');
+    expect(service).toContain('return SpoolRoundResult(printed = printedCount, failed = failedCount)');
+  });
+
+  it('keeps only a slow safety reconciliation and bounded retries', () => {
+    expect(service).toContain('private const val SPOOL_RECONCILE_INTERVAL_MS = 5L * 60L * 1000L');
+    expect(service).toContain('private const val SPOOL_RECONCILE_MIN_GAP_MS = 60_000L');
+    expect(service).toContain('private const val FAILED_SPOOL_MAX_RETRIES = 3');
+    const watchdog = service.slice(service.indexOf('private fun ensureSpoolPollWatchdog'));
+    expect(watchdog).toContain('isSpoolReconcileDue(lastSpoolDrainRequestAt, System.currentTimeMillis())');
+  });
+
+  it('keeps the finite REST timeouts of #2425', () => {
+    expect(service).toContain('private const val REST_READ_TIMEOUT_MS = 20000L');
+    expect(service).toContain('private const val REST_CALL_TIMEOUT_MS = 30000L');
+    expect(service).toContain('.callTimeout(REST_CALL_TIMEOUT_MS, TimeUnit.MILLISECONDS)');
+  });
+
   it('reserves the spool on the server before printing and skips it on 409 (app-community#2360)', () => {
     const service = read(`${TEMPLATES}/BackgroundRuntimeService.kt.template`);
     expect(service).toContain('"spools/$spoolId/claim"');
@@ -187,7 +218,8 @@ describe('background runtime Firebase inbox', () => {
       firebaseMessagingValues({EXPO_PUBLIC_FIREBASE_MESSAGING_API_KEY: 'ab"$\\c'})
         .__FIREBASE_MESSAGING_API_KEY__,
     ).toBe('abc');
-    expect(realtime).toContain('if (MESSAGING_API_KEY.isEmpty() || MESSAGING_APP_ID.isEmpty()) return');
+    expect(realtime).toContain('MESSAGING_API_KEY.isNotEmpty() && MESSAGING_APP_ID.isNotEmpty()');
+    expect(realtime).toMatch(/if \(!isConfigured\) \{[\s\S]*?Log\.w\(LOG_TAG, [\s\S]*?publish\(FirebaseRealtimeState\("unavailable"[\s\S]*?return\s*\}/);
   });
 
   it('handles inbox items with the socket rules and removes them', () => {
@@ -197,5 +229,100 @@ describe('background runtime Firebase inbox', () => {
     expect(service).toContain('firebaseRealtime.sync(desiredOwner)');
     expect(service).toContain('messageDeduper.seen(normalizedPayload) && firebaseRealtime.isListening');
     expect(realtime).toContain('snapshot.ref.removeValue()');
+  });
+
+  // QA rejection: items already in the inbox when the listener attaches must not replay alerts.
+  it('removes inbox items older than the dedupe window without handling them', () => {
+    expect(realtime).toContain(
+      'createdAt == null || serverNow - createdAt > DEDUPE_WINDOW_MS',
+    );
+    expect(realtime).toContain('.info/serverTimeOffset');
+    const handler = realtime.slice(
+      realtime.indexOf('override fun onChildAdded'),
+      realtime.indexOf('override fun onChildChanged'),
+    );
+    const staleCheck = handler.indexOf('isStaleInboxItem(createdAt, serverNow)');
+    expect(staleCheck).toBeGreaterThan(-1);
+    expect(handler.indexOf('onPayload(registration, it)')).toBeGreaterThan(staleCheck);
+    expect(handler.indexOf('snapshot.ref.removeValue()')).toBeGreaterThan(
+      handler.indexOf('onPayload(registration, it)'),
+    );
+    expect(handler).toContain('Log.i(LOG_TAG, "inbox item discarded as stale")');
+    expect(handler).not.toMatch(/Log\.[a-z]\([^)]*payload/);
+  });
+});
+
+// app-community#2436: the production WebSocket is switched off; a registration without socketUrl
+// runs on the Firebase inbox alone.
+describe('background runtime Firebase-only mode (WebSocket shutdown)', () => {
+  const service = read(`${TEMPLATES}/BackgroundRuntimeService.kt.template`);
+  const realtime = read(`${TEMPLATES}/BackgroundRuntimeFirebaseRealtime.kt.template`);
+  const between = (text, start, end) => text.slice(text.indexOf(start), text.indexOf(end, text.indexOf(start)));
+
+  it('a registration without socketUrl can own the realtime connection', () => {
+    const capable = between(service, 'fun isRealtimeCapable(): Boolean', 'fun isSocketCapable()');
+    expect(capable).not.toContain('socketUrl.isNotEmpty() &&');
+    expect(capable).toContain('(socketUrl.isNotEmpty() || apiBaseUrl.isNotEmpty())');
+    expect(capable).toContain('token.isNotEmpty()');
+    expect(capable).toContain('deviceId.isNotEmpty()');
+    expect(service).toContain('return isRealtimeCapable() && hasSocket()');
+    const owner = between(service, 'internal fun selectSocketOwnerRegistrationCandidate', '.sortedWith(');
+    expect(owner).toContain('.filter { it.isRealtimeCapable() }');
+  });
+
+  it('starts Firebase for the owner and opens no websocket without socketUrl', () => {
+    const sync = between(service, 'private fun syncSocketConnection()', 'private fun useFirebaseOnly');
+    expect(sync).toContain('?.takeIf { it.isRealtimeCapable() }');
+    const firebaseSync = sync.indexOf('firebaseRealtime.sync(desiredOwner)');
+    const firebaseOnly = sync.indexOf('if (!desiredOwner.hasSocket()) {\n      useFirebaseOnly(desiredOwner)\n      return\n    }');
+    expect(firebaseSync).toBeGreaterThan(-1);
+    expect(firebaseOnly).toBeGreaterThan(firebaseSync);
+    expect(sync.indexOf('openSocketConnection(desiredOwner)')).toBeGreaterThan(firebaseOnly);
+    const useFirebaseOnly = between(service, 'private fun useFirebaseOnly', 'private fun firebaseOnlyOwner');
+    expect(useFirebaseOnly).toContain('closeCurrentSocketConnection(clearOwner = true)');
+    expect(useFirebaseOnly).not.toContain('openSocketConnection');
+    expect(useFirebaseOnly).toContain('firebaseOnlySocketState(current, firebase, owner)');
+  });
+
+  it('never schedules a websocket reconnect for an owner without socketUrl', () => {
+    const reconnect = between(service, 'private fun scheduleSocketReconnect()', 'private fun closeCurrentSocketConnection');
+    const guard = reconnect.indexOf('?.hasSocket() != true) {\n      return\n    }');
+    expect(guard).toBeGreaterThan(-1);
+    expect(reconnect.indexOf('reconnectAttempt = (reconnectAttempt + 1)')).toBeGreaterThan(guard);
+  });
+
+  it('reports the Firebase connectivity to the JS side', () => {
+    expect(service).toContain('.put("transport", transport)');
+    expect(service).toContain('.put("firebaseStatus", firebaseStatus)');
+    const mapping = between(service, 'internal fun firebaseOnlySocketState(', 'internal data class LocalEventClient');
+    expect(mapping).toContain('transport = "firebase"');
+    expect(mapping).toContain('connected = firebase.connected');
+    expect(mapping).toContain('status = firebase.status');
+    expect(service).toContain('::handleFirebaseState,');
+    const handler = between(service, 'private fun handleFirebaseState', 'private fun openSocketConnection');
+    expect(handler).toContain('firebaseOnlySocketState(current, state, owner)');
+    expect(handler).toContain('current.copy(firebaseStatus = state.status)');
+    expect(handler).toContain('if (state.connected) {\n      requestSpoolReconcile()');
+    expect(realtime).toContain('database.getReference(".info/connected")');
+    expect(realtime).toContain('publish(FirebaseRealtimeState(if (online) "connected" else "disconnected"))');
+  });
+
+  it('delivers every inbox event, print included, and keeps the dedupe of the dual mode', () => {
+    const inbox = between(service, 'private fun handleRealtimeInboxPayload', 'private fun collectSocketEventSummary');
+    expect(inbox).toContain('messageDeduper.seen(normalizedPayload)');
+    expect(inbox).toContain('processEvent(current, event)');
+    expect(inbox).toContain('if (!current.hasSocket()) {');
+    expect(service).toContain('if (messageDeduper.seen(normalizedPayload) && firebaseRealtime.isListening) {');
+    expect(service).toContain('if (registration.isPrintCapable() && (store == "print" || action == "print")) {\n      requestSpoolDrain()');
+  });
+
+  it('degrades with logs, never a crash, when Firebase is missing or refused', () => {
+    const session = between(realtime, 'private suspend fun CoroutineScope.keepSession', 'private fun fetchSession');
+    expect(session).toContain('} catch (error: Exception) {');
+    expect(session).toContain('Log.w(LOG_TAG, "Firebase inbox session failed: ${error.javaClass.simpleName}")');
+    expect(session).toContain('publish(FirebaseRealtimeState("reconnecting", error.javaClass.simpleName))');
+    expect(session).toContain('publish(FirebaseRealtimeState("unavailable", "disabled for this device"))');
+    expect(realtime).toContain('runCatching { executor.execute { runCatching { onStateChange(next) } } }');
+    expect(service).toContain('runCatching { firebaseRealtime.sync(desiredOwner) }');
   });
 });
