@@ -8,6 +8,7 @@ import {Pressable, StyleSheet} from 'react-native'
 import CRMHomePage from '@controleonline/ui-crm/src/react/pages/home/index'
 import MarketingHomePage from '@controleonline/ui-crm/src/react/pages/marketing/MarketingHomePage'
 import ManagerHomePage from '../pages/OnGestorHome'
+import ActHomePage from '../pages/OnActHome'
 import {homepageAppearanceForApp} from '../pages/homeAppearance'
 import SingleItemOrdersPage from '../components/single-item/SingleItemOrdersPage'
 import POSHomePage from '../components/single-item/SingleItemHome'
@@ -170,6 +171,7 @@ export const allRoutes = [
 ]
 
 const homeByType = {
+  ACT: ActHomePage,
 //  CHECKOUT: CheckoutHomePage,
   CRM: CRMHomePage,
   DELIVERY: DeliveryHomePage,

@@ -48,6 +48,8 @@ jobs:
             app_domain: https://ppc.controleonline.com
           - display_name: Service
             app_domain: https://service.controleonline.com
+          - display_name: Act
+            app_domain: https://act.controleonline.com
           - display_name: Marketing
             app_domain: https://mkt.controleonline.com
     steps:
