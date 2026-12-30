@@ -20,6 +20,9 @@ test('the old WebSocket and missing configuration are rejected', () => {
   assert.notEqual(run('https://d.controleonline.com', 'wss://d.controleonline.com').status, 0);
   assert.notEqual(run('', '').status, 0);
 });
+test('dev exports without a WebSocket are accepted (Firebase only, app-community#2436)', () => {
+  assert.equal(run('https://d.controleonline.com', '').status, 0);
+});
 test('staging and production retain their own endpoint policy', () => {
   assert.equal(run('https://s.controleonline.com', 'wss://wss.s.controleonline.com', 'https://staging.controleonline.com').status, 0);
   assert.equal(run('https://api.controleonline.com', 'wss://api.controleonline.com', 'https://admin.controleonline.com').status, 0);

@@ -31,7 +31,8 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 // Public identifiers of the Firebase project controleonline-messaging, written at prebuild by
-// withBackgroundRuntime.js from EXPO_PUBLIC_FIREBASE_MESSAGING_*. Empty: websocket only.
+// withBackgroundRuntime.js from EXPO_PUBLIC_FIREBASE_MESSAGING_*. Empty: no Firebase inbox (only a
+// websocket, when the registration has a socketUrl; app-community#2436).
 private const val MESSAGING_API_KEY = "__FIREBASE_MESSAGING_API_KEY__"
 private const val MESSAGING_APP_ID = "__FIREBASE_MESSAGING_APP_ID__"
 private const val MESSAGING_PROJECT_ID = "__FIREBASE_MESSAGING_PROJECT_ID__"
@@ -86,6 +87,20 @@ internal class RuntimeMessageDeduper(private val now: () -> Long = System::curre
   }.getOrNull()
 }
 
+/**
+ * Connectivity of the Firebase inbox, reported to the JS side through the runtime state
+ * (app-community#2436). idle: no owner. connecting: session requested or listener attached and
+ * not yet online. connected: listener attached and .info/connected is true. disconnected: listener
+ * attached, offline (the SDK reconnects by itself). reconnecting: the session failed, retried
+ * later. unavailable: Firebase not configured in this build, or disabled for this device.
+ */
+internal data class FirebaseRealtimeState(
+  val status: String = "idle",
+  val error: String = "",
+) {
+  val connected: Boolean get() = status == "connected"
+}
+
 private data class RealtimeSession(
   val databaseUrl: String,
   val path: String,
@@ -93,15 +108,19 @@ private data class RealtimeSession(
 )
 
 /**
- * Listens to the Realtime Database inbox of the socket owner device (api-platform-integration#659),
- * beside the websocket. Each child is {payload: <exact websocket text>}: handled, then removed.
- * Any failure leaves only the websocket.
+ * Listens to the Realtime Database inbox of the realtime owner device (api-platform-integration#659).
+ * Each child is {payload: <exact websocket text>}: handled, then removed. Since the WebSocket
+ * shutdown (app-community#2436) it is the only realtime source when the registration has no
+ * socketUrl; with a socketUrl it runs beside the websocket. Failures are logged and retried, never
+ * thrown: without Firebase (not configured, app not initialized, session refused) the runtime keeps
+ * running and the safety reconciliation of the print queue still runs.
  */
 internal class BackgroundRuntimeFirebaseRealtime(
   private val context: Context,
   private val scope: CoroutineScope,
   httpClient: OkHttpClient,
   private val onPayload: (RuntimeRegistration, String) -> Unit,
+  private val onStateChange: (FirebaseRealtimeState) -> Unit = {},
 ) {
   private val client = httpClient.newBuilder().callTimeout(15L, TimeUnit.SECONDS).build()
   // Firebase calls back on the main thread; handling writes to local sockets.
@@ -111,8 +130,9 @@ internal class BackgroundRuntimeFirebaseRealtime(
   private var inbox: DatabaseReference? = null
   private var listener: ChildEventListener? = null
   private var listeningTo = ""
-  private var offsetReference: DatabaseReference? = null
-  private var offsetListener: ValueEventListener? = null
+  // .info/serverTimeOffset and .info/connected listeners of the attached database.
+  private val infoListeners = mutableListOf<Pair<DatabaseReference, ValueEventListener>>()
+  private var notConfiguredLogged = false
   // Server clock minus device clock, kept up to date by the Firebase SDK.
   @Volatile
   private var serverTimeOffsetMs = 0L
@@ -123,9 +143,23 @@ internal class BackgroundRuntimeFirebaseRealtime(
   var isListening = false
     private set
 
+  @Volatile
+  var state = FirebaseRealtimeState()
+    private set
+
+  val isConfigured: Boolean
+    get() = MESSAGING_API_KEY.isNotEmpty() && MESSAGING_APP_ID.isNotEmpty()
+
   @Synchronized
   fun sync(registration: RuntimeRegistration) {
-    if (MESSAGING_API_KEY.isEmpty() || MESSAGING_APP_ID.isEmpty()) return
+    if (!isConfigured) {
+      if (!notConfiguredLogged) {
+        notConfiguredLogged = true
+        Log.w(LOG_TAG, "Firebase inbox not configured in this build: no realtime without a socketUrl")
+      }
+      publish(FirebaseRealtimeState("unavailable", "firebase not configured"))
+      return
+    }
     val nextSignature = listOf(
       registration.apiBaseUrl,
       registration.appDomain,
@@ -135,9 +169,13 @@ internal class BackgroundRuntimeFirebaseRealtime(
     if (nextSignature == signature) return
 
     stop()
-    if (registration.apiBaseUrl.isEmpty() || registration.token.isEmpty() || registration.deviceId.isEmpty()) return
+    if (registration.apiBaseUrl.isEmpty() || registration.token.isEmpty() || registration.deviceId.isEmpty()) {
+      publish(FirebaseRealtimeState("unavailable", "registration without api, token or device"))
+      return
+    }
     signature = nextSignature
     val current = generation
+    publish(FirebaseRealtimeState("connecting"))
     job = scope.launch(Dispatchers.IO) { keepSession(registration, current) }
   }
 
@@ -148,6 +186,14 @@ internal class BackgroundRuntimeFirebaseRealtime(
     job?.cancel()
     job = null
     detach()
+    publish(FirebaseRealtimeState("idle"))
+  }
+
+  /** Reported off the caller thread and locks: the runtime writes the state to local sockets. */
+  private fun publish(next: FirebaseRealtimeState) {
+    if (next == state) return
+    state = next
+    runCatching { executor.execute { runCatching { onStateChange(next) } } }
   }
 
   fun release() {
@@ -160,14 +206,27 @@ internal class BackgroundRuntimeFirebaseRealtime(
       try {
         val session = fetchSession(registration)
         if (session == null) {
-          // Disabled for this device (or unknown): websocket only until the runtime restarts it.
-          synchronized(this@BackgroundRuntimeFirebaseRealtime) { if (current == generation) detach() }
+          // Disabled for this device (or unknown) until the runtime restarts it.
+          Log.w(LOG_TAG, "Firebase inbox disabled for this device")
+          synchronized(this@BackgroundRuntimeFirebaseRealtime) {
+            if (current == generation) {
+              detach()
+              publish(FirebaseRealtimeState("unavailable", "disabled for this device"))
+            }
+          }
           return
         }
         listen(registration, session, current)
         delay(SESSION_REFRESH_MS)
-      } catch (_: Exception) {
+      } catch (error: Exception) {
         ensureActive()
+        // e.g. Firebase app not initialized for this package, custom token refused, API offline.
+        Log.w(LOG_TAG, "Firebase inbox session failed: ${error.javaClass.simpleName}")
+        synchronized(this@BackgroundRuntimeFirebaseRealtime) {
+          if (current == generation && !isListening) {
+            publish(FirebaseRealtimeState("reconnecting", error.javaClass.simpleName))
+          }
+        }
         delay(SESSION_RETRY_MS)
       }
     }
@@ -213,6 +272,7 @@ internal class BackgroundRuntimeFirebaseRealtime(
       val database = FirebaseDatabase.getInstance(app, session.databaseUrl)
       val reference = database.getReference(session.path)
       watchServerTimeOffset(database)
+      watchConnection(database, current)
       val children = object : ChildEventListener {
         override fun onChildAdded(snapshot: DataSnapshot, previousChildName: String?) {
           if (current != generation) return
@@ -243,7 +303,8 @@ internal class BackgroundRuntimeFirebaseRealtime(
 
         override fun onCancelled(error: DatabaseError) {
           // Session lost: start over after a pause.
-          restartLater(registration, current)
+          Log.w(LOG_TAG, "Firebase inbox listener cancelled: ${error.code}")
+          restartLater(registration, current, error.message)
         }
       }
       inbox = reference
@@ -255,9 +316,10 @@ internal class BackgroundRuntimeFirebaseRealtime(
   }
 
   @Synchronized
-  private fun restartLater(registration: RuntimeRegistration, current: Int) {
+  private fun restartLater(registration: RuntimeRegistration, current: Int, reason: String) {
     if (current != generation) return
     detach()
+    publish(FirebaseRealtimeState("reconnecting", reason))
     job?.cancel()
     job = scope.launch(Dispatchers.IO) {
       delay(SESSION_RETRY_MS)
@@ -274,9 +336,26 @@ internal class BackgroundRuntimeFirebaseRealtime(
 
       override fun onCancelled(error: DatabaseError) = Unit
     }
-    offsetReference = reference
-    offsetListener = offset
+    infoListeners.add(reference to offset)
     reference.addValueEventListener(offset)
+  }
+
+  /** Real connectivity of the attached listener: the SDK reconnects by itself after a drop. */
+  private fun watchConnection(database: FirebaseDatabase, current: Int) {
+    val reference = database.getReference(".info/connected")
+    val connection = object : ValueEventListener {
+      override fun onDataChange(snapshot: DataSnapshot) {
+        synchronized(this@BackgroundRuntimeFirebaseRealtime) {
+          if (current != generation || !isListening) return
+          val online = snapshot.value as? Boolean == true
+          publish(FirebaseRealtimeState(if (online) "connected" else "disconnected"))
+        }
+      }
+
+      override fun onCancelled(error: DatabaseError) = Unit
+    }
+    infoListeners.add(reference to connection)
+    reference.addValueEventListener(connection)
   }
 
   private fun detach() {
@@ -284,12 +363,8 @@ internal class BackgroundRuntimeFirebaseRealtime(
     if (currentListener != null) {
       runCatching { inbox?.removeEventListener(currentListener) }
     }
-    val currentOffset = offsetListener
-    if (currentOffset != null) {
-      runCatching { offsetReference?.removeEventListener(currentOffset) }
-    }
-    offsetListener = null
-    offsetReference = null
+    infoListeners.forEach { (reference, info) -> runCatching { reference.removeEventListener(info) } }
+    infoListeners.clear()
     listener = null
     inbox = null
     listeningTo = ""
