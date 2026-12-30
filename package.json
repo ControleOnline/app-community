@@ -1,6 +1,6 @@
 {
   "name": "app",
-  "version": "1.10.345",
+  "version": "1.10.346",
   "private": true,
   "scripts": {
     "android": "npm run manager:prepare && node scripts/apply-native-screens-patch.cjs && expo run:android",
@@ -72,7 +72,7 @@
     "@controleonline/ui-report": "1.2.49",
     "@controleonline/ui-shop": "1.0.22",
     "@controleonline/ui-support": "1.0.24",
-    "@controleonline/ui-tasks": "1.1.68",
+    "@controleonline/ui-tasks": "1.1.69",
     "@controleonline/ui-tests": "1.0.24",
     "@controleonline/ui-translate": "1.1.69",
     "@controleonline/ui-users": "1.0.50",
