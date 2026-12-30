@@ -1,70 +1,17 @@
 {
-  "version": "1.10.345",
+  "version": "1.10.346",
   "rc": 1,
-  "branch": "rc/1.10.345-rc.1",
+  "branch": "rc/1.10.346-rc.1",
   "target": "master",
-  "baseMaster": "7f7abd80bbb946adfaa165ea46b4d027f191ae42",
-  "baseStaging": "d2e399151b9420254f0046b7df715353bfd8e7fa",
-  "baseTag": "v1.10.344",
-  "tasks": [
-    2436,
-    2434,
-    2425,
-    2432,
-    2427
-  ],
-  "taskRepository": "ControleOnline/app-community",
+  "baseMaster": "1ffbc785bf09d180dcead75974087857eb6bc910",
+  "baseStaging": "c9cb6b920f7c60dccb5c76969c3e8a6fce427fad",
+  "baseTag": "v1.10.345",
+  "tasks": [14],
+  "coveredIssues": ["ControleOnline/ui-tasks#14"],
+  "taskRepository": "ControleOnline/ui-tasks",
   "frozen": true,
-  "repositories": {
-    "ControleOnline/app-community": "7f7abd80bbb946adfaa165ea46b4d027f191ae42"
-  },
-  "modules": {
-    "@controleonline/ui-common": "1.2.217",
-    "@controleonline/ui-ppc": "1.0.144"
-  },
-  "taskCommits": {
-    "ControleOnline/app-community#2425": [
-      "bd4154b3 (PR #2426): timeouts HTTP + watchdog no BackgroundRuntimeService"
-    ],
-    "ControleOnline/app-community#2434": [
-      "f5ca57e3 (PR #2435): impressao dirigida pelo evento do Firebase, sem polling de 10 s"
-    ],
-    "ControleOnline/app-community#2432": [
-      "f93f6c64 (PR #2433): trilha do Play via vars.ANDROID_PLAY_TRACK"
-    ],
-    "ControleOnline/app-community#2393": [
-      "518a3994 (PR #2416): descarta itens antigos do inbox Firebase (pre-requisito do #2437)"
-    ],
-    "ControleOnline/app-community#2436": [
-      "0a8dcf27 (PR #2437): modo somente Firebase sem socketUrl (desligamento do WebSocket)"
-    ],
-    "ControleOnline/app-community#2427": [
-      "29953d2d (PR #2428): workflow de promocao do Play (substitui RC 1.10.344-rc.2, PRs #2429/#2430)"
-    ],
-    "ControleOnline/ui-common": [
-      "npm 1.2.217 (dev 31eddbd): #400 erro do token de push no log, #403 Firebase sem env.SOCKET, #404 integracoes de fornecedor; inclui #2331 (sessao SSO, inerte sem sessao SSO)"
-    ],
-    "ControleOnline/ui-ppc": [
-      "npm 1.0.144 (rc/1.0.144-rc.1, PRs #211/#212): #202, #204, #206, #208, #210"
-    ]
-  },
-  "preservedTasks": [
-    2393
-  ],
-  "validation": "master 1.10.344 + cherry-pick -x -m1 dos merges #2426, #2435, #2433, #2428, #2416, #2437 (arquivos do background-runtime identicos ao dev 0a8dcf27) + pins ui-common 1.2.213 -> 1.2.217 e ui-ppc 1.0.143 -> 1.0.144. Travas dos patches de ui-common atualizadas: sha256 dos arquivos-alvo identicos entre 1.2.213 e 1.2.217, exceto src/api/index.js (overlay no-op before==after; o script pula com aviso, igual ao dev com 1.2.216). Build unico Jaguncos (Kim 29/12 22:20). #2421 NAO incluido.",
-  "force_deploy": true,
-  "coveredIssues": [
-    "ControleOnline/app-community#2425",
-    "ControleOnline/app-community#2434",
-    "ControleOnline/app-community#2432",
-    "ControleOnline/app-community#2436",
-    "ControleOnline/app-community#2427",
-    "ControleOnline/ui-common#399",
-    "ControleOnline/ui-common#402",
-    "ControleOnline/ui-common#14",
-    "ControleOnline/ui-ppc#203",
-    "ControleOnline/ui-ppc#205",
-    "ControleOnline/ui-ppc#207",
-    "ControleOnline/ui-ppc#209"
-  ]
+  "repositories": {"ControleOnline/app-community": "1ffbc785bf09d180dcead75974087857eb6bc910"},
+  "modules": {"@controleonline/ui-tasks": "1.1.69"},
+  "validation": "master 1.10.345 + um pin: ui-tasks 1.1.68 -> 1.1.69 (número do chamado). Nada mais de dev entra (split Getnet fora).",
+  "force_deploy": true
 }
