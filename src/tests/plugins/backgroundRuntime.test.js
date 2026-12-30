@@ -146,6 +146,37 @@ describe('Firebase wake-up for printing (app-community#2339)', () => {
     expect(service).toContain('pollRegistrationSpools(registration)');
   });
 
+  // app-community#2434 (Kim 29/12): the print queue follows the Firebase events, no 10 s polling.
+  it('drains the print queue on FCM print-spool and on print events, not on a timer', () => {
+    expect(service).not.toContain('SPOOL_POLL_INTERVAL_MS');
+    expect(service).toContain('@Volatile private var spoolDrainRequests = Channel<Unit>(Channel.CONFLATED)');
+    const startCommand = service.slice(service.indexOf('override fun onStartCommand'), service.indexOf('override fun onDestroy'));
+    expect(startCommand).toContain('if (pollSpoolsNow) {\n        requestSpoolDrain()');
+    expect(service).toContain('if (registration.isPrintCapable() && (store == "print" || action == "print")) {\n      requestSpoolDrain()');
+  });
+
+  it('keeps draining while a round printed something and stops when the queue is empty', () => {
+    const drain = service.slice(service.indexOf('private suspend fun drainSpoolQueues'), service.indexOf('private fun scheduleFailedSpoolRetry'));
+    expect(drain).toContain('pollRegistrationSpools(registration)');
+    expect(drain).toContain('if (!shouldContinueSpoolDrain(round, rounds)) {');
+    expect(service).toContain('round.printed > 0 && rounds < maxRounds');
+    expect(service).toContain('return SpoolRoundResult(printed = printedCount, failed = failedCount)');
+  });
+
+  it('keeps only a slow safety reconciliation and bounded retries', () => {
+    expect(service).toContain('private const val SPOOL_RECONCILE_INTERVAL_MS = 5L * 60L * 1000L');
+    expect(service).toContain('private const val SPOOL_RECONCILE_MIN_GAP_MS = 60_000L');
+    expect(service).toContain('private const val FAILED_SPOOL_MAX_RETRIES = 3');
+    const watchdog = service.slice(service.indexOf('private fun ensureSpoolPollWatchdog'));
+    expect(watchdog).toContain('isSpoolReconcileDue(lastSpoolDrainRequestAt, System.currentTimeMillis())');
+  });
+
+  it('keeps the finite REST timeouts of #2425', () => {
+    expect(service).toContain('private const val REST_READ_TIMEOUT_MS = 20000L');
+    expect(service).toContain('private const val REST_CALL_TIMEOUT_MS = 30000L');
+    expect(service).toContain('.callTimeout(REST_CALL_TIMEOUT_MS, TimeUnit.MILLISECONDS)');
+  });
+
   it('reserves the spool on the server before printing and skips it on 409 (app-community#2360)', () => {
     const service = read(`${TEMPLATES}/BackgroundRuntimeService.kt.template`);
     expect(service).toContain('"spools/$spoolId/claim"');
