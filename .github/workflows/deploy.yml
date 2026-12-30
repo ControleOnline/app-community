@@ -512,7 +512,7 @@ jobs:
           publish_play: ${{ (vars.PUBLISH_PLAY || 'true') == 'true' && (matrix.publish_play || 'true') || 'false' }}
           publish_github: ${{ matrix.publish_github || 'true' }}
           bump_version_code_from_package: "true"
-          play_track: ${{ matrix.track }}
+          play_track: ${{ vars.ANDROID_PLAY_TRACK || matrix.track }}
           play_status: ${{ matrix.release_status }}
           play_changes_not_sent_for_review: ${{ matrix.play_changes_not_sent_for_review || 'false' }}
         env:
@@ -560,7 +560,7 @@ jobs:
           publish_play: ${{ (vars.PUBLISH_PLAY || 'true') == 'true' && (matrix.publish_play || 'true') || 'false' }}
           publish_github: "true"
           bump_version_code_from_package: "true"
-          play_track: ${{ matrix.track }}
+          play_track: ${{ vars.ANDROID_PLAY_TRACK || matrix.track }}
           play_status: ${{ matrix.release_status }}
           play_changes_not_sent_for_review: ${{ matrix.play_changes_not_sent_for_review || 'false' }}
         env:
