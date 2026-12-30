@@ -31,6 +31,22 @@ export const ACT_I18N = {
   hoursShort: {type: 'label', key: 'act_hours_short', fallback: 'h'},
   minutesShort: {type: 'label', key: 'act_minutes_short', fallback: 'min'},
   bpm: {type: 'label', key: 'act_bpm', fallback: 'bpm'},
+  tabHome: {type: 'label', key: 'act_tab_home', fallback: 'Home'},
+  tabServices: {type: 'label', key: 'act_tab_services', fallback: 'Pesquisar serviços'},
+  tabPersonal: {type: 'label', key: 'act_tab_personal', fallback: 'Minhas informações'},
+  tabProfile: {type: 'label', key: 'act_tab_profile', fallback: 'Perfil'},
+  servicesTitle: {type: 'label', key: 'act_services_title', fallback: 'Pesquisar serviços'},
+  servicesSubtitle: {type: 'message', key: 'act_services_subtitle', fallback: 'Benefícios e profissionais perto de você'},
+  servicesSearch: {type: 'placeholder', key: 'act_services_search', fallback: 'Buscar serviço, especialidade ou parceiro'},
+  servicesCategories: {type: 'label', key: 'act_services_categories', fallback: 'Categorias'},
+  servicesFeatured: {type: 'label', key: 'act_services_featured', fallback: 'Em destaque'},
+  servicesEmpty: {type: 'message', key: 'act_services_empty', fallback: 'Nenhum serviço encontrado.'},
+  discount: {type: 'label', key: 'act_discount', fallback: 'de desconto'},
+  personalTitle: {type: 'label', key: 'act_personal_title', fallback: 'Minhas informações pessoais e médicas'},
+  personalData: {type: 'label', key: 'act_personal_data', fallback: 'Dados pessoais'},
+  medicalData: {type: 'label', key: 'act_medical_data', fallback: 'Informações médicas'},
+  emergencyContact: {type: 'label', key: 'act_emergency_contact', fallback: 'Contato de emergência'},
+  privacyNote: {type: 'message', key: 'act_privacy_note', fallback: 'Só você vê estes dados. Eles são compartilhados apenas com quem você autorizar.'},
 };
 
 export const tAct = entry => {
