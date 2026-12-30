@@ -39,7 +39,8 @@ const MESSAGING_KEYS = ['API_KEY', 'APP_ID', 'PROJECT_ID', 'AUTH_DOMAIN']
 
 function renderEnvLocal({api, socket, domain, zoom, vapidKey, messaging = {}, sample}) {
   const apiUrl = requiredUrl('API_ENTRYPOINT', api);
-  const socketUrl = requiredUrl('SOCKET', socket);
+  // Optional since the WebSocket shutdown (app-community#2436): empty means Firebase only.
+  const socketUrl = String(socket || '').trim() ? requiredUrl('SOCKET', socket) : '';
   const lines = [
     'const env = {',
     `  API_ENTRYPOINT: ${quoted('API_ENTRYPOINT', apiUrl)},`,

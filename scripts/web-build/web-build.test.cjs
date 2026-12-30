@@ -50,6 +50,12 @@ test('empty domain is left out, unsafe values are refused', () => {
   assert.throws(() => renderEnvLocal({api: 'https://a.b', socket: 'wss://a.b', zoom: '9;x', sample}), /ZOOM/);
 });
 
+test('SOCKET is optional: empty writes an empty value, a bad URL is still refused (app-community#2436)', () => {
+  assert.equal(evaluate(renderEnvLocal({api: 'https://a.b', socket: '', sample})).SOCKET, '');
+  assert.equal(evaluate(renderEnvLocal({api: 'https://a.b', sample})).SOCKET, '');
+  assert.throws(() => renderEnvLocal({api: 'https://a.b', socket: 'ws://a.b', sample}), /SOCKET/);
+});
+
 test('the repository sample still loads', () => {
   assert.ok(loadSample().API_ENTRYPOINT);
 });
