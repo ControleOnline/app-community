@@ -6,12 +6,20 @@
   "baseMaster": "5754e944bb873ca4ad28500c6e1f1f6e78496807",
   "baseStaging": "14480427ee483475bcebb3b785d8beb4951e1445",
   "baseTag": "v1.10.346",
-  "tasks": [2442],
-  "coveredIssues": ["ControleOnline/app-community#2442"],
+  "tasks": [
+    2442
+  ],
+  "coveredIssues": [
+    "ControleOnline/app-community#2442"
+  ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
-  "repositories": {"ControleOnline/app-community": "5754e944bb873ca4ad28500c6e1f1f6e78496807"},
-  "modules": {"@controleonline/ui-config": "1.0.58"},
-  "validation": "master 1.10.346 + um pin: ui-config 1.0.55 -> 1.0.58 (Tenancies: servidor já cadastrado sem senha). Produção autorizada pelo Kim 30/12. Nada de dev entra.",
+  "repositories": {
+    "ControleOnline/app-community": "5754e944bb873ca4ad28500c6e1f1f6e78496807"
+  },
+  "modules": {
+    "@controleonline/ui-config": "1.0.58"
+  },
+  "validation": "master 1.10.346 + um pin: ui-config 1.0.55 -> 1.0.58 (Tenancies: servidor já cadastrado sem senha). Produção autorizada pelo Kim 30/12. Nada de dev entra. Overlay patches/manager-configurator rebased para ui-config 1.0.58 (1.0.58 já absorveu a overlay; só o import local de branding permanece).",
   "force_deploy": true
 }
