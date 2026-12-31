@@ -17,7 +17,7 @@ function quoted(name, value) {
 
 function requiredUrl(name, value) {
   const text = String(value || '').trim();
-  if (!/^(https|wss):\/\/[^\s]+$/.test(text)) throw new Error(`${name} must be an https:// or wss:// URL (got "${text}")`);
+  if (!/^https:\/\/[^\s]+$/.test(text)) throw new Error(`${name} must be an https:// URL (got "${text}")`);
   return text;
 }
 
@@ -37,15 +37,14 @@ function resolveZoom(buildZoom, sample) {
 const MESSAGING_KEYS = ['API_KEY', 'APP_ID', 'PROJECT_ID', 'AUTH_DOMAIN']
   .map(name => `EXPO_PUBLIC_FIREBASE_MESSAGING_${name}`);
 
-function renderEnvLocal({api, socket, domain, zoom, vapidKey, messaging = {}, sample}) {
+function renderEnvLocal({api, domain, zoom, vapidKey, messaging = {}, sample}) {
   const apiUrl = requiredUrl('API_ENTRYPOINT', api);
-  // Optional since the WebSocket shutdown (app-community#2436): empty means Firebase only.
-  const socketUrl = String(socket || '').trim() ? requiredUrl('SOCKET', socket) : '';
   const lines = [
     'const env = {',
     `  API_ENTRYPOINT: ${quoted('API_ENTRYPOINT', apiUrl)},`,
     `  API_PLAYWRIGHT: ${quoted('API_PLAYWRIGHT', apiUrl)},`,
-    `  SOCKET: ${quoted('SOCKET', socketUrl)},`,
+    // The WebSocket server is gone (app-community#2460): realtime is Firebase only.
+    "  SOCKET: '',",
   ];
   if (String(domain || '').trim()) lines.push(`  DOMAIN: ${quoted('DOMAIN', requiredUrl('DOMAIN', domain))},`);
   const managerApp = sample.MANAGER_APP ?? '';
@@ -90,7 +89,6 @@ function writeEnvLocal(options, root = ROOT) {
 if (require.main === module) {
   const file = writeEnvLocal({
     api: process.env.WEB_API_ENTRYPOINT,
-    socket: process.env.WEB_SOCKET,
     domain: process.env.WEB_DOMAIN,
     zoom: process.env.BUILD_ZOOM,
     vapidKey: process.env.FIREBASE_WEB_VAPID_KEY,

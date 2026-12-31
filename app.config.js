@@ -153,9 +153,16 @@ module.exports = () => {
     './withThermalPrinter',
     './withInAppUpdates',
     './withVectorIconsFonts',
+    './withDashboardWidget',
+    'newrelic-react-native-agent',
   ];
 
   const plugins = Array.isArray(expo.plugins) ? [...expo.plugins] : [];
+
+  // Android home-screen widget of the Gestor dashboard (app-community#2253).
+  if (['MANAGER', 'ADMIN'].includes(appType) && !plugins.includes('./withDashboardWidget')) {
+    plugins.push('./withDashboardWidget');
+  }
 
   expo.plugins = plugins.filter(plugin => {
     const pluginName = getPluginName(plugin);

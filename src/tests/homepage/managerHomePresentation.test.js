@@ -5,7 +5,8 @@ import {resolveManagerTheme} from '../../styles/managerTheme';
 import {initializeGlobalChromeColors} from '../../styles/globalChromeTheme';
 let mockWidth=393,mockTexts=true,mockModuleIcons=false;
 let mockIndicatorColors={},mockIndicatorPalette={},mockRouteAppearance={},mockCategoryAppearance={};
-const mockFetch=jest.fn(async()=>({totalItems:0,summary:{sales:{totals:{revenue:0,orders:0,averageTicket:0},daily:[]}}}));
+// The KPI cards come from the dashboard catalog (app-community#2253).
+const mockFetch=jest.fn(async uri=>uri==='report/dashboard/cards'?{member:require('./fixtures/dashboardCatalog').dashboardCatalog}:{totalItems:0,summary:{sales:{totals:{revenue:0,orders:0,averageTicket:0},daily:[]}}});
 jest.mock('react-native',()=>({processColor:require('../theme-system/nativeMock.cjs').processColor,Platform:{OS:'web'},View:'View',Text:'Text',ScrollView:'ScrollView',Pressable:'Pressable',StyleSheet:{create:x=>x},useWindowDimensions:()=>({width:mockWidth})}));
 jest.mock('@react-navigation/native',()=>({useIsFocused:()=>true}));
 jest.mock('@appType',()=>({app_type:'MANAGER'}));
