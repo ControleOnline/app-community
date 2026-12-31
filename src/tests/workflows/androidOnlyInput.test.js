@@ -29,6 +29,9 @@ describe('deploy.yml android_only', () => {
   test('On Act is uploaded to the internal track as a draft', () => {
     const act = workflow.jobs.android.strategy.matrix.include.find(app => app.display_name === 'Act');
     expect(act.track).toBe('internal');
+    expect(act.fixed_track).toBe('internal');
+    const build = workflow.jobs.android.steps.find(step => step.uses === './.github/actions/android-build');
+    expect(build.with.play_track).toBe('${{ matrix.fixed_track || vars.ANDROID_PLAY_TRACK || matrix.track }}');
     expect(act.release_status).toBe('draft');
     expect(act.publish_play).toBeUndefined();
   });
