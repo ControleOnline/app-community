@@ -40,7 +40,7 @@ function runtime({base = 'ADMIN', browser = true, storage = true} = {}) {
   return {api: module.exports, values, currentWindow, address: () => address.href};
 }
 
-it.each(['POS', 'MANAGER', 'PPC', 'SHOP', 'DELIVERY', 'CRM', 'SERVICE'])(
+it.each(['POS', 'MANAGER', 'PPC', 'SHOP', 'DELIVERY', 'CRM', 'SERVICE', 'ACT'])(
   'starts an explicit ADMIN switch to %s at the app entry without stale route parameters', selected => {
     const {api, values, currentWindow, address} = runtime();
     expect(api.set_app_type(selected)).toBe(true);

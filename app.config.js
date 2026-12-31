@@ -11,6 +11,7 @@ const DEFAULT_PACKAGE_PREFIX =
 const APP_JSON_IDENTITY_SOURCE = 'app-json';
 
 const DEFAULT_DISPLAY_NAMES = {
+  ACT: 'Act',
   ADMIN: 'Admin',
   CHECKOUT: 'Checkout',
   CRM: 'CRM',
@@ -59,6 +60,7 @@ module.exports = () => {
     .toLowerCase();
   const fromDomain = (() => {
     if (domainHost.startsWith('admin.')) return 'ADMIN';
+    if (domainHost.startsWith('act.')) return 'ACT';
     if (domainHost.startsWith('checkout.')) return 'CHECKOUT';
     if (domainHost.startsWith('crm.')) return 'CRM';
     if (domainHost.startsWith('delivery.')) return 'DELIVERY';
