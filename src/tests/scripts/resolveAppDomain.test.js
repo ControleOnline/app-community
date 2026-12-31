@@ -56,15 +56,12 @@ describe('resolveAppDomain', () => {
     expect(workflow).toContain('manager_app: ${{ needs.configure.outputs.manager_domain }}');
   });
 
-  it('routes the dev frontend to the d API and the wss.d WebSocket endpoint', () => {
+  it('routes the dev frontend to the d API and publishes no socket endpoint', () => {
     const workflowPath = path.resolve(__dirname, '../../../.github/workflows/deploy.yml');
     const workflow = fs.readFileSync(workflowPath, 'utf8');
 
     expect(workflow).toContain('API=https://d.controleonline.com');
-    expect(workflow).toContain('SOCK=wss://wss.d.controleonline.com');
-    expect(workflow).toContain('SOCK=wss://wss.s.controleonline.com');
-    expect(workflow).not.toContain('SOCK=wss://d.controleonline.com');
     expect(workflow).not.toContain('API=https://dd.controleonline.com');
-    expect(workflow).not.toContain('SOCK=wss://dd.controleonline.com');
+    expect(workflow).not.toContain('wss://');
   });
 });
