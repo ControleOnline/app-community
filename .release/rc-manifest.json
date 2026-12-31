@@ -1,12 +1,11 @@
 {
-  "version": "1.10.352",
+  "version": "1.10.353",
   "rc": 1,
-  "branch": "rc/1.10.352-rc.1",
+  "branch": "rc/1.10.353-rc.1",
   "target": "master",
-  "baseMaster": "e4e9b344988bbc68c6002d0a1e411bf4703af4a6",
-  "baseTag": "v1.10.351",
+  "baseMaster": "3136b9ab2496b500b1b7515a9f8c823f7dedf2d6",
+  "baseTag": "v1.10.352",
   "tasks": [
-    2462,
     2258
   ],
   "coveredIssues": [
@@ -19,10 +18,10 @@
   "repositories": {
     "ControleOnline/app-community": "53b57469819a40a066e479d28f445f1057991c8b"
   },
-  "validation": "ui-accounting 1.0.22 (tela da NF-e de compra, ui-accounting#17; rotas #2462) publicada por ordem do Kim, Design/UX da tela renderizada pendente. ui-login 1.0.135: consentimento do MCP espera o estado do login (ui-login#85). package.json: cada dependência na maior versão entre master e dev; ui-default fica em 1.0.309 (versão dos patches).",
+  "validation": "Tablet do Jagunços: ui-ppc 1.0.147 (modais respeitam a barra do Android, ui-ppc#80) e ui-common 1.2.219 (erro 5xx/HTML vira mensagem amigável, ui-common#223). Compras mostram o fornecedor: ui-orders 1.3.67 (ui-orders#98). Os patches foram re-fixados; os arquivos que eles alteram são idênticos. package.json com a maior versão entre master e dev; ui-default fica em 1.0.309.",
   "sources": {
-    "master": "e4e9b344988bbc68c6002d0a1e411bf4703af4a6",
+    "master": "3136b9ab2496b500b1b7515a9f8c823f7dedf2d6",
     "staging": "2dbe61b6ba751ebefc6589a1d411ca12d856489f",
-    "dev": "fc11740c7e0f64207b45fee99c8a7215709d3545"
+    "dev": "d904239ef1ed31f360aa63ce672ba3661f92a351"
   }
 }
