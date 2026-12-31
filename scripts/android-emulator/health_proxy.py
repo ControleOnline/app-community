@@ -14,6 +14,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from urllib.parse import parse_qs, urlsplit
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -80,10 +81,16 @@ class Health:
             'lastWatchSync': self.last({'watch', 'band'}), 'lastScaleReading': self.last({'scale'}), 'goals': self.goals,
         }
 
-    def handle(self, method, path, body):
+    def handle(self, method, path, body, query=None):
+        query = query or {}
         with self.lock:
             if path == 'health_metrics/sync':
                 return self.sync(body)
+            if method == 'GET' and path == 'health_metrics':
+                kind = query.get('type', [''])[0]
+                page = int(query.get('page', ['1'])[0])
+                rows = [{'type': kind, 'value': m['value'], 'measuredAt': m['measuredAt']} for m in self.of(kind)]
+                return {'member': rows if page == 1 else [], 'totalItems': len(rows)}
             if path == 'health_summary':
                 return self.summary()
             if path == 'health_goals':
@@ -173,7 +180,8 @@ def start(api, theme_api, theme_domain):
             if path == 'themes-colors.css':
                 return self.answer(200, css, 'text/css')
             if path.startswith('health_'):
-                result = health.handle(self.command, path, json.loads(raw) if raw else None)
+                result = health.handle(self.command, path, json.loads(raw) if raw else None,
+                                       parse_qs(urlsplit(self.path).query))
                 return self.answer(200 if result is not None else 404, json.dumps(result or {}).encode())
             if health.offline:
                 answer = account_answer(self.command, path)
