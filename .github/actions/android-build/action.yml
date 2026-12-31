@@ -26,9 +26,6 @@ inputs:
   manager_app:
     required: false
     default: "https://app.controleonline.com"
-  socket:
-    required: false
-    default: "wss://api.controleonline.com"
   sign_release:
     description: Apply production signing (disable only for validation artifacts)
     required: false
@@ -164,7 +161,7 @@ runs:
           APP_TYPE: '${{ inputs.app_type }}',
           DOMAIN: '${{ inputs.domain }}',
           MANAGER_APP: '${{ inputs.manager_app }}',
-          SOCKET: '${{ inputs.socket }}',
+          SOCKET: '',
           ZOOM: ${ZOOM},
           NEW_RELIC: {
             LICENSE_KEY: process.env.NEW_RELIC_LICENSE_KEY || '',
