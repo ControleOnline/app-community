@@ -32,6 +32,7 @@ export const makeActStyles = c =>
     fill: {height: 8, borderRadius: 4, backgroundColor: c.primary},
     badge: {flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, backgroundColor: c.secondary},
     badgeText: {color: c.textInverse, fontSize: 11, fontWeight: '700'},
+    lockBadge: {width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: c.secondary},
     hero: {backgroundColor: c.primary, borderRadius: 20, padding: 20, gap: 8},
     heroLabel: {color: c.textInverse, fontSize: 14, fontWeight: '600', opacity: 0.9},
     heroValue: {color: c.textInverse, fontSize: 44, fontWeight: '900'},
