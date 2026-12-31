@@ -33,6 +33,7 @@ import DashboardWidgetConfigPage from '../components/dashboard-widget/DashboardW
 import {widgetText} from '../components/dashboard-widget/dashboardWidgetTexts'
 import {managerPreviewEnabled} from '../components/manager-preview/model'
 
+import accountingRoutes from '@controleonline/ui-accounting/src/react/router/routes'
 import commonRoutes from '@controleonline/ui-common/src/react/router/routes'
 import contractsRoutes from '@controleonline/ui-contracts/src/react/router/routes'
 import crmRoutes from '@controleonline/ui-crm/src/react/router/routes'
@@ -144,6 +145,7 @@ const resolveRouteOptions = (screenOptions, args = {}) => {
 }
 
 export const allRoutes = [
+  ...accountingRoutes,
   ...commonRoutes,
   ...contractsRoutes,
   ...crmRoutes,
