@@ -524,6 +524,8 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ matrix.client == 'jaguncos' && secrets.JAGUNCOS_ANDROID_KEYSTORE_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_SERVICE_ACCOUNT_JSON: ${{ secrets.ANDROID_SERVICE_ACCOUNT_JSON }}
           FIREBASE_GOOGLE_SERVICES_JSON: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON }}
+          # New Relic mobile app token (ui-ppc#196), inlined in the bundle; empty: agent disabled.
+          EXPO_PUBLIC_NEW_RELIC_MOBILE_APP_TOKEN: ${{ secrets.NEW_RELIC_MOBILE_APP_TOKEN }}
           GMAPS_GOOGLE_CLIENT_ID: ${{ secrets.GMAPS_GOOGLE_CLIENT_ID }}
           NEW_RELIC_LICENSE_KEY: ${{ secrets.NEW_RELIC_LICENSE_KEY }}
           NEW_RELIC_APPLICATION_ID: ${{ secrets.NEW_RELIC_APPLICATION_ID }}
@@ -573,6 +575,8 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_SERVICE_ACCOUNT_JSON: ${{ secrets.ANDROID_SERVICE_ACCOUNT_JSON }}
           FIREBASE_GOOGLE_SERVICES_JSON: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON }}
+          # New Relic mobile app token (ui-ppc#196), inlined in the bundle; empty: agent disabled.
+          EXPO_PUBLIC_NEW_RELIC_MOBILE_APP_TOKEN: ${{ secrets.NEW_RELIC_MOBILE_APP_TOKEN }}
           GMAPS_GOOGLE_CLIENT_ID: ${{ secrets.GMAPS_GOOGLE_CLIENT_ID }}
           NEW_RELIC_LICENSE_KEY: ${{ secrets.NEW_RELIC_LICENSE_KEY }}
           NEW_RELIC_APPLICATION_ID: ${{ secrets.NEW_RELIC_APPLICATION_ID }}
