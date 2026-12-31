@@ -4,7 +4,7 @@ import {MaterialCommunityIcons} from '@expo/vector-icons';
 import {useActTheme} from './actStyles';
 import {ACT_I18N, tAct} from './i18n';
 
-export default function ActMetricCard({icon, label, value, detail, progress, locked = false}) {
+export default function ActMetricCard({icon, label, value, detail, extra, progress, empty = '', locked = false}) {
   const {colors, styles} = useActTheme();
 
   return (
@@ -20,9 +20,10 @@ export default function ActMetricCard({icon, label, value, detail, progress, loc
           </View>
         ) : null}
       </View>
-      <Text style={styles.cardValue}>{locked ? '—' : value}</Text>
-      <Text style={styles.cardDetail}>{locked ? tAct(ACT_I18N.premiumHint) : detail}</Text>
-      {!locked && typeof progress === 'number' ? (
+      <Text style={styles.cardValue}>{locked || empty ? '—' : value}</Text>
+      <Text style={styles.cardDetail}>{locked ? tAct(ACT_I18N.premiumHint) : empty || detail}</Text>
+      {!locked && !empty && extra ? <Text style={styles.cardDetail}>{extra}</Text> : null}
+      {!locked && !empty && typeof progress === 'number' ? (
         <View style={styles.track}>
           <View style={[styles.fill, {width: `${Math.round(progress * 100)}%`}]} />
         </View>

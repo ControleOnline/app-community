@@ -1,0 +1,278 @@
+package __PACKAGE__.acthealth
+
+import android.annotation.SuppressLint
+import android.bluetooth.BluetoothGatt
+import android.bluetooth.BluetoothGattCallback
+import android.bluetooth.BluetoothGattCharacteristic
+import android.bluetooth.BluetoothGattDescriptor
+import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothProfile
+import android.bluetooth.le.ScanCallback
+import android.bluetooth.le.ScanResult
+import android.bluetooth.le.ScanSettings
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import com.facebook.react.bridge.Arguments
+import com.facebook.react.bridge.Promise
+import com.facebook.react.bridge.ReactApplicationContext
+import com.facebook.react.bridge.ReactContextBaseJavaModule
+import com.facebook.react.bridge.ReactMethod
+import com.facebook.react.bridge.ReadableArray
+import com.facebook.react.bridge.WritableMap
+import com.facebook.react.modules.core.DeviceEventManagerModule
+import java.util.UUID
+
+/**
+ * Raw Bluetooth LE transport for scales. It only moves bytes: every protocol is decoded in
+ * JavaScript, where it is covered by tests. Permissions are requested by the screen beforehand.
+ */
+@SuppressLint("MissingPermission")
+@Suppress("DEPRECATION") // The pre-33 GATT calls work on every supported Android version.
+class ActScaleModule(private val reactContext: ReactApplicationContext) :
+  ReactContextBaseJavaModule(reactContext) {
+  companion object {
+    private val CCCD: UUID = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
+    private const val REPEAT_MS = 400L
+  }
+
+  private val main = Handler(Looper.getMainLooper())
+  private val lastSent = HashMap<String, Pair<String, Long>>()
+  private var scanning = false
+  private var gatt: BluetoothGatt? = null
+  private var pending = ArrayDeque<BluetoothGattCharacteristic>()
+
+  override fun getName() = "ActScale"
+
+  private fun adapter() =
+    (reactContext.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
+
+  private fun emit(event: String, body: WritableMap) {
+    if (!reactContext.hasActiveReactInstance()) return
+    reactContext.getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java).emit(event, body)
+  }
+
+  private fun hex(bytes: ByteArray?) = bytes?.joinToString("") { "%02x".format(it) } ?: ""
+
+  // Required by NativeEventEmitter.
+  @ReactMethod fun addListener(@Suppress("UNUSED_PARAMETER") name: String) = Unit
+
+  @ReactMethod fun removeListeners(@Suppress("UNUSED_PARAMETER") count: Double) = Unit
+
+  @ReactMethod
+  fun isEnabled(promise: Promise) = promise.resolve(adapter()?.isEnabled == true)
+
+  private val scanCallback = object : ScanCallback() {
+    override fun onScanResult(callbackType: Int, result: ScanResult) {
+      val record = result.scanRecord ?: return
+      val address = result.device.address
+      val raw = hex(record.bytes)
+      val now = System.currentTimeMillis()
+      val previous = lastSent[address]
+      if (previous != null && previous.first == raw && now - previous.second < REPEAT_MS) return
+      lastSent[address] = raw to now
+
+      val manufacturer = Arguments.createArray()
+      record.manufacturerSpecificData?.let { data ->
+        for (index in 0 until data.size()) {
+          manufacturer.pushMap(Arguments.createMap().apply {
+            putInt("id", data.keyAt(index))
+            putString("hex", hex(data.valueAt(index)))
+          })
+        }
+      }
+      val serviceData = Arguments.createArray()
+      record.serviceData?.forEach { (uuid, bytes) ->
+        serviceData.pushMap(Arguments.createMap().apply {
+          putString("uuid", uuid.toString())
+          putString("hex", hex(bytes))
+        })
+      }
+      val services = Arguments.createArray()
+      record.serviceUuids?.forEach { services.pushString(it.toString()) }
+      emit("ActScaleAdvert", Arguments.createMap().apply {
+        putString("address", address)
+        putString("name", record.deviceName ?: "")
+        putInt("rssi", result.rssi)
+        putDouble("at", now.toDouble())
+        putArray("manufacturer", manufacturer)
+        putArray("serviceData", serviceData)
+        putArray("services", services)
+      })
+    }
+
+    override fun onScanFailed(errorCode: Int) {
+      scanning = false
+      emit("ActScaleState", Arguments.createMap().apply {
+        putString("state", "scan_failed")
+        putInt("code", errorCode)
+      })
+    }
+  }
+
+  @ReactMethod
+  fun startScan(promise: Promise) {
+    val scanner = adapter()?.takeIf { it.isEnabled }?.bluetoothLeScanner
+    if (scanner == null) {
+      promise.reject("bluetooth_off", "Bluetooth is off")
+      return
+    }
+    try {
+      if (!scanning) {
+        lastSent.clear()
+        scanner.startScan(
+          null,
+          ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(),
+          scanCallback,
+        )
+        scanning = true
+      }
+      promise.resolve(true)
+    } catch (error: SecurityException) {
+      promise.reject("bluetooth_permission", error.message, error)
+    }
+  }
+
+  private fun stopScanNow() {
+    if (!scanning) return
+    scanning = false
+    try {
+      adapter()?.bluetoothLeScanner?.stopScan(scanCallback)
+    } catch (_: SecurityException) {
+      // Permission revoked while scanning: the system already stopped it.
+    }
+  }
+
+  @ReactMethod
+  fun stopScan(promise: Promise) {
+    stopScanNow()
+    promise.resolve(true)
+  }
+
+  private fun state(name: String, extra: (WritableMap) -> Unit = {}) {
+    emit("ActScaleState", Arguments.createMap().apply {
+      putString("state", name)
+      extra(this)
+    })
+  }
+
+  private fun subscribeNext(connection: BluetoothGatt) {
+    val characteristic = pending.removeFirstOrNull()
+    if (characteristic == null) {
+      state("ready")
+      return
+    }
+    connection.setCharacteristicNotification(characteristic, true)
+    val descriptor = characteristic.getDescriptor(CCCD)
+    if (descriptor == null) {
+      subscribeNext(connection)
+      return
+    }
+    val indicate = characteristic.properties and BluetoothGattCharacteristic.PROPERTY_NOTIFY == 0
+    descriptor.value =
+      if (indicate) BluetoothGattDescriptor.ENABLE_INDICATION_VALUE else BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+    if (!connection.writeDescriptor(descriptor)) main.postDelayed({ subscribeNext(connection) }, 200)
+  }
+
+  /** Connects and subscribes to every notifying characteristic of the given services (all when empty). */
+  @ReactMethod
+  fun connect(address: String, services: ReadableArray, promise: Promise) {
+    val wanted = (0 until services.size()).mapNotNull { services.getString(it)?.lowercase() }.toSet()
+    main.post {
+      closeGatt()
+      try {
+        val device = adapter()?.getRemoteDevice(address)
+        if (device == null) {
+          promise.reject("bluetooth_off", "Bluetooth is off")
+          return@post
+        }
+        gatt = device.connectGatt(reactContext, false, object : BluetoothGattCallback() {
+          override fun onConnectionStateChange(connection: BluetoothGatt, status: Int, newState: Int) {
+            if (newState == BluetoothProfile.STATE_CONNECTED) {
+              state("connected")
+              connection.discoverServices()
+            } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
+              connection.close()
+              if (gatt === connection) gatt = null
+              state("disconnected") { it.putInt("code", status) }
+            }
+          }
+
+          override fun onServicesDiscovered(connection: BluetoothGatt, status: Int) {
+            val found = Arguments.createArray()
+            pending = ArrayDeque()
+            connection.services.forEach { service ->
+              found.pushString(service.uuid.toString())
+              if (wanted.isEmpty() || service.uuid.toString() in wanted) {
+                val mask = BluetoothGattCharacteristic.PROPERTY_NOTIFY or BluetoothGattCharacteristic.PROPERTY_INDICATE
+                pending.addAll(service.characteristics.filter { it.properties and mask != 0 })
+              }
+            }
+            state("services") { it.putArray("services", found) }
+            subscribeNext(connection)
+          }
+
+          override fun onDescriptorWrite(connection: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) {
+            subscribeNext(connection)
+          }
+
+          @Deprecated("Deprecated in API 33")
+          override fun onCharacteristicChanged(connection: BluetoothGatt, characteristic: BluetoothGattCharacteristic) {
+            emit("ActScaleData", Arguments.createMap().apply {
+              putString("address", address)
+              putString("characteristic", characteristic.uuid.toString())
+              putString("hex", hex(characteristic.value))
+            })
+          }
+        }, android.bluetooth.BluetoothDevice.TRANSPORT_LE)
+        promise.resolve(true)
+      } catch (error: Exception) {
+        promise.reject("bluetooth_connect", error.message, error)
+      }
+    }
+  }
+
+  @ReactMethod
+  fun write(service: String, characteristic: String, data: String, promise: Promise) {
+    main.post {
+      val target = gatt?.getService(UUID.fromString(service))?.getCharacteristic(UUID.fromString(characteristic))
+      if (target == null) {
+        promise.resolve(false)
+        return@post
+      }
+      target.value = data.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+      target.writeType =
+        if (target.properties and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE != 0) {
+          BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
+        } else {
+          BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+        }
+      promise.resolve(gatt?.writeCharacteristic(target) == true)
+    }
+  }
+
+  private fun closeGatt() {
+    pending.clear()
+    try {
+      gatt?.disconnect()
+      gatt?.close()
+    } catch (_: SecurityException) {
+      // Permission revoked: nothing left to close.
+    }
+    gatt = null
+  }
+
+  @ReactMethod
+  fun disconnect(promise: Promise) {
+    main.post {
+      closeGatt()
+      promise.resolve(true)
+    }
+  }
+
+  override fun invalidate() {
+    stopScanNow()
+    main.post { closeGatt() }
+    super.invalidate()
+  }
+}

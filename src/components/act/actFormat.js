@@ -11,4 +11,5 @@ export const formatSleep = minutes =>
 export const formatDateTime = iso =>
   new Date(iso).toLocaleString('pt-BR', {weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'});
 
-export const formatTime = iso => new Date(iso).toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'});
+
+export const formatDate = iso => new Date(iso).toLocaleDateString('pt-BR', {timeZone: 'UTC'});
