@@ -81,3 +81,17 @@ test('explains Bluetooth off and offers help when nothing is recognized', async 
   expect(last()).toMatchObject({phase: 'searching', slow: true});
   expect(session.evidence().adverts).toHaveLength(1);
 });
+
+test('the search ends by itself and when the person leaves, without touching the adapter', async () => {
+  const {session, last, radio} = setup();
+  await session.start();
+  jest.advanceTimersByTime(120000);
+  expect(last()).toMatchObject({phase: 'not_found', slow: true});
+  const stops = radio.stopScan.mock.calls.length;
+  await session.start();
+  session.stop();
+  expect(last().phase).toBe('idle');
+  expect(radio.stopScan.mock.calls.length).toBeGreaterThan(stops);
+  jest.advanceTimersByTime(300000);
+  expect(last().phase).toBe('idle');
+});
