@@ -19,7 +19,8 @@
   },
   "composition": {
     "task-2442": [
-      "69ed70223a1882e52970e33a5cd45cfcddd0004c"
+      "69ed70223a1882e52970e33a5cd45cfcddd0004c",
+      "6e43d5ea80af36060bf5ce4c8d54c4e43fed5abf"
     ]
   },
   "validation": "master 1.10.348 + correção dos textos do On Act (tradução ausente mostrava a chave) e do selo dos cards pagos. Só a task 2442."
