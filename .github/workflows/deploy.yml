@@ -61,7 +61,7 @@ permissions:
 # Explicit rollout switch. Keep legacy until the team approves activation.
 env:
   EXPO_PUBLIC_MANAGER_LAYOUT: ${{ vars.MANAGER_LAYOUT || 'legacy' }}
-  # Public identifiers of the Firebase project controleonline-messaging (app-community#2393); empty: websocket only.
+  # Public identifiers of the Firebase project controleonline-messaging (app-community#2393); empty: no realtime.
   EXPO_PUBLIC_FIREBASE_MESSAGING_API_KEY: ${{ vars.EXPO_PUBLIC_FIREBASE_MESSAGING_API_KEY }}
   EXPO_PUBLIC_FIREBASE_MESSAGING_APP_ID: ${{ vars.EXPO_PUBLIC_FIREBASE_MESSAGING_APP_ID }}
   EXPO_PUBLIC_FIREBASE_MESSAGING_PROJECT_ID: ${{ vars.EXPO_PUBLIC_FIREBASE_MESSAGING_PROJECT_ID }}
@@ -74,7 +74,6 @@ jobs:
     outputs:
       env: ${{ steps.set.outputs.env }}
       api: ${{ steps.set.outputs.api }}
-      socket: ${{ steps.set.outputs.socket }}
       domain: ${{ steps.set.outputs.domain }}
       manager_domain: ${{ steps.set.outputs.manager_domain }}
       ftp_profile: ${{ steps.set.outputs.ftp_profile }}
@@ -90,7 +89,6 @@ jobs:
           ANDROID_MATRIX_OVERRIDE: ${{ vars.ANDROID_MATRIX }}
           VAR_WEB_TARGET: ${{ vars.WEB_TARGET }}
           VAR_APP_API_ENTRYPOINT: ${{ vars.APP_API_ENTRYPOINT }}
-          VAR_APP_SOCKET: ${{ vars.APP_SOCKET }}
           VAR_WEB_MANAGER_DOMAIN: ${{ vars.WEB_MANAGER_DOMAIN }}
         run: |
           set -e
@@ -101,7 +99,6 @@ jobs:
           case "$ENV" in
             dev)
               API=https://d.controleonline.com
-              SOCK=wss://wss.d.controleonline.com
               DOMAIN=https://dev.controleonline.com
               MANAGER_DOMAIN=https://dev.controleonline.com
               FTP=dev
@@ -110,7 +107,6 @@ jobs:
               ;;
             staging)
               API=https://s.controleonline.com
-              SOCK=wss://wss.s.controleonline.com
               DOMAIN=https://staging.controleonline.com
               MANAGER_DOMAIN=https://staging.controleonline.com
               FTP=staging
@@ -119,7 +115,6 @@ jobs:
               ;;
             master)
               API=https://api.controleonline.com
-              SOCK=wss://api.controleonline.com
               DOMAIN=https://manager.controleonline.com
               MANAGER_DOMAIN=https://manager.controleonline.com
               FTP=production
@@ -133,7 +128,6 @@ jobs:
           esac
           if [ "$ENV" = "master" ]; then
             API="${VAR_APP_API_ENTRYPOINT:-https://api.controleonline.com}"
-            SOCK="${VAR_APP_SOCKET:-wss://api.controleonline.com}"
             MANAGER_DOMAIN="${VAR_WEB_MANAGER_DOMAIN:-https://manager.controleonline.com}"
           fi
           ANDROID_MATRIX=""
@@ -145,7 +139,6 @@ jobs:
             echo "web_target=$WEB_TARGET"
             echo "env=$ENV"
             echo "api=$API"
-            echo "socket=$SOCK"
             echo "domain=$DOMAIN"
             echo "manager_domain=$MANAGER_DOMAIN"
             echo "ftp_profile=$FTP"
@@ -285,7 +278,6 @@ jobs:
           app_type: ""
           zoom: ${{ needs.configure.outputs.env != 'master' && '100' || '' }}
           api_entrypoint: ${{ needs.configure.outputs.api }}
-          socket: ${{ needs.configure.outputs.socket }}
           # Each vhost must bootstrap its own application identity.
           domain: ${{ matrix.app_domain }}
           remote_dir: "public_html/"
@@ -320,7 +312,6 @@ jobs:
           app_type: ""
           zoom: ${{ needs.configure.outputs.env != 'master' && '100' || '' }}
           api_entrypoint: ${{ needs.configure.outputs.api }}
-          socket: ${{ needs.configure.outputs.socket }}
           domain: ${{ needs.configure.outputs.manager_domain }}
           skip_ftp: "true"
         env:
@@ -520,7 +511,6 @@ jobs:
           api_entrypoint: ${{ needs.configure.outputs.api }}
           domain: ${{ matrix.app_domain }}
           manager_app: ${{ matrix.manager_app || needs.configure.outputs.manager_domain }}
-          socket: ${{ needs.configure.outputs.socket }}
           build_aab: "true"
           build_apk: "true"
           publish_play: ${{ (vars.PUBLISH_PLAY || 'true') == 'true' && (matrix.publish_play || 'true') || 'false' }}
@@ -570,7 +560,6 @@ jobs:
           api_entrypoint: ${{ needs.configure.outputs.api }}
           domain: ${{ matrix.app_domain }}
           manager_app: ${{ needs.configure.outputs.manager_domain }}
-          socket: ${{ needs.configure.outputs.socket }}
           build_aab: "true"
           build_apk: "true"
           publish_play: ${{ (vars.PUBLISH_PLAY || 'true') == 'true' && (matrix.publish_play || 'true') || 'false' }}

@@ -22,7 +22,7 @@ function configureOutputs(environment) {
   try {
     const file = path.join(directory, 'output');
     const env = {...process.env, GITHUB_OUTPUT: file};
-    for (const name of ['VAR_WEB_TARGET', 'VAR_APP_API_ENTRYPOINT', 'VAR_APP_SOCKET', 'VAR_WEB_MANAGER_DOMAIN', 'ANDROID_MATRIX_OVERRIDE']) delete env[name];
+    for (const name of ['VAR_WEB_TARGET', 'VAR_APP_API_ENTRYPOINT', 'VAR_WEB_MANAGER_DOMAIN', 'ANDROID_MATRIX_OVERRIDE']) delete env[name];
     execFileSync('bash', ['-c', script], {env, encoding: 'utf8'});
     return Object.fromEntries(fs.readFileSync(file, 'utf8').split('\n').filter(line => line.includes('=')).map(line => {
       const separator = line.indexOf('=');
@@ -34,12 +34,11 @@ function configureOutputs(environment) {
 }
 
 describe('Cloudflare Pages build mirrors the GitHub web build (#2142)', () => {
-  test.each(['dev', 'staging', 'master'])('%s uses the API and socket of the configure job', environment => {
+  test.each(['dev', 'staging', 'master'])('%s uses the API of the configure job', environment => {
     const outputs = configureOutputs(environment);
     for (const {app_domain: domain} of JSON.parse(outputs.web_matrix).include) {
       const target = resolveWebTarget({CO_WEB_ENV: environment, CO_APP_DOMAIN: domain});
       expect(target.api).toBe(outputs.api);
-      expect(target.socket).toBe(outputs.socket);
       expect(target.domain).toBe(domain);
     }
   });
