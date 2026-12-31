@@ -45,6 +45,11 @@ describe('On Act labels and data', () => {
   test('falls back to pt-BR instead of showing raw keys', () => {
     global.t = {t: (store, type, key) => key};
     expect(tAct(ACT_I18N.readScale)).toBe('Ler balança');
+
+    // Real Translate behavior for a key without translation: the humanized key.
+    const formatMessage = key => key.replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase());
+    global.t = {t: (store, type, key) => formatMessage(key), formatMessage};
+    expect(tAct(ACT_I18N.readScale)).toBe('Ler balança');
   });
 
   test('uses the back-end translation when available', () => {

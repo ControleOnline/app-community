@@ -15,9 +15,8 @@ export default function ActMetricCard({icon, label, value, detail, progress, loc
         </View>
         <Text style={styles.cardLabel} numberOfLines={1}>{label}</Text>
         {locked ? (
-          <View style={styles.badge}>
-            <MaterialCommunityIcons name="lock" size={11} color={colors.textInverse} />
-            <Text style={styles.badgeText}>{tAct(ACT_I18N.premium)}</Text>
+          <View style={styles.lockBadge} accessibilityLabel={tAct(ACT_I18N.premium)}>
+            <MaterialCommunityIcons name="lock" size={12} color={colors.textInverse} />
           </View>
         ) : null}
       </View>
