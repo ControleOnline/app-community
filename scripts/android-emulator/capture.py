@@ -951,7 +951,7 @@ def scenario_health():
     state['notes'].append('Every value written to Health Connect was found on the home')
 
     launch_app()
-    tap_text(r'ver histórico')
+    tap_text(r'ver histórico', exact=False)
     wait_for(lambda n: find_text(n, r'30 dias'), timeout=30)
     sleep(4)
     screenshot('07b-historico-peso', 'Histórico do peso, 30 dias')
