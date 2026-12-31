@@ -9,6 +9,7 @@ Requests are never logged: they carry the test user's session.
 import json
 import re
 import threading
+import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -109,7 +110,14 @@ def repaint(value, colors):
 def start(api, theme_api, theme_domain):
     health = Health()
     request = urllib.request.Request(f'{theme_api}/themes-colors.css', headers={'App-Domain': theme_domain, 'User-Agent': 'emulator-screens'})
-    css = urllib.request.urlopen(request, timeout=30).read()
+    for attempt in range(4):
+        try:
+            css = urllib.request.urlopen(request, timeout=30).read()
+            break
+        except OSError:
+            if attempt == 3:
+                raise
+            time.sleep(10)
     colors = dict(re.findall(r'--([\w-]+):\s*([^;]+);', css.decode()))
 
     class Handler(BaseHTTPRequestHandler):
