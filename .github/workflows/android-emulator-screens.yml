@@ -20,6 +20,7 @@ on:
           - https://pos.controleonline.com
           - https://ppc.controleonline.com
           - https://service.controleonline.com
+          - https://act.controleonline.com
           - https://mkt.controleonline.com
       ref:
         description: Branch or SHA to build (empty = the dispatched ref)
@@ -90,6 +91,7 @@ jobs:
             pos.*) T=POS; N=PDV ;;
             ppc.*) T=PPC; N=PCP ;;
             service.*) T=SERVICE; N=Service ;;
+            act.*) T=ACT; N=Act ;;
             mkt.*) T=MKT; N=Marketing ;;
             *) T=MANAGER; N=Gestor ;;
           esac
