@@ -39,6 +39,11 @@ on:
         required: false
         type: boolean
         default: false
+      android_only:
+        description: "Android: gerar só este app (nome na matriz, ex.: Act ou jaguncos Gestor); vazio gera todos"
+        required: false
+        type: string
+        default: ""
       skip_webos:
         description: "Pular o LG webOS (master)"
         required: false
@@ -433,13 +438,11 @@ jobs:
             # Play refuses to auto-send this app's edits for review (app-community#1491):
             # the version stays pending and someone sends it for review in the Play Console.
             play_changes_not_sent_for_review: "true"
-          # On Act (app-community#2442): Play does not accept the first upload of a new package via
-          # API, so the signed AAB artifact is uploaded by hand once; then switch publish_play on.
+          # On Act (app-community#2442): until its first release is rolled out, Play only accepts drafts.
           - display_name: Act
             app_domain: https://act.controleonline.com
             track: internal
-            release_status: completed
-            publish_play: "false"
+            release_status: draft
           - display_name: Marketing
             app_domain: https://mkt.controleonline.com
             track: internal
@@ -479,8 +482,9 @@ jobs:
             publish_github: "false"
     steps:
       - uses: actions/checkout@v5
+        if: ${{ (!inputs.android_only || inputs.android_only == (matrix.client && format('{0} {1}', matrix.client, matrix.display_name) || matrix.display_name)) }}
       - name: Client brand assets
-        if: matrix.brand_repository
+        if: ${{ matrix.brand_repository && (!inputs.android_only || inputs.android_only == (matrix.client && format('{0} {1}', matrix.client, matrix.display_name) || matrix.display_name)) }}
         uses: actions/checkout@v5
         with:
           repository: ${{ matrix.brand_repository }}
@@ -489,7 +493,7 @@ jobs:
           sparse-checkout: src/assets/${{ matrix.assets_variant }}
           persist-credentials: false
       - name: Install client brand assets
-        if: matrix.brand_repository
+        if: ${{ matrix.brand_repository && (!inputs.android_only || inputs.android_only == (matrix.client && format('{0} {1}', matrix.client, matrix.display_name) || matrix.display_name)) }}
         env:
           VARIANT: ${{ matrix.assets_variant }}
         run: |
@@ -500,6 +504,7 @@ jobs:
           rm -rf .client-brand
           ls "src/assets/$VARIANT"
       - uses: ./.github/actions/android-build
+        if: ${{ (!inputs.android_only || inputs.android_only == (matrix.client && format('{0} {1}', matrix.client, matrix.display_name) || matrix.display_name)) }}
         with:
           app_type: ${{ matrix.app_type || '' }}
           package_name: ${{ matrix.package_name || '' }}
@@ -547,7 +552,9 @@ jobs:
       matrix: ${{ fromJSON(needs.configure.outputs.android_matrix) }}
     steps:
       - uses: actions/checkout@v5
+        if: ${{ (!inputs.android_only || inputs.android_only == matrix.display_name) }}
       - uses: ./.github/actions/android-build
+        if: ${{ (!inputs.android_only || inputs.android_only == matrix.display_name) }}
         with:
           app_type: ${{ matrix.app_type || '' }}
           package_name: ${{ matrix.package_name || '' }}
