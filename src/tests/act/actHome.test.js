@@ -46,9 +46,10 @@ describe('On Act labels and data', () => {
     global.t = {t: (store, type, key) => key};
     expect(tAct(ACT_I18N.readScale)).toBe('Ler balança');
 
-    // Real Translate behavior for a key without translation: the humanized key.
-    const formatMessage = key => key.replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase());
-    global.t = {t: (store, type, key) => formatMessage(key), formatMessage};
+    // Real values for a key without translation: humanized by the app or title-cased by the API.
+    global.t = {t: () => 'Act Tab Home'};
+    expect(tAct(ACT_I18N.tabHome)).toBe('Home');
+    global.t = {t: () => 'Act read scale'};
     expect(tAct(ACT_I18N.readScale)).toBe('Ler balança');
   });
 
