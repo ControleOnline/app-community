@@ -821,7 +821,7 @@ def accept_health_permissions(shot=''):
 
 def seed_health():
     apk = os.path.join(os.environ.get('RUNNER_TEMP', OUT), 'health-seed.apk')
-    subprocess.run([os.path.join(os.path.dirname(os.path.abspath(__file__)), 'health-seed', 'build.sh'), apk], check=True)
+    subprocess.run([os.path.join(os.path.dirname(os.path.abspath(__file__)), 'health-seed', 'make-apk.sh'), apk], check=True)
     adb('install', '-r', apk)
     shell('am start -W -n com.controleonline.healthseed/.SeedActivity', check=False)
     accept_health_permissions()
