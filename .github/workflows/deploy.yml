@@ -457,6 +457,9 @@ jobs:
             brand_repository: jaguncos/app-community
             key_alias: upload
             track: internal
+            # Draft app in Play (never rolled out to production): production edits are refused,
+            # so stay on internal testing, where the tablets are testers (app-community#2258).
+            fixed_track: internal
             release_status: completed
             publish_github: "false"
           - display_name: Gestor
@@ -471,6 +474,9 @@ jobs:
             brand_repository: jaguncos/app-community
             key_alias: upload
             track: internal
+            # Draft app in Play (never rolled out to production): production edits are refused,
+            # so stay on internal testing, where the tablets are testers (app-community#2258).
+            fixed_track: internal
             release_status: completed
             publish_github: "false"
     steps:
