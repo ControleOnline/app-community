@@ -36,9 +36,17 @@ describe('Play upload: changesNotSentForReview (#1491)', () => {
     expect(first.id).toBe('play_upload');
     expect(first['continue-on-error']).toBe(true);
     expect(retry.if).toContain("steps.play_upload.outcome == 'failure'");
-    expect(retry['continue-on-error']).toBeUndefined();
+    expect(retry.id).toBe('play_retry');
+    expect(retry['continue-on-error']).toBe(true);
     const inner = first.with.changesNotSentForReview.replace(/^\$\{\{\s*|\s*\}\}$/g, '');
     expect(retry.with.changesNotSentForReview).toBe(`\${{ !(${inner}) }}`);
     expect({...retry.with, changesNotSentForReview: null}).toEqual({...first.with, changesNotSentForReview: null});
+  });
+
+  test('when both fail, a fallback commits without the parameter and fails the job itself (#2258)', () => {
+    const fallback = action.runs.steps.find(step => String(step.run || '').includes('play-upload-fallback.cjs'));
+    expect(fallback.if).toContain("steps.play_retry.outcome == 'failure'");
+    expect(fallback['continue-on-error']).toBeUndefined();
+    expect(fallback.env.PLAY_STATUS).toBe('${{ inputs.play_status }}');
   });
 });
