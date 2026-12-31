@@ -81,6 +81,25 @@ class ActHealthConnect(private val context: Context) {
     ReadRecordsRequest(type, TimeRangeFilter.after(since), ascendingOrder = false, pageSize = limit),
   ).records
 
+  /**
+   * Only what was measured: aggregate() adds an estimated basal rate to this total, and Android 14
+   * returned absurd values for it. Watch and phone may both write it, so the fullest source counts.
+   */
+  private suspend fun measuredTotalCalories(client: HealthConnectClient, range: TimeRangeFilter): Double? {
+    val bySource = HashMap<String, Double>()
+    var page: String? = null
+    do {
+      val response = client.readRecords(
+        ReadRecordsRequest(TotalCaloriesBurnedRecord::class, range, pageSize = 1000, pageToken = page),
+      )
+      response.records.forEach {
+        bySource.merge(it.metadata.dataOrigin.packageName, it.energy.inKilocalories, Double::plus)
+      }
+      page = response.pageToken
+    } while (!page.isNullOrEmpty())
+    return bySource.values.maxOrNull()
+  }
+
   suspend fun read(sinceMillis: Long): JSONObject {
     val client = client()
     val granted = client.permissionController.getGrantedPermissions()
@@ -158,14 +177,7 @@ class ActHealthConnect(private val context: Context) {
           total("active_calories", totals[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL]?.inKilocalories)
         }
         if (allowed(TotalCaloriesBurnedRecord::class)) {
-          // Health Connect fills this total with an estimated basal rate even without any record.
-          val measured = client.readRecords(
-            ReadRecordsRequest(TotalCaloriesBurnedRecord::class, range, pageSize = 1),
-          ).records.isNotEmpty()
-          if (measured) {
-            val totals = client.aggregate(AggregateRequest(setOf(TotalCaloriesBurnedRecord.ENERGY_TOTAL), range))
-            total("total_calories", totals[TotalCaloriesBurnedRecord.ENERGY_TOTAL]?.inKilocalories)
-          }
+          total("total_calories", measuredTotalCalories(client, range))
         }
       }
       day = day.plusDays(1)
