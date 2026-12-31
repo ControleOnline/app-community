@@ -203,8 +203,9 @@ if (homeByType[normalizedAppType]) {
   })
 }
 
+// First name wins: On Act replaces the shared profile page with its own.
 if (normalizedAppType === 'ACT') {
-  allRoutes.push(...actRoutes)
+  allRoutes.unshift(...actRoutes)
 }
 
 const routeDefinitions = (() => {

@@ -1,0 +1,175 @@
+package __PACKAGE__.acthealth
+
+import android.content.Context
+import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.HealthConnectFeatures
+import androidx.health.connect.client.permission.HealthPermission
+import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
+import androidx.health.connect.client.records.BodyFatRecord
+import androidx.health.connect.client.records.HeartRateRecord
+import androidx.health.connect.client.records.OxygenSaturationRecord
+import androidx.health.connect.client.records.Record
+import androidx.health.connect.client.records.RestingHeartRateRecord
+import androidx.health.connect.client.records.SleepSessionRecord
+import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
+import androidx.health.connect.client.records.WeightRecord
+import androidx.health.connect.client.request.AggregateRequest
+import androidx.health.connect.client.request.ReadRecordsRequest
+import androidx.health.connect.client.time.TimeRangeFilter
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlin.reflect.KClass
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * Reads Health Connect as plain JSON; units and API types are decided in JavaScript, where they
+ * are unit-tested. Day totals use aggregate(), which removes duplicates between phone and watch.
+ */
+class ActHealthConnect(private val context: Context) {
+  companion object {
+    const val PROVIDER = "com.google.android.apps.healthdata"
+    const val AVAILABLE = "available"
+    const val BACKGROUND_PERMISSION = HealthPermission.PERMISSION_READ_HEALTH_DATA_IN_BACKGROUND
+    private const val MAX_DAYS = 30L
+    private const val PAGE = 200
+
+    val READ_PERMISSIONS: Set<String> = listOf(
+      WeightRecord::class,
+      BodyFatRecord::class,
+      StepsRecord::class,
+      ActiveCaloriesBurnedRecord::class,
+      TotalCaloriesBurnedRecord::class,
+      SleepSessionRecord::class,
+      HeartRateRecord::class,
+      RestingHeartRateRecord::class,
+      OxygenSaturationRecord::class,
+    ).map { HealthPermission.getReadPermission(it) }.toSet()
+  }
+
+  fun sdk(): String = when (HealthConnectClient.getSdkStatus(context, PROVIDER)) {
+    HealthConnectClient.SDK_AVAILABLE -> AVAILABLE
+    HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED -> "install"
+    else -> "unsupported"
+  }
+
+  private fun client() = HealthConnectClient.getOrCreate(context, PROVIDER)
+
+  suspend fun status(): JSONObject {
+    val result = JSONObject().put("sdk", sdk())
+    if (sdk() != AVAILABLE) return result
+    val client = client()
+    val granted = client.permissionController.getGrantedPermissions()
+    val backgroundSupported = client.features.getFeatureStatus(
+      HealthConnectFeatures.FEATURE_READ_HEALTH_DATA_IN_BACKGROUND,
+    ) == HealthConnectFeatures.FEATURE_STATUS_AVAILABLE
+    return result
+      .put("granted", READ_PERMISSIONS.count { it in granted })
+      .put("requested", READ_PERMISSIONS.size)
+      .put("backgroundSupported", backgroundSupported)
+      .put("backgroundGranted", BACKGROUND_PERMISSION in granted)
+  }
+
+  private suspend fun <T : Record> records(
+    client: HealthConnectClient,
+    type: KClass<T>,
+    since: Instant,
+    limit: Int = PAGE,
+  ): List<T> = client.readRecords(
+    ReadRecordsRequest(type, TimeRangeFilter.after(since), ascendingOrder = false, pageSize = limit),
+  ).records
+
+  suspend fun read(sinceMillis: Long): JSONObject {
+    val client = client()
+    val granted = client.permissionController.getGrantedPermissions()
+    fun allowed(type: KClass<out Record>) = HealthPermission.getReadPermission(type) in granted
+
+    val zone = ZoneId.systemDefault()
+    val oldest = LocalDate.now(zone).minusDays(MAX_DAYS - 1).atStartOfDay(zone).toInstant()
+    val since = maxOf(Instant.ofEpochMilli(sinceMillis), oldest)
+    val out = JSONArray()
+
+    fun point(type: String, record: Record, time: Instant, value: Double) {
+      out.put(
+        JSONObject().put("type", type).put("id", record.metadata.id).put("start", time.toEpochMilli())
+          .put("value", value).put("origin", record.metadata.dataOrigin.packageName),
+      )
+    }
+
+    if (allowed(WeightRecord::class)) {
+      records(client, WeightRecord::class, since).forEach { point("weight", it, it.time, it.weight.inKilograms) }
+    }
+    if (allowed(BodyFatRecord::class)) {
+      records(client, BodyFatRecord::class, since).forEach { point("body_fat", it, it.time, it.percentage.value) }
+    }
+    if (allowed(RestingHeartRateRecord::class)) {
+      records(client, RestingHeartRateRecord::class, since)
+        .forEach { point("resting_heart_rate", it, it.time, it.beatsPerMinute.toDouble()) }
+    }
+    if (allowed(OxygenSaturationRecord::class)) {
+      records(client, OxygenSaturationRecord::class, since)
+        .forEach { point("oxygen_saturation", it, it.time, it.percentage.value) }
+    }
+    if (allowed(HeartRateRecord::class)) {
+      // A watch writes one sample per second; the latest one is what the home shows.
+      records(client, HeartRateRecord::class, since, 1).firstOrNull()?.let { record ->
+        record.samples.maxByOrNull { it.time }?.let { point("heart_rate", record, it.time, it.beatsPerMinute.toDouble()) }
+      }
+    }
+    if (allowed(SleepSessionRecord::class)) {
+      records(client, SleepSessionRecord::class, since).forEach { session ->
+        val stages = JSONArray()
+        session.stages.forEach {
+          stages.put(
+            JSONObject().put("stage", it.stage).put("start", it.startTime.toEpochMilli()).put("end", it.endTime.toEpochMilli()),
+          )
+        }
+        out.put(
+          JSONObject().put("type", "sleep").put("id", session.metadata.id)
+            .put("start", session.startTime.toEpochMilli()).put("end", session.endTime.toEpochMilli())
+            .put("stages", stages).put("origin", session.metadata.dataOrigin.packageName),
+        )
+      }
+    }
+
+    val metrics = buildSet {
+      if (allowed(StepsRecord::class)) add(StepsRecord.COUNT_TOTAL)
+      if (allowed(ActiveCaloriesBurnedRecord::class)) add(ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL)
+    }
+    val today = LocalDate.now(zone)
+    var day = since.atZone(zone).toLocalDate()
+    while (!day.isAfter(today)) {
+      val start = day.atStartOfDay(zone).toInstant()
+      val end = minOf(day.plusDays(1).atStartOfDay(zone).toInstant(), Instant.now())
+      val range = TimeRangeFilter.between(start, end)
+      fun total(type: String, value: Double?) {
+        if (value == null || value <= 0) return
+        out.put(
+          JSONObject().put("type", type).put("day", day.toString()).put("start", start.toEpochMilli())
+            .put("end", end.toEpochMilli()).put("value", value),
+        )
+      }
+      if (start.isBefore(end)) {
+        if (metrics.isNotEmpty()) {
+          val totals = client.aggregate(AggregateRequest(metrics, range))
+          total("steps", totals[StepsRecord.COUNT_TOTAL]?.toDouble())
+          total("active_calories", totals[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL]?.inKilocalories)
+        }
+        if (allowed(TotalCaloriesBurnedRecord::class)) {
+          // Health Connect fills this total with an estimated basal rate even without any record.
+          val measured = client.readRecords(
+            ReadRecordsRequest(TotalCaloriesBurnedRecord::class, range, pageSize = 1),
+          ).records.isNotEmpty()
+          if (measured) {
+            val totals = client.aggregate(AggregateRequest(setOf(TotalCaloriesBurnedRecord.ENERGY_TOTAL), range))
+            total("total_calories", totals[TotalCaloriesBurnedRecord.ENERGY_TOTAL]?.inKilocalories)
+          }
+        }
+      }
+      day = day.plusDays(1)
+    }
+    return JSONObject().put("records", out)
+  }
+}
