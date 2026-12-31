@@ -1,27 +1,32 @@
 {
-  "version": "1.10.353",
+  "version": "1.10.354",
   "rc": 1,
-  "branch": "rc/1.10.353-rc.1",
+  "branch": "rc/1.10.354-rc.1",
   "target": "master",
-  "baseMaster": "3136b9ab2496b500b1b7515a9f8c823f7dedf2d6",
-  "baseTag": "v1.10.352",
+  "baseMaster": "f3147a8e9edd941b7b0c81944c637bc6d3c1c92f",
+  "baseTag": "v1.10.353",
   "tasks": [
-    2258
+    2442
   ],
   "coveredIssues": [
-    "ControleOnline/app-community#2258",
-    "ControleOnline/ui-ppc#196",
-    "ControleOnline/api-community#1144"
+    "ControleOnline/app-community#2442"
   ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "53b57469819a40a066e479d28f445f1057991c8b"
+    "ControleOnline/app-community": "f3147a8e9edd941b7b0c81944c637bc6d3c1c92f"
   },
-  "validation": "Tablet do Jagunços: ui-ppc 1.0.147 (modais respeitam a barra do Android, ui-ppc#80) e ui-common 1.2.219 (erro 5xx/HTML vira mensagem amigável, ui-common#223). Compras mostram o fornecedor: ui-orders 1.3.67 (ui-orders#98). Os patches foram re-fixados; os arquivos que eles alteram são idênticos. package.json com a maior versão entre master e dev; ui-default fica em 1.0.309.",
+  "validation": "master 1.10.353 + On Act com relógio (Health Connect) e balança (Bluetooth), só dados reais. Só a task 2442. Módulo nativo apenas no On Act: projeto Android gerado do CRM, Gestor e PDV idêntico antes e depois.",
   "sources": {
-    "master": "3136b9ab2496b500b1b7515a9f8c823f7dedf2d6",
+    "master": "f3147a8e9edd941b7b0c81944c637bc6d3c1c92f",
     "staging": "2dbe61b6ba751ebefc6589a1d411ca12d856489f",
     "dev": "d904239ef1ed31f360aa63ce672ba3661f92a351"
+  },
+  "composition": {
+    "task-2442": [
+      "b30711c6c6cc0d04af01f1466c1e800cee5760a5",
+      "79a7bc724492a941bc84219ff4c15dd79fffed24",
+      "1d39abb336013a11fd9a25ba84715a915e033b42"
+    ]
   }
 }

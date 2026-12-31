@@ -1,12 +1,12 @@
-// On Act is free to download with some paid features (the only freemium app). Every feature
-// gate goes through here so the future subscription only has to supply the entitlement list.
+// Everything is free for now. Every feature gate goes through here, so a future paid plan only
+// has to mark features as 'premium' and supply the entitlement list.
 export const ACT_FEATURES = Object.freeze({
   weight: 'free',
   activity: 'free',
   appointments: 'free',
   deviceSync: 'free',
-  bodyComposition: 'premium',
-  sleepInsights: 'premium',
+  bodyComposition: 'free',
+  sleepInsights: 'free',
 });
 
 export const isPremiumFeature = feature => ACT_FEATURES[feature] === 'premium';

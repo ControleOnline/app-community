@@ -1,5 +1,6 @@
 import React from 'react';
-import {View} from 'react-native';
+import {Platform, StatusBar, View} from 'react-native';
+import {useIsFocused} from '@react-navigation/native';
 import {useStore} from '@store';
 import ManagerLayout from '../manager-preview/ManagerLayout';
 import ActBottomTabs from './ActBottomTabs';
@@ -9,10 +10,12 @@ import {isActTabRoute} from './actTabs';
 export default function ActLayout(props) {
   const {isLogged} = useStore('auth')?.getters || {};
   const routeName = props.route?.name;
+  const focused = useIsFocused();
   const showTabs = Boolean(isLogged) && isActTabRoute(routeName);
 
   return (
     <View style={{flex: 1, minHeight: 0}}>
+      {focused && isLogged && Platform.OS !== 'web' ? <StatusBar barStyle="dark-content" /> : null}
       <View style={{flex: 1, minHeight: 0}}>
         <ManagerLayout {...props} />
       </View>
