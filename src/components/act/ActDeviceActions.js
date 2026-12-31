@@ -1,37 +1,31 @@
-import React, {useCallback, useState} from 'react';
-import {Text, TouchableOpacity, View} from 'react-native';
-import {MaterialCommunityIcons} from '@expo/vector-icons';
+import React from 'react';
+import {Text, View} from 'react-native';
+import ActButton from './ActButton';
 import {useActTheme} from './actStyles';
 import {ACT_I18N, tAct} from './i18n';
-import {HEALTH_ACTIONS, runHealthAction} from './healthActions';
-import {formatTime} from './actFormat';
+import {formatDateTime} from './actFormat';
 
-export default function ActDeviceActions({lastWatchSync}) {
-  const {colors, styles} = useActTheme();
-  const [message, setMessage] = useState('');
-
-  const run = useCallback(async action => {
-    await runHealthAction(action);
-    setMessage(tAct(ACT_I18N.actionPending));
-  }, []);
-
-  const button = (action, icon, label) => (
-    <TouchableOpacity key={action} style={styles.button} onPress={() => run(action)} accessibilityRole="button">
-      <MaterialCommunityIcons name={icon} size={20} color={colors.textInverse} />
-      <Text style={styles.buttonText}>{label}</Text>
-    </TouchableOpacity>
-  );
+export default function ActDeviceActions({navigation, lastWatchSync, lastScaleReading}) {
+  const {styles} = useActTheme();
+  const when = iso => (iso ? formatDateTime(iso) : tAct(ACT_I18N.never));
 
   return (
     <View style={{gap: 8}}>
       <Text style={styles.sectionTitle}>{tAct(ACT_I18N.devices)}</Text>
       <View style={styles.row}>
-        {button(HEALTH_ACTIONS.scale, 'scale-bathroom', tAct(ACT_I18N.readScale))}
-        {button(HEALTH_ACTIONS.watch, 'watch-variant', tAct(ACT_I18N.syncWatch))}
+        <ActButton
+          icon="scale-bathroom"
+          label={tAct(lastScaleReading ? ACT_I18N.readScale : ACT_I18N.connectScale)}
+          onPress={() => navigation.navigate('ActScalePage')}
+        />
+        <ActButton
+          icon="watch-variant"
+          label={tAct(lastWatchSync ? ACT_I18N.syncWatch : ACT_I18N.connectWatch)}
+          onPress={() => navigation.navigate('ActWatchPage')}
+        />
       </View>
-      <Text style={styles.cardDetail}>
-        {message || `${tAct(ACT_I18N.lastSync)}: ${formatTime(lastWatchSync)}`}
-      </Text>
+      <Text style={styles.cardDetail}>{`${tAct(ACT_I18N.lastScale)}: ${when(lastScaleReading)}`}</Text>
+      <Text style={styles.cardDetail}>{`${tAct(ACT_I18N.lastSync)}: ${when(lastWatchSync)}`}</Text>
     </View>
   );
 }

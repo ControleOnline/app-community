@@ -6,6 +6,7 @@ import './src/monitoring/newRelic';
 
 import React from 'react';
 import App from './src/App';
+import './src/act/health/backgroundSync';
 import { registerRootComponent } from 'expo';
 
 registerRootComponent(App);
