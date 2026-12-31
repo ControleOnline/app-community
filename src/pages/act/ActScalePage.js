@@ -1,5 +1,6 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react';
-import {Linking, ScrollView, Share, Text, View} from 'react-native';
+import {AppState, Linking, ScrollView, Share, Text, View} from 'react-native';
+import {useFocusEffect} from '@react-navigation/native';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
 import ActButton from '../../components/act/ActButton';
 import {useActTheme} from '../../components/act/actStyles';
@@ -16,6 +17,7 @@ const MESSAGES = {
   weighing: ACT_I18N.scaleWeighing,
   confirm: ACT_I18N.scaleConfirm,
   bluetooth_off: ACT_I18N.scaleBluetoothOff,
+  not_found: ACT_I18N.scaleSlow,
   permission: ACT_I18N.scalePermission,
   failed: ACT_I18N.scaleFailed,
   saved: ACT_I18N.scaleSaved,
@@ -30,17 +32,32 @@ export default function ActScalePage() {
   const [view, setView] = useState({phase: 'idle'});
   const [saving, setSaving] = useState(false);
   const session = useRef(null);
+  const visible = useRef(false);
 
   const start = useCallback(async () => {
     if (!(await requestBluetooth())) {
       setView({phase: 'permission'});
       return;
     }
+    if (!visible.current) return;
     session.current = session.current || createScaleSession({radio: scaleRadio, onChange: setView});
     await session.current.start();
   }, []);
 
-  useEffect(() => () => session.current?.stop(), []);
+  // Leaving the screen or the app ends the search, so it never competes with a printer.
+  useFocusEffect(
+    useCallback(() => {
+      visible.current = true;
+      return () => {
+        visible.current = false;
+        session.current?.stop();
+      };
+    }, []),
+  );
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', next => next === 'background' && session.current?.stop());
+    return () => subscription.remove();
+  }, []);
 
   const save = async () => {
     setSaving(true);
@@ -99,9 +116,9 @@ export default function ActScalePage() {
         <ActButton quiet icon="cog-outline" label={tAct(ACT_I18N.openSettings)} onPress={() => Linking.openSettings()} />
       ) : null}
 
-      {slow && active && phase !== 'weighing' ? (
+      {phase === 'not_found' || (slow && active && phase !== 'weighing') ? (
         <View style={[styles.card, styles.wide]}>
-          <Text style={styles.listTitle}>{tAct(ACT_I18N.scaleSlow)}</Text>
+          {active ? <Text style={styles.listTitle}>{tAct(ACT_I18N.scaleSlow)}</Text> : null}
           <Text style={styles.cardDetail}>{tAct(ACT_I18N.diagnosticHint)}</Text>
           <ActButton quiet icon="share-variant" label={tAct(ACT_I18N.diagnostic)} onPress={sendDiagnostic} />
         </View>

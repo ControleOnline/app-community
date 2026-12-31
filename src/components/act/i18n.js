@@ -96,7 +96,7 @@ export const ACT_I18N = {
   scaleSaved: {type: 'message', key: 'act_scale_saved', fallback: 'Peso salvo.'},
   scaleSavedOffline: {type: 'message', key: 'act_scale_saved_offline', fallback: 'Peso guardado no celular. Ele será enviado quando houver conexão.'},
   scaleRefused: {type: 'message', key: 'act_scale_refused', fallback: 'O servidor não aceitou esta leitura. Veja se a balança não está pausada nos seus dispositivos.'},
-  scaleSlow: {type: 'message', key: 'act_scale_slow', fallback: 'Ainda não reconheci nenhuma balança. Confira se ela acendeu e se não está conectada a outro aplicativo.'},
+  scaleSlow: {type: 'message', key: 'act_scale_slow', fallback: 'Não reconheci nenhuma balança. Confira se ela acendeu e se não está conectada a outro aplicativo.'},
   scaleBluetoothOff: {type: 'message', key: 'act_scale_bluetooth_off', fallback: 'O Bluetooth está desligado. Ligue e tente de novo.'},
   scalePermission: {type: 'message', key: 'act_scale_permission', fallback: 'Sem a permissão de dispositivos próximos não dá para achar a balança. Permita nas configurações do celular.'},
   scaleFailed: {type: 'message', key: 'act_scale_failed', fallback: 'O celular não conseguiu iniciar a busca. Espere um minuto e tente de novo.'},

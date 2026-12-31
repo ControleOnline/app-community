@@ -49,11 +49,12 @@ const addPermission = (manifest, attributes) => {
 
 const applyManifest = manifest => {
   HEALTH_PERMISSIONS.forEach(name => addPermission(manifest, {'android:name': name}));
+  // Printing (withThermalPrinter) already declares the other Bluetooth permissions; it only talks to
+  // paired printers, so the search permission is the one missing to find a scale.
   addPermission(manifest, {
     'android:name': 'android.permission.BLUETOOTH_SCAN',
     'android:usesPermissionFlags': 'neverForLocation',
   });
-  addPermission(manifest, {'android:name': 'android.permission.BLUETOOTH_CONNECT'});
 
   const features = (manifest['uses-feature'] = manifest['uses-feature'] || []);
   if (!features.some(item => item?.$?.['android:name'] === 'android.hardware.bluetooth_le')) {

@@ -1,4 +1,5 @@
 import {NativeEventEmitter, NativeModules, PermissionsAndroid, Platform} from 'react-native';
+import {ensureBluetoothPermission} from '@controleonline/ui-common/src/react/services/ThermalPrinterService';
 
 // Both modules exist only in the On Act Android build.
 const {ActHealth, ActScale} = NativeModules || {};
@@ -17,12 +18,11 @@ export const healthConnect = {
 };
 
 export const requestBluetooth = async () => {
+  // Same request as the printers; the search permission belongs to the group already accepted there.
+  if (!(await ensureBluetoothPermission())) return false;
   const {PERMISSIONS, RESULTS} = PermissionsAndroid;
-  const wanted = Platform.Version >= 31
-    ? [PERMISSIONS.BLUETOOTH_SCAN, PERMISSIONS.BLUETOOTH_CONNECT]
-    : [PERMISSIONS.ACCESS_FINE_LOCATION];
-  const answers = await PermissionsAndroid.requestMultiple(wanted);
-  return wanted.every(name => answers[name] === RESULTS.GRANTED);
+  const search = Number(Platform.Version) >= 31 ? PERMISSIONS.BLUETOOTH_SCAN : PERMISSIONS.ACCESS_FINE_LOCATION;
+  return (await PermissionsAndroid.request(search)) === RESULTS.GRANTED;
 };
 
 export const scaleRadio = {

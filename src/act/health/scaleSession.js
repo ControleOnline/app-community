@@ -1,6 +1,8 @@
 import {createStabilizer, recognizeAdvert} from './scales';
 
 const HINT_MS = 20000;
+// The search shares the radio with a printer: it never runs unattended.
+const LIMIT_MS = 120000;
 // Some scales send the weight first and the body composition right after.
 const COMPLETE_MS = 2500;
 // Scales keep broadcasting the last weighing for a while; "weigh again" must not accept it.
@@ -110,6 +112,10 @@ export const createScaleSession = ({radio, onChange, now = Date.now}) => {
       update({phase: 'searching', scale: null, liveKg: null, reading: null, slow: false});
       stopListening = radio.listen({ActScaleAdvert: onAdvert, ActScaleData: onData, ActScaleState: onState});
       timers.hint = setTimeout(() => update({slow: true}), HINT_MS);
+      timers.limit = setTimeout(() => {
+        close();
+        update({phase: 'not_found', scale: null, liveKg: null, slow: true});
+      }, LIMIT_MS);
       try {
         await radio.startScan();
       } catch (error) {
@@ -118,7 +124,9 @@ export const createScaleSession = ({radio, onChange, now = Date.now}) => {
       }
     },
     stop() {
+      const searching = Boolean(stopListening);
       close();
+      if (searching) update({phase: 'idle', scale: null, liveKg: null, slow: false});
     },
     evidence: () => ({adverts: [...adverts.values()].sort((a, b) => b.rssi - a.rssi), frames: [...frames]}),
   };
