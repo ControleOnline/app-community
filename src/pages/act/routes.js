@@ -1,16 +1,24 @@
 import ActServicesSearchPage from './ActServicesSearchPage';
 import ActPersonalMedicalPage from './ActPersonalMedicalPage';
+import ActProfilePage from './ActProfilePage';
+import ActScalePage from './ActScalePage';
+import ActWatchPage from './ActWatchPage';
+import ActGoalsPage from './ActGoalsPage';
+import ActDevicesPage from './ActDevicesPage';
 import {ACT_I18N, tAct} from '../../components/act/i18n';
 
+const page = (name, component, title, headerBackVisible) => ({
+  name,
+  component,
+  options: {headerShown: true, headerBackVisible, title: () => tAct(title)},
+});
+
 export const actRoutes = [
-  {
-    name: 'ActServicesSearchPage',
-    component: ActServicesSearchPage,
-    options: {headerShown: true, headerBackVisible: false, title: tAct(ACT_I18N.tabServices)},
-  },
-  {
-    name: 'ActPersonalMedicalPage',
-    component: ActPersonalMedicalPage,
-    options: {headerShown: true, headerBackVisible: false, title: tAct(ACT_I18N.tabPersonal)},
-  },
+  page('ActServicesSearchPage', ActServicesSearchPage, ACT_I18N.tabServices, false),
+  page('ActPersonalMedicalPage', ActPersonalMedicalPage, ACT_I18N.tabPersonal, false),
+  page('ProfilePage', ActProfilePage, ACT_I18N.tabProfile, false),
+  page('ActScalePage', ActScalePage, ACT_I18N.scaleTitle, true),
+  page('ActWatchPage', ActWatchPage, ACT_I18N.watchTitle, true),
+  page('ActGoalsPage', ActGoalsPage, ACT_I18N.goalsTitle, true),
+  page('ActDevicesPage', ActDevicesPage, ACT_I18N.myDevices, true),
 ];
