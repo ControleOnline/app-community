@@ -1,28 +1,28 @@
 {
-  "version": "1.10.356",
+  "version": "1.10.357",
   "rc": 1,
-  "branch": "rc/1.10.356-rc.1",
+  "branch": "rc/1.10.357-rc.1",
   "target": "master",
-  "baseMaster": "5032e71b404b26ffd8a994b8cd8048515055c2ed",
+  "baseMaster": "f55e0e60ac85d9b523328d47b2ccd0de1509a4fe",
   "baseTag": "v1.10.355",
   "tasks": [
-    415
+    216
   ],
   "coveredIssues": [
-    "ControleOnline/ui-common#415"
+    "ControleOnline/ui-ppc#216"
   ],
-  "taskRepository": "ControleOnline/ui-common",
+  "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "5032e71b404b26ffd8a994b8cd8048515055c2ed"
+    "ControleOnline/app-community": "f55e0e60ac85d9b523328d47b2ccd0de1509a4fe"
   },
-  "validation": "master + ui-common 1.2.221 (so websocketSharedRuntime.js). Nenhum patch toca esse arquivo; os demais sao identicos. Producao autorizada pelo solicitante.",
+  "validation": "master + ui-ppc 1.0.148 (so displays/orders/index.js). Nenhum patch toca o ui-ppc. Producao autorizada pelo solicitante.",
   "sources": {
-    "master": "5032e71b404b26ffd8a994b8cd8048515055c2ed"
+    "master": "f55e0e60ac85d9b523328d47b2ccd0de1509a4fe"
   },
   "composition": {
-    "task-415": [
-      "22dadc89b4e7dab3f23fd365097ee7072f94449d"
+    "task-216": [
+      "ba5dfa91464143c77715a6ce6bb0726e2cd3fbda"
     ]
   }
 }
