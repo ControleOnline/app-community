@@ -10,6 +10,8 @@ Scenarios:
                   widget picker, logged-out state, configuration page, configured widgets with data.
   screen:home     The app home screen after login.
   screen:<route>  Opens <route> through the app's deep-link scheme (fails clearly when the app has none).
+  health          On Act (app-community#2442): writes readings to Health Connect with a test-only app, allows the
+                  reading in On Act, syncs the watch and captures the home, devices, profile and scale screens.
   tabs:<A|B|C>    Taps each bottom tab by its label and captures the top and the end of every page.
 
 Secrets rule: credentials only reach `adb shell input text`; nothing here prints them, no screenshot is
@@ -797,6 +799,113 @@ def scenario_tabs(labels):
         screenshot(f'{index + 1:02d}-{slug}-fim', f'aba {name}, fim da página')
 
 
+def tap_text(pattern, exact=True, timeout=40):
+    found, _ = wait_for(lambda nodes: find_text(nodes, pattern, exact=exact), timeout=timeout)
+    if not found:
+        raise RuntimeError(f'"{pattern}" not found on screen')
+    tap(found)
+    sleep(3)
+
+
+def accept_health_permissions(shot=''):
+    """Health Connect's own screen (English system image): "Allow all", then "Allow"."""
+    everything, _ = wait_for(lambda nodes: find_text(nodes, r'allow all', exact=True), timeout=40)
+    if not everything:
+        raise RuntimeError('the Health Connect permission screen did not open')
+    tap(everything)
+    sleep(2)
+    if shot:
+        screenshot(shot, 'Tela de permissão do Health Connect')
+    tap_text(r'allow')
+
+
+def seed_health():
+    apk = os.path.join(os.environ.get('RUNNER_TEMP', OUT), 'health-seed.apk')
+    subprocess.run([os.path.join(os.path.dirname(os.path.abspath(__file__)), 'health-seed', 'build.sh'), apk], check=True)
+    adb('install', '-r', apk)
+    shell('am start -W -n com.controleonline.healthseed/.SeedActivity', check=False)
+    accept_health_permissions()
+    found, nodes = wait_for(lambda n: find_text(n, r'^(inserted|error) '), timeout=60)
+    if not found or not label(found).startswith('inserted'):
+        raise RuntimeError(f'Health Connect did not take the readings: {label(found) if found else "no answer"}')
+    state['notes'].append(f'Health Connect: {label(found)} records written by the test app')
+
+
+def app_back():
+    shell('input keyevent KEYCODE_BACK')
+    sleep(5)
+
+
+def scroll_end():
+    width, height = screen_size()
+    for _ in range(3):
+        shell(f'input swipe {width // 2} {int(height * 0.7)} {width // 2} {int(height * 0.25)} 300')
+        sleep(1)
+
+
+def scenario_health():
+    from health_proxy import start
+    health = start(os.environ['PROXY_API'], 'https://api.controleonline.com', 'act.controleonline.com')
+    state['notes'].append('Health endpoints simulated on the runner (api-platform-health is not deployed on the test API); '
+                          'login and the other data come from the test API')
+    shell('cmd time_zone_detector set_auto_detection_enabled false', check=False)
+    shell('cmd alarm set-timezone America/Sao_Paulo', check=False)
+    shell('settings put system time_12_24 24', check=False)
+    seed_health()
+    # `install -g` may have granted them: the person's path starts without any.
+    for name in re.findall(r'android\.permission\.health\.READ_\w+', shell(f'dumpsys package {state["package"]}', check=False)):
+        shell(f'pm revoke {state["package"]} {name}', check=False)
+    login()
+    nodes, _ = dump()
+    later = find_text(nodes, r'depois|later', exact=True)
+    if later:
+        tap(later)
+    if not wait_for(lambda n: find_text(n, r'nenhuma pesagem ainda'), timeout=60)[0]:
+        raise RuntimeError('the home without data did not show its empty state')
+    screenshot('01-home-sem-dados', 'Home antes de conectar')
+    scroll_end()
+    screenshot('02-home-sem-dados-fim', 'Home antes de conectar, fim')
+    launch_app()
+
+    tap_text(r'conectar relógio')
+    screenshot('03-relogio', 'Tela do relógio, sem permissão')
+    tap_text(r'permitir leitura')
+    accept_health_permissions('04-permissao')
+    done, _ = wait_for(lambda n: find_text(n, r'relógio sincronizado|não foi possível|ainda não tem dados|guardados no celular'), timeout=90)
+    screenshot('05-relogio-sincronizado', f'Resultado: {label(done) if done else "sem resposta"}')
+    if not done or 'sincronizado' not in label(done).lower():
+        raise RuntimeError(f'watch sync ended with: {label(done) if done else "nothing"}')
+    tap_text(r'sincronizar relógio')
+    wait_for(lambda n: find_text(n, r'relógio sincronizado'), timeout=60)
+    app_back()
+    missing = [text for text in (r'72,4', r'8\.123', r'1\.950', r'6h 40min', r'61 bpm', r'21,5%')
+               if not wait_for(lambda n, wanted=text: find_text(n, wanted) or (scroll_end() if wanted == r'61 bpm' else None), timeout=25)[0]]
+    launch_app()
+    write_text('sync-requests.txt', '\n'.join(map(str, health.requests)) + '\n')
+    width, height = screen_size()
+    shell(f'input swipe {width // 2} {int(height * 0.3)} {width // 2} {int(height * 0.8)} 200')
+    sleep(6)
+    screenshot('06-home-com-dados', 'Home com os dados do relógio')
+    scroll_end()
+    screenshot('07-home-com-dados-fim', 'Home com os dados do relógio, fim')
+    if missing:
+        raise RuntimeError(f'values written to Health Connect missing on the home: {missing}')
+    state['notes'].append('Every value written to Health Connect was found on the home')
+
+    for index, (tab, slug) in enumerate((('Pesquisar serviços', 'servicos'), ('Minhas informações', 'informacoes'), ('Perfil', 'perfil'))):
+        tap_text(re.escape(tab))
+        sleep(6)
+        screenshot(f'{index + 8:02d}-{slug}', f'aba {tab}')
+    tap_text(r'meus dispositivos')
+    wait_for(lambda n: find_text(n, r'health connect', exact=True), timeout=30)
+    screenshot('11-dispositivos', 'Dispositivos conectados')
+    tap_text(r'conectar balança')
+    screenshot('12-balanca', 'Tela da balança')
+    tap_text(r'procurar balança')
+    sleep(25)
+    screenshot('13-balanca-buscando', 'Busca da balança (o emulador não tem Bluetooth real)')
+
+
 # --- main -----------------------------------------------------------------------------------------
 
 def summary(status, error=''):
@@ -831,6 +940,8 @@ def main():
         install()
         if SCENARIO == 'widget':
             scenario_widget()
+        elif SCENARIO == 'health':
+            scenario_health()
         elif SCENARIO.startswith('tabs:'):
             scenario_tabs([name.strip() for name in SCENARIO.split(':', 1)[1].split('|') if name.strip()])
         elif SCENARIO.startswith('screen:'):
