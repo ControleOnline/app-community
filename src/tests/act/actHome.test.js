@@ -45,6 +45,12 @@ describe('On Act labels and data', () => {
   test('falls back to pt-BR instead of showing raw keys', () => {
     global.t = {t: (store, type, key) => key};
     expect(tAct(ACT_I18N.readScale)).toBe('Ler balança');
+
+    // Real values for a key without translation: humanized by the app or title-cased by the API.
+    global.t = {t: () => 'Act Tab Home'};
+    expect(tAct(ACT_I18N.tabHome)).toBe('Home');
+    global.t = {t: () => 'Act read scale'};
+    expect(tAct(ACT_I18N.readScale)).toBe('Ler balança');
   });
 
   test('uses the back-end translation when available', () => {

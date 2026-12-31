@@ -49,8 +49,11 @@ export const ACT_I18N = {
   privacyNote: {type: 'message', key: 'act_privacy_note', fallback: 'Só você vê estes dados. Eles são compartilhados apenas com quem você autorizar.'},
 };
 
+const plain = text => String(text || '').toLowerCase().replace(/[_\s-]+/g, ' ').trim();
+
 export const tAct = entry => {
   if (!entry) return '';
   const translated = global.t?.t?.('act', entry.type, entry.key);
-  return translated && translated !== entry.key ? translated : entry.fallback;
+  // A missing translation comes back as the key itself, humanized ("Act read scale", "Act Tab Home").
+  return translated && plain(translated) !== plain(entry.key) ? translated : entry.fallback;
 };
