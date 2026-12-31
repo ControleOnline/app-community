@@ -1,10 +1,10 @@
 {
-  "version": "1.10.350",
+  "version": "1.10.351",
   "rc": 1,
-  "branch": "rc/1.10.350-rc.1",
+  "branch": "rc/1.10.351-rc.1",
   "target": "master",
   "baseMaster": "b443f48980545c4c1105ce291b99467934f370b9",
-  "baseTag": "v1.10.349",
+  "baseTag": "v1.10.350",
   "tasks": [
     2258,
     196,
@@ -20,5 +20,5 @@
   "repositories": {
     "ControleOnline/app-community": "53b57469819a40a066e479d28f445f1057991c8b"
   },
-  "validation": "Versão única pedida pelo Kim em 31/12: master + merge de dev. Pacotes @controleonline na maior versão entre master e dev; ui-common 1.2.218 (#410), ui-ppc 1.0.146 (#213), ui-login 1.0.134 (consentimento MCP). Jagunços PCP/Gestor fixos no teste interno (#2468). New Relic e diagnóstico (#2465). ui-accounting fica em 1.0.19 (publicação no npm sem trusted publisher)."
+  "validation": "Correção da 1.10.350: os patches do app (patches/*.json) estavam fixos em ui-common 1.2.216 e travaram todos os builds. Arquivos alterados pelos patches são idênticos entre 1.2.216 e 1.2.218 (e ui-products 1.0.75/1.0.76): só a versão fixada muda. ui-default volta a 1.0.309, a versão que os patches esperam (1.0.310 é o freeze da mesma #99)."
 }
