@@ -16,6 +16,7 @@ const SCOPE = "https://www.googleapis.com/auth/androidpublisher";
 
 // Same packages the `android` job of deploy.yml publishes to Play (package_prefix com.controleonline).
 const APPS = [
+  { packageName: "com.controleonline.act", displayName: "Act", account: "main" },
   { packageName: "com.controleonline.checkout", displayName: "Checkout", account: "main" },
   { packageName: "com.controleonline.crm", displayName: "CRM", account: "main" },
   { packageName: "com.controleonline.delivery", displayName: "Delivery", account: "main" },
