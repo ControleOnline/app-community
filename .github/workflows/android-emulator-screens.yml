@@ -41,6 +41,13 @@ on:
         description: Reuse the android-emulator-apk artifact of this run instead of building (optional)
         type: string
         default: ""
+      api_level:
+        description: Android version of the emulator (API level)
+        type: choice
+        default: "34"
+        options:
+          - "34"
+          - "36"
   # Self-check when the workflow or its script changes on a task branch.
   push:
     branches:
@@ -194,18 +201,19 @@ jobs:
       - name: Python helpers (UI dumps, widget crops)
         run: python3 -m pip install --quiet --user uiautomator2 pillow
 
-      - name: Emulator captures (API 34, x86_64)
+      - name: Emulator captures (x86_64)
         uses: reactivecircus/android-emulator-runner@v2
         env:
           APK_PATH: ${{ runner.temp }}/apk/app-release.apk
           APP_DISPLAY_NAME: ${{ steps.cfg.outputs.display_name }}
           APP_API: ${{ steps.cfg.outputs.api }}
+          API_LEVEL: ${{ inputs.api_level || '34' }}
           PROXY_API: ${{ steps.cfg.outputs.api }}
           # Test user of the screen smokes (staging/dev). Masked by Actions; the script never prints it.
           SMOKE_ADMIN_USERNAME: ${{ secrets.SMOKE_ADMIN_USERNAME }}
           SMOKE_ADMIN_PASSWORD: ${{ secrets.SMOKE_ADMIN_PASSWORD }}
         with:
-          api-level: 34
+          api-level: ${{ inputs.api_level || '34' }}
           arch: x86_64
           target: google_apis
           profile: pixel_6

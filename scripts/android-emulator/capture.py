@@ -847,6 +847,49 @@ def scroll_end():
         sleep(1)
 
 
+def prove_hourly_sync(health):
+    """Turns the hourly sync on, closes the app, moves the clock past one hour and lets Android run the job."""
+    nodes, _ = dump()
+    switch = find(nodes, lambda node: 'Switch' in (node.get('class') or ''))
+    if not switch:
+        state['notes'].append('Hourly sync not offered: this Android has no background reading in Health Connect')
+        return
+    tap(switch)
+    sleep(4)
+    screenshot('05b-permissao-segundo-plano', 'Permissão de leitura em segundo plano')
+    tap_text(r'allow')
+    enabled, _ = wait_for(lambda n: find(n, lambda node: 'Switch' in (node.get('class') or '') and node.get('checked') == 'true'), timeout=30)
+    screenshot('05c-de-hora-em-hora', 'Sincronização de hora em hora ligada')
+    if not enabled:
+        raise RuntimeError('the hourly sync switch did not stay on')
+    package = state['package']
+    home()
+    sleep(3)
+    shell(f'am kill {package}', check=False)
+    sleep(3)
+    running = shell(f'pidof {package}', check=False).strip()
+    before = len(health.requests)
+    adb('root', check=False)
+    adb('wait-for-device')
+    shell(f'date @{int(time.time()) + 4200}', check=False)
+    sleep(3)
+    jobs = set(re.findall(r'JOB #u\d+a\d+/(\d+):[^\n]*' + re.escape(package) + r'/androidx\.work', shell('dumpsys jobscheduler', check=False)))
+    for job in jobs:
+        shell(f'cmd jobscheduler run -f {package} {job}', check=False)
+    deadline = time.time() + 150
+    while time.time() < deadline and len(health.requests) == before:
+        sleep(3)
+    shell(f'date @{int(time.time())}', check=False)
+    if len(health.requests) == before:
+        write_text('hourly-logcat.txt', '\n'.join(line for line in shell('logcat -d -v time', check=False).splitlines()
+                                                 if re.search(r'WM-|ActHealth|ReactNative|HealthConnect', line))[-60000:])
+        raise RuntimeError(f'no background sync arrived (jobs {sorted(jobs)}, app running before: {bool(running)})')
+    state['notes'].append(f'Hourly sync ran with the app closed (process alive before the job: {"yes" if running else "no"}) '
+                          f'and sent {health.requests[-1]["count"]} readings')
+    launch_app()
+    sleep(6)
+
+
 def scenario_health():
     from health_proxy import start
     health = start(os.environ['PROXY_API'], 'https://api.controleonline.com', 'act.controleonline.com')
@@ -881,7 +924,10 @@ def scenario_health():
         raise RuntimeError(f'watch sync ended with: {label(done) if done else "nothing"}')
     tap_text(r'sincronizar relógio')
     wait_for(lambda n: find_text(n, r'relógio sincronizado'), timeout=60)
-    app_back()
+    prove_hourly_sync(health)
+    nodes, _ = dump()
+    if find_text(nodes, r'abrir o health connect'):
+        app_back()
     missing = [text for text in (r'72,4', r'8\.123', r'1\.950', r'6h 40min', r'61 bpm', r'21,5%')
                if not wait_for(lambda n, wanted=text: find_text(n, wanted) or (scroll_end() if wanted == r'61 bpm' else None), timeout=25)[0]]
     launch_app()
@@ -920,7 +966,7 @@ def summary(status, error=''):
         f'- Scenario: `{SCENARIO}`',
         f'- Ref: `{os.environ.get("TARGET_REF", "")}` · SHA `{os.environ.get("SHA", "")}`',
         f'- App: {os.environ.get("APP_DOMAIN", "")} · package `{state["package"]}` · API {os.environ.get("APP_API", "")}',
-        f'- Emulator: API 34 x86_64 (google_apis, pixel_6) · themes `night no` / `night yes`',
+        f'- Emulator: API {os.environ.get("API_LEVEL", "34")} x86_64 (google_apis, pixel_6) · themes `night no` / `night yes`',
     ]
     if SCENARIO == 'widget':
         lines.append('- Widget sizes: ' + ', '.join(f'{size} ("{name}")' for size, name in WIDGET_SIZES))
