@@ -10,6 +10,7 @@ Scenarios:
                   widget picker, logged-out state, configuration page, configured widgets with data.
   screen:home     The app home screen after login.
   screen:<route>  Opens <route> through the app's deep-link scheme (fails clearly when the app has none).
+  tabs:<A|B|C>    Taps each bottom tab by its label and captures the top and the end of every page.
 
 Secrets rule: credentials only reach `adb shell input text`; nothing here prints them, no screenshot is
 taken while they are on screen, and every text file written to SCREENS_DIR is redacted.
@@ -765,6 +766,37 @@ def scenario_screen(route):
     set_night(False)
 
 
+def scenario_tabs(labels):
+    login()
+    nodes, _ = dump()
+    later = find_text(nodes, r'depois|later', exact=True)  # update notice of builds older than production
+    if later:
+        tap(later)
+        sleep(2)
+    width, height = screen_size()
+    seen = {}
+    for index, name in enumerate(labels):
+        nodes, _ = dump()
+        tab = max((node for node in nodes if label(node).lower() == name.lower()),
+                  key=lambda node: node['box'][3], default=None)
+        if not tab or tab['box'][1] < height * 0.75:
+            raise RuntimeError(f'bottom tab "{name}" not found')
+        tap(tab)
+        sleep(6)
+        nodes, _ = dump()
+        content = frozenset(label(node) for node in nodes if label(node))
+        same = next((other for other, texts in seen.items() if texts == content), None)
+        if same:
+            raise RuntimeError(f'tab "{name}" shows the same page as "{same}"')
+        seen[name] = content
+        slug = re.sub(r'[^a-z0-9]+', '-', name.lower()).strip('-')
+        screenshot(f'{index + 1:02d}-{slug}-topo', f'aba {name}')
+        for _ in range(3):
+            shell(f'input swipe {width // 2} {int(height * 0.7)} {width // 2} {int(height * 0.25)} 300')
+            sleep(1)
+        screenshot(f'{index + 1:02d}-{slug}-fim', f'aba {name}, fim da página')
+
+
 # --- main -----------------------------------------------------------------------------------------
 
 def summary(status, error=''):
@@ -799,6 +831,8 @@ def main():
         install()
         if SCENARIO == 'widget':
             scenario_widget()
+        elif SCENARIO.startswith('tabs:'):
+            scenario_tabs([name.strip() for name in SCENARIO.split(':', 1)[1].split('|') if name.strip()])
         elif SCENARIO.startswith('screen:'):
             scenario_screen(SCENARIO.split(':', 1)[1].strip())
         else:

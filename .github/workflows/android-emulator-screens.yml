@@ -27,7 +27,7 @@ on:
         type: string
         default: ""
       scenario:
-        description: "widget | screen:home | screen:<route path>"
+        description: "widget | screen:home | screen:<route path> | tabs:<label>|<label>"
         type: string
         default: widget
       api_environment:
@@ -102,8 +102,8 @@ jobs:
             *) echo "::error::api_environment must be staging or dev"; exit 1 ;;
           esac
           case "$SCENARIO" in
-            widget|screen:*) ;;
-            *) echo "::error::Unknown scenario '$SCENARIO' (widget | screen:home | screen:<route>)"; exit 1 ;;
+            widget|screen:*|tabs:*) ;;
+            *) echo "::error::Unknown scenario '$SCENARIO' (widget | screen:home | screen:<route> | tabs:<label>|<label>)"; exit 1 ;;
           esac
           {
             echo "app_type=$T"
