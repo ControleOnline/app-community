@@ -893,8 +893,9 @@ def prove_hourly_sync(health):
 def scenario_health():
     from health_proxy import start
     health = start(os.environ['PROXY_API'], 'https://api.controleonline.com', 'act.controleonline.com')
-    state['notes'].append('Health endpoints simulated on the runner (api-platform-health is not deployed on the test API); '
-                          'login and the other data come from the test API')
+    state['notes'].append('Health endpoints simulated on the runner by the published contract')
+    state['notes'].append('Test API down: login and account simulated too' if health.offline
+                          else 'Login and the other data come from the test API')
     shell('cmd time_zone_detector set_auto_detection_enabled false', check=False)
     shell('cmd alarm set-timezone America/Sao_Paulo', check=False)
     shell('settings put system time_12_24 24', check=False)

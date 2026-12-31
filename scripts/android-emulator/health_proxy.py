@@ -4,6 +4,8 @@
 Everything goes to the real test API, except:
   - /health_*: kept in memory, following the contract of api-platform-health (not deployed there yet);
   - the theme: public colors of the app's production domain, so captures show the real brand.
+When the test API is down (5xx) the login and a minimal account are answered here too, so the app can
+still be checked; `offline` tells the report about it.
 Requests are never logged: they carry the test user's session.
 """
 import json
@@ -107,8 +109,42 @@ def repaint(value, colors):
             repaint(child, colors)
 
 
+ACCOUNT = {'@id': '/people/1', 'id': 1, 'name': 'Pessoa de Teste', 'alias': '', 'peopleType': 'F', 'enable': True,
+           'foundationDate': '1990-05-20T00:00:00+00:00'}
+COMPANY = {'@id': '/people/2', 'id': 2, 'name': 'Empresa de Teste', 'alias': 'Empresa de Teste', 'enable': True,
+           'peopleType': 'J', 'appType': 'ACT', 'permission': ['admin'], 'configs': {}, 'theme': {'colors': {}}}
+
+
+def account_answer(method, path):
+    collection = lambda *items: {'member': list(items), 'totalItems': len(items)}
+    if path == 'token':
+        return {'id': 1, 'username': 'teste', 'name': ACCOUNT['name'], 'people': 1, 'active': 1, 'api_key': 'offline-test'}
+    if path == 'people/1':
+        return ACCOUNT
+    if path == 'people/company/default':
+        return COMPANY
+    if path == 'people/companies/my':
+        return collection(COMPANY)
+    if path == 'phones':
+        return collection({'@id': '/phones/1', 'id': 1, 'ddi': 55, 'ddd': 11, 'phone': '900000000'})
+    if path == 'emails':
+        return collection({'@id': '/emails/1', 'id': 1, 'email': 'teste@example.com'})
+    return collection() if method == 'GET' else {'@id': f'/{path}/1', 'id': 1}
+
+
+def is_down(api):
+    try:
+        urllib.request.urlopen(f'{api}/people', timeout=30)
+        return False
+    except urllib.error.HTTPError as error:
+        return error.code >= 500
+    except OSError:
+        return True
+
+
 def start(api, theme_api, theme_domain):
     health = Health()
+    health.offline = is_down(api)
     request = urllib.request.Request(f'{theme_api}/themes-colors.css', headers={'App-Domain': theme_domain, 'User-Agent': 'emulator-screens'})
     for attempt in range(4):
         try:
@@ -139,6 +175,10 @@ def start(api, theme_api, theme_domain):
             if path.startswith('health_'):
                 result = health.handle(self.command, path, json.loads(raw) if raw else None)
                 return self.answer(200 if result is not None else 404, json.dumps(result or {}).encode())
+            if health.offline:
+                answer = account_answer(self.command, path)
+                repaint(answer, colors)
+                return self.answer(200, json.dumps(answer).encode())
             headers = {key: value for key, value in self.headers.items() if key.lower() not in SKIP}
             upstream = urllib.request.Request(api + self.path, data=raw, headers=headers, method=self.command)
             try:
