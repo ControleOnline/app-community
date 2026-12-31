@@ -34,7 +34,8 @@ export default function OnActHome({navigation}) {
       <ActDeviceActions
         navigation={navigation}
         lastWatchSync={summary?.lastWatchSync}
-        lastScaleReading={summary?.lastScaleReading || summary?.weight?.measuredAt}
+        hasScale={Boolean(summary?.lastScaleReading)}
+        lastWeighing={summary?.weight?.measuredAt}
       />
 
       <View style={[styles.cardHeader, {justifyContent: 'space-between'}]}>
