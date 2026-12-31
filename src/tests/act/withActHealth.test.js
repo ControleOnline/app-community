@@ -33,6 +33,27 @@ test('manifest changes are complete and repeatable', () => {
   expect(once).toContain('neverForLocation');
 });
 
+test('printer permissions stay as they were; only the search is added', () => {
+  const {ensurePermission} = require('../../../withThermalPrinter').__private__;
+  const manifest = {'uses-permission': [], application: [{}]};
+  const printer = [
+    {name: 'android.permission.BLUETOOTH', maxSdkVersion: '30'},
+    {name: 'android.permission.BLUETOOTH_ADMIN', maxSdkVersion: '30'},
+    {name: 'android.permission.BLUETOOTH_CONNECT'},
+  ];
+  printer.forEach(permission => ensurePermission({manifest}, permission));
+  const before = JSON.parse(JSON.stringify(manifest['uses-permission']));
+  applyManifest(manifest);
+  const bluetooth = manifest['uses-permission'].filter(item => item.$['android:name'].includes('BLUETOOTH'));
+  expect(bluetooth.slice(0, 3)).toEqual(before);
+  expect(bluetooth.map(item => item.$['android:name'])).toEqual([...printer.map(({name}) => name), 'android.permission.BLUETOOTH_SCAN']);
+});
+
+test('the scale module never turns the adapter off nor touches classic connections', () => {
+  const source = renderTemplate('ActScaleModule.kt', 'com.x', '');
+  expect(source).not.toMatch(/\.disable\(\)|\.enable\(\)|cancelDiscovery|startDiscovery|Rfcomm/);
+});
+
 test('gradle and MainApplication patches are repeatable', () => {
   const gradle = addDependencies('android {}\ndependencies {\n    implementation("x:y:1")\n}\n');
   expect(gradle).toContain('connect-client:1.1.0');
