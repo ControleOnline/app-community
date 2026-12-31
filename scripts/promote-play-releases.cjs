@@ -12,6 +12,7 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 
 const API = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications";
+const UPLOAD_API = "https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications";
 const SCOPE = "https://www.googleapis.com/auth/androidpublisher";
 
 // Same packages the `android` job of deploy.yml publishes to Play (package_prefix com.controleonline).
@@ -75,7 +76,7 @@ function signJwt(sa, now = Math.floor(Date.now() / 1000)) {
 
 function playClient(sa, fetchImpl = fetch) {
   let token = null;
-  async function call(method, path, body) {
+  async function send(method, url, path, contentType, body) {
     if (!token) {
       const res = await fetchImpl(sa.token_uri || "https://oauth2.googleapis.com/token", {
         method: "POST",
@@ -86,10 +87,10 @@ function playClient(sa, fetchImpl = fetch) {
       if (!res.ok || !data.access_token) throw new Error(`OAuth token refused: HTTP ${res.status} ${data.error || ""} ${data.error_description || ""}`.trim());
       token = data.access_token;
     }
-    const res = await fetchImpl(`${API}/${path}`, {
+    const res = await fetchImpl(url, {
       method,
-      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: { authorization: `Bearer ${token}`, "content-type": contentType },
+      body,
     });
     const text = await res.text();
     let data = {};
@@ -101,7 +102,13 @@ function playClient(sa, fetchImpl = fetch) {
     }
     return data;
   }
-  return { call };
+  const call = (method, path, body) =>
+    send(method, `${API}/${path}`, path, "application/json", body === undefined ? undefined : JSON.stringify(body));
+  const uploadBundle = (pkg, editId, bytes) => {
+    const path = `${pkg}/edits/${editId}/bundles`;
+    return send("POST", `${UPLOAD_API}/${path}?uploadType=media`, path, "application/octet-stream", bytes);
+  };
+  return { call, uploadBundle };
 }
 
 async function readTrack(client, pkg, editId, track) {
