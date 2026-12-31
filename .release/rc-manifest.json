@@ -1,11 +1,11 @@
 {
-  "version": "1.10.347",
+  "version": "1.10.348",
   "rc": 1,
-  "branch": "rc/1.10.347-rc.1",
+  "branch": "rc/1.10.348-rc.1",
   "target": "master",
-  "baseMaster": "5754e944bb873ca4ad28500c6e1f1f6e78496807",
-  "baseStaging": "14480427ee483475bcebb3b785d8beb4951e1445",
-  "baseTag": "v1.10.346",
+  "baseMaster": "da8fbb77202a4807044ca3b483a731d7966179c0",
+  "baseStaging": "44324523ab117f1613df7088974fb28adc9c1bc7",
+  "baseTag": "v1.10.347",
   "tasks": [
     2442
   ],
@@ -15,11 +15,15 @@
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "5754e944bb873ca4ad28500c6e1f1f6e78496807"
+    "ControleOnline/app-community": "da8fbb77202a4807044ca3b483a731d7966179c0"
   },
-  "modules": {
-    "@controleonline/ui-config": "1.0.58"
+  "composition": {
+    "task-2442": [
+      "bbde2388181a21862f27a60a963dbe98a89e37af",
+      "9d0ec6873f1fadb3c637fe5a69be867e6dfaff96",
+      "f757db58a7236aaab3c349281bdc3488717aa410",
+      "813b67a2bc6b350d1a26a543fd5e3854d1a62605"
+    ]
   },
-  "validation": "master 1.10.346 + um pin: ui-config 1.0.55 -> 1.0.58 (Tenancies: servidor já cadastrado sem senha). Produção autorizada pelo Kim 30/12. Nada de dev entra. Overlay patches/manager-configurator rebased para ui-config 1.0.58 (1.0.58 já absorveu a overlay; só o import local de branding permanece).",
-  "force_deploy": true
+  "validation": "master 1.10.347 + On Act (tipo ACT, home com dados mocados, abas) e o input android_only do Deploy. Pedido do Kim em 30/12: On Act no teste interno do Play. Nada de dev entra; o workflow do emulador (outra task) ficou fora."
 }

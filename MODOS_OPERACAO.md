@@ -8,7 +8,7 @@
 - Quando uma regra for compartilhada, ela deve continuar vivendo em um unico modulo dono, sem duplicacao por tela.
 
 ## Leitura rapida
-- `people_domain.app_type` / runtime com `HomePage` ativa hoje no roteador principal: `MANAGER`, `CRM`, `POS`, `PPC`, `SHOP`, `DELIVERY` e `SERVICE`.
+- `people_domain.app_type` / runtime com `HomePage` ativa hoje no roteador principal: `MANAGER`, `CRM`, `POS`, `PPC`, `SHOP`, `DELIVERY`, `SERVICE` e `ACT`.
 - `SERVICE` e um `people_domain.app_type` separado, com package `com.controleonline.service`; sua home fica em `ui-support`, e e operacional, com menus vindos do backend e primeiro atalho para `LabelsPage`.
 - `DELIVERY` nao e modo operacional de PDV, nao e tipo operacional de device e nao deve entrar em `pos-operation-mode`.
 - `DELIVERY` usa `ui-logistic` como home e a tela inicial e um menu operacional com gate de onboarding do motoboy. Dali o usuario acessa a lista de pedidos de entrega, o relatorio de recebiveis, a listagem de empresas homologadas e as tabelas de entrega imutaveis.
@@ -50,6 +50,12 @@
 - Limites:
 - Nao deve carregar por padrao os fluxos operacionais amplos do `MANAGER`.
 - Nao deve disputar o mesmo atalho principal do `MANAGER` para configuracao de menus.
+
+### ACT
+- Publico: pessoa fisica (clube de beneficios On Act), package `com.controleonline.act`, dominio `act.controleonline.com`.
+- Missao: saude e bem-estar — peso, objetivos, calorias, passos, sono e proximos agendamentos; balancas Bluetooth e relogios (Health Connect) conectados no perfil.
+- Regras: download gratuito com recursos gratis e pagos (`src/components/act/entitlements.js`); no web, ler balanca/relogio envia comando ao celular via Firebase; cores so pelo tema do dominio (laranja On Act).
+- Implementacao React: `src/pages/OnActHome.js` e `src/components/act/` (UI de dispositivos em `@controleonline/ui-health`).
 
 ### SERVICE
 - Publico: `employee` e `owner` da operacao.
