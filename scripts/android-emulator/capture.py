@@ -827,8 +827,15 @@ def seed_health():
     apk = os.path.join(os.environ.get('RUNNER_TEMP', OUT), 'health-seed.apk')
     subprocess.run([os.path.join(os.path.dirname(os.path.abspath(__file__)), 'health-seed', 'make-apk.sh'), apk], check=True)
     adb('install', '-r', apk)
-    shell('am start -W -n com.controleonline.healthseed/.SeedActivity', check=False)
-    accept_health_permissions()
+    for attempt in range(3):
+        shell('am start -S -W -n com.controleonline.healthseed/.SeedActivity', check=False)
+        try:
+            accept_health_permissions()
+            break
+        except RuntimeError:  # Health Connect still booting refuses at once, without its screen
+            if attempt == 2:
+                raise
+            sleep(20)
     found, nodes = wait_for(lambda n: find_text(n, r'^(inserted|error) '), timeout=60)
     if not found or not label(found).startswith('inserted'):
         raise RuntimeError(f'Health Connect did not take the readings: {label(found) if found else "no answer"}')
