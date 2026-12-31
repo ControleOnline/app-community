@@ -950,6 +950,17 @@ def scenario_health():
         raise RuntimeError(f'values written to Health Connect missing on the home: {missing}')
     state['notes'].append('Every value written to Health Connect was found on the home')
 
+    launch_app()
+    tap_text(r'ver histórico')
+    wait_for(lambda n: find_text(n, r'30 dias'), timeout=30)
+    sleep(4)
+    screenshot('07b-historico-peso', 'Histórico do peso, 30 dias')
+    app_back()
+    tap_text(r'sincronizar relógio')
+    wait_for(lambda n: find_text(n, r'relógios e aparelhos encontrados'), timeout=60)
+    screenshot('07c-relogios', 'Quem gravou no Health Connect')
+    app_back()
+
     for index, (tab, slug) in enumerate((('Pesquisar serviços', 'servicos'), ('Minhas informações', 'informacoes'), ('Perfil', 'perfil'))):
         tap_text(re.escape(tab))
         sleep(6)

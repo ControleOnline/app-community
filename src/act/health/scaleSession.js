@@ -42,18 +42,20 @@ export const createScaleSession = ({radio, onChange, now = Date.now}) => {
   const finish = () => {
     const {scale, reading} = settled;
     close();
-    update({phase: 'confirm', scale, reading, liveKg: reading.weightKg});
+    update({phase: 'done', scale, reading, liveKg: reading.weightKg});
   };
 
   const take = (scale, reading) => {
     if (settled && settled.scale.address !== scale.address) return;
     if (ignored && ignored.address === scale.address && ignored.weightKg === reading.weightKg && now() - ignored.at < STALE_MS) return;
     ignored = null;
-    if (state.phase !== 'confirm') update({phase: 'weighing', scale, liveKg: reading.weightKg});
+    if (state.phase !== 'done') update({phase: 'weighing', scale, liveKg: reading.weightKg});
     const stable = accept(reading, now());
     if (!stable) return;
     const first = !settled;
-    settled = {scale, reading: {...settled?.reading, ...stable}};
+    // A later frame without impedance must not erase the one already received.
+    const informed = Object.fromEntries(Object.entries(stable).filter(([, value]) => value !== undefined));
+    settled = {scale, reading: {...settled?.reading, ...informed}};
     if (first) timers.complete = setTimeout(finish, COMPLETE_MS);
   };
 

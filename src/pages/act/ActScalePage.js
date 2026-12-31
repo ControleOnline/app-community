@@ -1,78 +1,22 @@
-import React, {useCallback, useEffect, useRef, useState} from 'react';
-import {AppState, Linking, ScrollView, Share, Text, View} from 'react-native';
-import {useFocusEffect} from '@react-navigation/native';
+import React from 'react';
+import {ScrollView, Share, Text, View} from 'react-native';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
+import ActBodyProfile from '../../components/act/ActBodyProfile';
 import ActButton from '../../components/act/ActButton';
+import ActScaleStatus from '../../components/act/ActScaleStatus';
 import {useActTheme} from '../../components/act/actStyles';
 import {ACT_I18N, tAct} from '../../components/act/i18n';
-import {formatNumber} from '../../components/act/actFormat';
-import {hasScales, requestBluetooth, scaleRadio} from '../../act/health/native';
-import {createScaleSession} from '../../act/health/scaleSession';
-import {buildDiagnostic, saveScaleReading} from '../../act/health/scaleReading';
-
-const MESSAGES = {
-  idle: ACT_I18N.scaleIntro,
-  searching: ACT_I18N.scaleSearching,
-  connecting: ACT_I18N.scaleConnecting,
-  weighing: ACT_I18N.scaleWeighing,
-  confirm: ACT_I18N.scaleConfirm,
-  bluetooth_off: ACT_I18N.scaleBluetoothOff,
-  not_found: ACT_I18N.scaleSlow,
-  permission: ACT_I18N.scalePermission,
-  failed: ACT_I18N.scaleFailed,
-  saved: ACT_I18N.scaleSaved,
-  offline: ACT_I18N.scaleSavedOffline,
-  refused: ACT_I18N.scaleRefused,
-  save_failed: ACT_I18N.saveFailed,
-};
-const ACTIVE = ['searching', 'connecting', 'weighing'];
+import {hasScales} from '../../act/health/native';
+import {buildDiagnostic} from '../../act/health/scaleReading';
+import {isSearching} from '../../act/health/scaleSync';
+import {useScaleSync} from '../../act/health/useScaleSync';
 
 export default function ActScalePage() {
   const {colors, styles} = useActTheme();
-  const [view, setView] = useState({phase: 'idle'});
-  const [saving, setSaving] = useState(false);
-  const session = useRef(null);
-  const visible = useRef(false);
-
-  const start = useCallback(async () => {
-    if (!(await requestBluetooth())) {
-      setView({phase: 'permission'});
-      return;
-    }
-    if (!visible.current) return;
-    session.current = session.current || createScaleSession({radio: scaleRadio, onChange: setView});
-    await session.current.start();
-  }, []);
-
-  // Leaving the screen or the app ends the search, so it never competes with a printer.
-  useFocusEffect(
-    useCallback(() => {
-      visible.current = true;
-      return () => {
-        visible.current = false;
-        session.current?.stop();
-      };
-    }, []),
-  );
-  useEffect(() => {
-    const subscription = AppState.addEventListener('change', next => next === 'background' && session.current?.stop());
-    return () => subscription.remove();
-  }, []);
-
-  const save = async () => {
-    setSaving(true);
-    try {
-      const result = await saveScaleReading(view.scale, view.reading);
-      setView({...view, phase: result.error ? 'offline' : result.refused.length ? 'refused' : 'saved'});
-    } catch {
-      setView({...view, phase: 'save_failed'});
-    } finally {
-      setSaving(false);
-    }
-  };
+  const {view, start, retry, evidence} = useScaleSync();
 
   const sendDiagnostic = () => {
-    const {adverts, frames} = session.current?.evidence() || {adverts: [], frames: []};
+    const {adverts, frames} = evidence();
     return Share.share({message: buildDiagnostic(adverts, frames)}).catch(() => {});
   };
 
@@ -84,45 +28,29 @@ export default function ActScalePage() {
     );
   }
 
-  const {phase, liveKg, scale, slow} = view;
-  const active = ACTIVE.includes(phase);
-  const confirming = phase === 'confirm' || phase === 'save_failed';
+  const {phase, slow, reading} = view;
+  const active = isSearching(phase);
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <View style={styles.hero}>
         <MaterialCommunityIcons name="scale-bathroom" size={32} color={colors.textInverse} />
-        {liveKg ? (
-          <Text style={styles.heroValue}>
-            {formatNumber(liveKg, 2)} <Text style={styles.heroUnit}>kg</Text>
-          </Text>
-        ) : null}
-        <Text style={styles.heroLabel}>{tAct(MESSAGES[phase])}</Text>
-        {scale?.name || scale?.protocol?.brand ? (
-          <Text style={styles.heroDetail}>{scale.name || scale.protocol.brand}</Text>
-        ) : null}
+        <Text style={styles.heroLabel}>{tAct(ACT_I18N.scaleTitle)}</Text>
       </View>
 
-      {confirming ? <ActButton icon="check" label={tAct(ACT_I18N.scaleSave)} onPress={save} busy={saving} /> : null}
-      {active ? null : (
-        <ActButton
-          icon="bluetooth"
-          quiet={confirming}
-          label={tAct(view.reading ? ACT_I18N.scaleAgain : ACT_I18N.scaleSearch)}
-          onPress={start}
-        />
+      <ActScaleStatus view={view} onRetry={retry} />
+      {active || phase === 'saving' ? null : (
+        <ActButton icon="bluetooth" label={tAct(reading ? ACT_I18N.scaleAgain : ACT_I18N.scaleSearch)} onPress={start} />
       )}
-      {phase === 'permission' ? (
-        <ActButton quiet icon="cog-outline" label={tAct(ACT_I18N.openSettings)} onPress={() => Linking.openSettings()} />
-      ) : null}
 
       {phase === 'not_found' || (slow && active && phase !== 'weighing') ? (
         <View style={[styles.card, styles.wide]}>
-          {active ? <Text style={styles.listTitle}>{tAct(ACT_I18N.scaleSlow)}</Text> : null}
           <Text style={styles.cardDetail}>{tAct(ACT_I18N.diagnosticHint)}</Text>
           <ActButton quiet icon="share-variant" label={tAct(ACT_I18N.diagnostic)} onPress={sendDiagnostic} />
         </View>
       ) : null}
+
+      <ActBodyProfile />
     </ScrollView>
   );
 }
