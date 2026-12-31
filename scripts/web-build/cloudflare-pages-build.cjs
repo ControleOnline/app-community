@@ -5,7 +5,7 @@
 //   CO_WEB_ENV      dev | staging | master
 //   CO_APP_DOMAIN   public origin of the site, e.g. https://manager.controleonline.com
 // Optional, same names as the GitHub variables: MANAGER_LAYOUT, APP_API_ENTRYPOINT,
-// APP_SOCKET (master only) FIREBASE_WEB_VAPID_KEY and EXPO_PUBLIC_FIREBASE_MESSAGING_*.
+// FIREBASE_WEB_VAPID_KEY and EXPO_PUBLIC_FIREBASE_MESSAGING_*.
 // The project must set SKIP_DEPENDENCY_INSTALL=1: dependencies are installed here
 // with the same flags as GitHub, not by the Pages default install.
 const fs = require('node:fs');
@@ -48,15 +48,14 @@ function renamePagesNodeModules(dist) {
 
 function main(env = process.env) {
   const target = resolveWebTarget(env);
-  console.log(`Cloudflare Pages build: env=${target.env} domain=${target.domain} api=${target.api} socket=${target.socket} layout=${target.managerLayout}`);
+  console.log(`Cloudflare Pages build: env=${target.env} domain=${target.domain} api=${target.api} layout=${target.managerLayout}`);
 
   // Validate development API target
-  validateDevApiTarget({domain: target.domain, api: target.api, socket: target.socket});
+  validateDevApiTarget({domain: target.domain, api: target.api});
 
   // Creating Config
   writeEnvLocal({
     api: target.api,
-    socket: target.socket,
     domain: target.domain,
     zoom: target.zoom,
     vapidKey: env.FIREBASE_WEB_VAPID_KEY,

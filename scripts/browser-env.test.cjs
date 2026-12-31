@@ -7,7 +7,8 @@ test('browser export targets the same API origin intercepted by fixtures', () =>
   const result = browserEnvSource(source, 'POS', 'https://s.controleonline.com/');
   assert.match(result, /APP_TYPE: "POS"/);
   assert.match(result, /API_ENTRYPOINT: "https:\/\/s.controleonline.com"/);
-  assert.match(result, /SOCKET: "wss:\/\/s.controleonline.com"/);
+  assert.match(result, /SOCKET: ""/);
+  assert.doesNotMatch(result, /wss?:/);
   assert.match(result, /OTHER: 7/);
 });
 test('browser environment requires an explicit mock API origin', () => {
