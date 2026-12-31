@@ -15,7 +15,7 @@
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "f3147a8e9edd941b7b0c81944c637bc6d3c1c92f"
+    "ControleOnline/app-community": "641250b7313daf46119b43270a34c819c27d8321"
   },
   "validation": "ui-orders 1.3.69: detalhe de compra separado do de venda, fornecedor no topo, textos em português, notas fiscais da compra sem NFC-e e valor na lista (ui-orders#102). ui-common 1.2.220: configurações de NF-e (download automático e ciência da operação). Patches conferidos: só OrderHistoryCard mudou e o pino foi atualizado; os demais arquivos alterados pelos patches são idênticos. package.json com a maior versão entre master e dev.",
   "sources": {
