@@ -49,6 +49,6 @@ describe('web deployment preserves each site domain (#1156)', () => {
     const matrix = workflow.jobs.android.strategy.matrix.include;
     expect(matrix.filter(entry => !entry.client).every(entry => !entry.app_type)).toBe(true);
     expect(web.with.api_entrypoint).toBe('${{ needs.configure.outputs.api }}');
-    expect(web.with.socket).toBe('${{ needs.configure.outputs.socket }}');
+    expect(web.with.socket).toBeUndefined();
   });
 });
