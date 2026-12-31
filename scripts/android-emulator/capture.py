@@ -809,6 +809,10 @@ def tap_text(pattern, exact=True, timeout=40):
 
 def accept_health_permissions(shot=''):
     """Health Connect's own screen (English system image): "Allow all", then "Allow"."""
+    shown, _ = wait_for(lambda nodes: find_text(nodes, r'allow all|get started', exact=True), timeout=40)
+    if shown and 'started' in label(shown).lower():  # Health Connect's welcome, only on its first use
+        tap(shown)
+        sleep(3)
     everything, _ = wait_for(lambda nodes: find_text(nodes, r'allow all', exact=True), timeout=40)
     if not everything:
         raise RuntimeError('the Health Connect permission screen did not open')
