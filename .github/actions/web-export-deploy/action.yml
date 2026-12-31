@@ -12,8 +12,6 @@ inputs:
     default: ""
   api_entrypoint:
     required: true
-  socket:
-    required: true
   domain:
     required: false
     default: ""
@@ -42,7 +40,6 @@ runs:
       env:
         DEPLOY_DOMAIN: ${{ inputs.domain }}
         DEPLOY_API: ${{ inputs.api_entrypoint }}
-        DEPLOY_SOCKET: ${{ inputs.socket }}
       run: node scripts/validate-dev-api-target.cjs
 
     # Same writer as the Cloudflare Pages build (scripts/web-build, app-community#2142).
@@ -52,7 +49,6 @@ runs:
       env:
         BUILD_ZOOM: ${{ inputs.zoom }}
         WEB_API_ENTRYPOINT: ${{ inputs.api_entrypoint }}
-        WEB_SOCKET: ${{ inputs.socket }}
         WEB_DOMAIN: ${{ inputs.domain }}
       run: node scripts/web-build/write-env-local.cjs
 

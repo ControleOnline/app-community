@@ -154,6 +154,7 @@ module.exports = () => {
     './withInAppUpdates',
     './withVectorIconsFonts',
     './withDashboardWidget',
+    'newrelic-react-native-agent',
   ];
 
   const plugins = Array.isArray(expo.plugins) ? [...expo.plugins] : [];

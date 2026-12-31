@@ -53,6 +53,54 @@ class KioskModeModule(
     }
   }
 
+  // Why the previous processes ended (low memory, crash, ANR...), for the runtime diagnostics (ui-ppc#196).
+  @ReactMethod
+  fun getLastExitReasons(promise: Promise) {
+    val result = Arguments.createArray()
+
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+      try {
+        val activityManager =
+          reactApplicationContext.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+
+        activityManager
+          .getHistoricalProcessExitReasons(reactApplicationContext.packageName, 0, 5)
+          .forEach { info ->
+            val entry = Arguments.createMap()
+            entry.putString("process", info.processName)
+            entry.putString("reason", resolveExitReasonName(info.reason))
+            entry.putString("description", info.description ?: "")
+            entry.putDouble("timestamp", info.timestamp.toDouble())
+            entry.putDouble("pssMb", (info.pss / 1024).toDouble())
+            entry.putInt("status", info.status)
+            result.pushMap(entry)
+          }
+      } catch (_: Exception) {
+      }
+    }
+
+    promise.resolve(result)
+  }
+
+  // ApplicationExitInfo.REASON_* values (API 30+).
+  private fun resolveExitReasonName(reason: Int): String =
+    when (reason) {
+      1 -> "EXIT_SELF"
+      2 -> "SIGNALED"
+      3 -> "LOW_MEMORY"
+      4 -> "CRASH"
+      5 -> "CRASH_NATIVE"
+      6 -> "ANR"
+      7 -> "INITIALIZATION_FAILURE"
+      8 -> "PERMISSION_CHANGE"
+      9 -> "EXCESSIVE_RESOURCE_USAGE"
+      10 -> "USER_REQUESTED"
+      11 -> "USER_STOPPED"
+      12 -> "DEPENDENCY_DIED"
+      13 -> "OTHER"
+      else -> "UNKNOWN_$reason"
+    }
+
   private fun enableKioskMode(activity: Activity) {
     activity.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     applyImmersiveMode(activity)

@@ -97,8 +97,8 @@ jobs:
           esac
           # The test user lives in staging/dev; production is never a target here.
           case "$API_ENVIRONMENT" in
-            staging) API=https://s.controleonline.com; SOCK=wss://wss.s.controleonline.com; WEB=https://staging.controleonline.com ;;
-            dev) API=https://d.controleonline.com; SOCK=wss://wss.d.controleonline.com; WEB=https://dev.controleonline.com ;;
+            staging) API=https://s.controleonline.com; WEB=https://staging.controleonline.com ;;
+            dev) API=https://d.controleonline.com; WEB=https://dev.controleonline.com ;;
             *) echo "::error::api_environment must be staging or dev"; exit 1 ;;
           esac
           case "$SCENARIO" in
@@ -109,7 +109,6 @@ jobs:
             echo "app_type=$T"
             echo "display_name=$N"
             echo "api=$API"
-            echo "socket=$SOCK"
             echo "web=$WEB"
           } >> "$GITHUB_OUTPUT"
           echo "SCREENS_DIR=$RUNNER_TEMP/android-screens" >> "$GITHUB_ENV"
@@ -130,7 +129,6 @@ jobs:
           domain: ${{ steps.cfg.outputs.web }}
           manager_app: ${{ steps.cfg.outputs.web }}
           api_entrypoint: ${{ steps.cfg.outputs.api }}
-          socket: ${{ steps.cfg.outputs.socket }}
           build_aab: "false"
           build_apk: "true"
           publish_play: "false"
