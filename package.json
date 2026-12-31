@@ -49,7 +49,7 @@
     "@controleonline/react-native-cielo-payment": "1.0.5",
     "@controleonline/react-native-getnet-payment": "1.0.0",
     "@controleonline/react-native-infinitepay-payment": "1.0.5",
-    "@controleonline/ui-accounting": "1.0.19",
+    "@controleonline/ui-accounting": "1.0.22",
     "@controleonline/ui-carrier": "1.0.29",
     "@controleonline/ui-common": "1.2.218",
     "@controleonline/ui-config": "1.0.55",
