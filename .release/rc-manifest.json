@@ -4,7 +4,7 @@
   "branch": "rc/1.10.357-rc.1",
   "target": "master",
   "baseMaster": "f55e0e60ac85d9b523328d47b2ccd0de1509a4fe",
-  "baseTag": "v1.10.356",
+  "baseTag": "v1.10.355",
   "tasks": [
     216
   ],
