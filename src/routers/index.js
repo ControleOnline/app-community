@@ -29,8 +29,11 @@ import ShopAppTypeSwitcherOverlay from '../components/ShopAppTypeSwitcherOverlay
 import ManagerPdvOperationProvider from '../components/manager-preview/ManagerPdvOperationProvider'
 import {managerRouteOptions, isManagementRoute} from '../components/manager-preview/managerRouteOptions'
 import ManagerPreviewProvider from '../components/manager-preview/ManagerPreviewProvider'
+import DashboardWidgetConfigPage from '../components/dashboard-widget/DashboardWidgetConfigPage'
+import {widgetText} from '../components/dashboard-widget/dashboardWidgetTexts'
 import {managerPreviewEnabled} from '../components/manager-preview/model'
 
+import accountingRoutes from '@controleonline/ui-accounting/src/react/router/routes'
 import commonRoutes from '@controleonline/ui-common/src/react/router/routes'
 import contractsRoutes from '@controleonline/ui-contracts/src/react/router/routes'
 import crmRoutes from '@controleonline/ui-crm/src/react/router/routes'
@@ -142,6 +145,7 @@ const resolveRouteOptions = (screenOptions, args = {}) => {
 }
 
 export const allRoutes = [
+  ...accountingRoutes,
   ...commonRoutes,
   ...contractsRoutes,
   ...crmRoutes,
@@ -168,6 +172,13 @@ export const allRoutes = [
     path: 'product-assistant',
     component: ProductAssistantSettingsPage,
     options: {headerShown: true, headerBackVisible: true, title: () => assistantText('title', 'settings'), showBottomToolBar: false},
+  },
+  // Android home-screen widget configuration (app-community#2253); opened by the widget itself.
+  {
+    name: 'DashboardWidgetConfigPage',
+    path: 'dashboard-widget',
+    component: DashboardWidgetConfigPage,
+    options: {headerShown: true, headerBackVisible: true, title: () => widgetText('title'), showBottomToolBar: false},
   },
 ]
 
@@ -203,8 +214,9 @@ if (homeByType[normalizedAppType]) {
   })
 }
 
+// First name wins: On Act replaces the shared profile page with its own.
 if (normalizedAppType === 'ACT') {
-  allRoutes.push(...actRoutes)
+  allRoutes.unshift(...actRoutes)
 }
 
 const routeDefinitions = (() => {

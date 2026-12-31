@@ -8,6 +8,7 @@ export const makeActStyles = c =>
     screen: {flex: 1, backgroundColor: c.appBackground || c.background},
     content: {padding: 16, gap: 16, paddingBottom: 32},
     sectionTitle: {color: c.textPrimary, fontSize: 17, fontWeight: '700'},
+    wide: {flexBasis: 'auto', flexGrow: 0},
     row: {flexDirection: 'row', gap: 12, flexWrap: 'wrap'},
     card: {
       flexGrow: 1,
@@ -38,8 +39,6 @@ export const makeActStyles = c =>
     heroValue: {color: c.textInverse, fontSize: 44, fontWeight: '900'},
     heroUnit: {fontSize: 20, fontWeight: '700'},
     heroDetail: {color: c.textInverse, fontSize: 13, opacity: 0.9},
-    heroTrack: {height: 10, borderRadius: 5, backgroundColor: c.secondary, overflow: 'hidden'},
-    heroFill: {height: 10, borderRadius: 5, backgroundColor: c.textInverse},
     button: {
       flexGrow: 1,
       flexBasis: 150,
@@ -52,6 +51,9 @@ export const makeActStyles = c =>
       backgroundColor: c.secondary,
     },
     buttonText: {color: c.textInverse, fontSize: 15, fontWeight: '700'},
+    buttonQuiet: {backgroundColor: c.badgeBackground},
+    link: {color: c.primary, fontSize: 14, fontWeight: '700'},
+    input: {color: c.textPrimary, fontSize: 17, borderWidth: 1, borderColor: c.cardBorder, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10},
     listItem: {flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderTopWidth: 1, borderTopColor: c.cardBorder},
     listTitle: {color: c.textPrimary, fontSize: 15, fontWeight: '600'},
     listMeta: {color: c.textMuted, fontSize: 12},

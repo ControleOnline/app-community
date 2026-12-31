@@ -2,10 +2,9 @@ jest.mock('react-native', () => ({Platform: {OS: 'android'}}));
 jest.mock('@env', () => ({env: {}}), {virtual: true});
 
 const {ACT_FEATURES, isFeatureEnabled, isPremiumFeature} = require('../../components/act/entitlements');
-const {HEALTH_ACTIONS, runHealthAction} = require('../../components/act/healthActions');
 const {ACT_I18N, tAct} = require('../../components/act/i18n');
 const {progressOf} = require('../../components/act/actFormat');
-const {mockHealthData} = require('../../components/act/mockHealthData');
+const {homeCards} = require('../../components/act/homeCards');
 const {app_type_options, resolve_app_type_from_domain} = require('../../appType');
 
 describe('On Act entitlements', () => {
@@ -14,10 +13,9 @@ describe('On Act entitlements', () => {
     expect(isFeatureEnabled('deviceSync')).toBe(true);
   });
 
-  test('premium features need the entitlement', () => {
-    expect(isPremiumFeature('bodyComposition')).toBe(true);
-    expect(isFeatureEnabled('bodyComposition')).toBe(false);
-    expect(isFeatureEnabled('bodyComposition', ['bodyComposition'])).toBe(true);
+  test('no card is locked', () => {
+    expect(Object.keys(ACT_FEATURES).filter(isPremiumFeature)).toEqual([]);
+    expect(Object.keys(ACT_FEATURES).every(feature => isFeatureEnabled(feature))).toBe(true);
   });
 
   test('unknown features are never enabled', () => {
@@ -26,14 +24,30 @@ describe('On Act entitlements', () => {
   });
 });
 
-describe('On Act health actions', () => {
-  test('phone runs the action on the device and web asks the phone remotely', async () => {
-    await expect(runHealthAction(HEALTH_ACTIONS.scale, 'android')).resolves.toMatchObject({channel: 'device'});
-    await expect(runHealthAction(HEALTH_ACTIONS.watch, 'web')).resolves.toMatchObject({channel: 'remote'});
+describe('On Act home cards', () => {
+  const card = (summary, id) => homeCards(summary).find(item => item.id === id);
+
+  test('nothing is invented without data', () => {
+    [null, {}, {today: {steps: null}, composition: null, sleep: null}].forEach(summary => {
+      expect(homeCards(summary).every(item => item.empty && item.value === undefined)).toBe(true);
+    });
   });
 
-  test('rejects unknown actions', async () => {
-    await expect(runHealthAction('reboot')).rejects.toThrow('Unknown health action');
+  test('shows real values with and without goals', () => {
+    const summary = {today: {steps: 5000, activeCalories: 300, totalCalories: 1800}, goals: {steps: 10000}, sleep: {minutes: 400}, heartRate: {value: 71}};
+    expect(card(summary, 'steps')).toMatchObject({value: '5.000', progress: 0.5});
+    expect(card(summary, 'calories')).toMatchObject({value: '1.800', extra: '300 ativas'});
+    expect(card(summary, 'calories').progress).toBeUndefined();
+    expect(card(summary, 'sleep').value).toBe('6h 40min');
+    expect(card(summary, 'heart')).toMatchObject({value: '71 bpm', label: ACT_I18N.heartRateNow});
+  });
+
+  test('zero steps today is a value, not missing data', () => {
+    expect(card({today: {steps: 0}}, 'steps').value).toBe('0');
+  });
+
+  test('composition lists only what exists', () => {
+    expect(card({composition: {body_fat: {value: 21.5}, bmi: {value: 24.1}}}, 'composition')).toMatchObject({value: '21,5% gordura', detail: 'IMC 24,1'});
   });
 });
 
@@ -62,7 +76,6 @@ describe('On Act labels and data', () => {
     expect(progressOf(15000, 10000)).toBe(1);
     expect(progressOf(-5, 10)).toBe(0);
     expect(progressOf(1, 0)).toBe(0);
-    expect(progressOf(mockHealthData.steps.value, mockHealthData.steps.goal)).toBeCloseTo(0.684);
   });
 });
 

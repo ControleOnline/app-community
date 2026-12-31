@@ -153,9 +153,16 @@ module.exports = () => {
     './withThermalPrinter',
     './withInAppUpdates',
     './withVectorIconsFonts',
+    './withDashboardWidget',
+    'newrelic-react-native-agent',
   ];
 
   const plugins = Array.isArray(expo.plugins) ? [...expo.plugins] : [];
+
+  // Android home-screen widget of the Gestor dashboard (app-community#2253).
+  if (['MANAGER', 'ADMIN'].includes(appType) && !plugins.includes('./withDashboardWidget')) {
+    plugins.push('./withDashboardWidget');
+  }
 
   expo.plugins = plugins.filter(plugin => {
     const pluginName = getPluginName(plugin);
@@ -166,6 +173,16 @@ module.exports = () => {
 
     return pluginName !== 'react-native-maps';
   });
+
+  // Health Connect and Bluetooth scales exist only in On Act (app-community#2442); Health Connect needs API 26.
+  if (appType === 'ACT' && !isWeb) {
+    expo.plugins = expo.plugins.map(plugin =>
+      getPluginName(plugin) === 'expo-build-properties'
+        ? [plugin[0], {...plugin[1], android: {...plugin[1]?.android, minSdkVersion: 26}}]
+        : plugin,
+    );
+    expo.plugins.push(['./withActHealth', {privacyUrl: 'https://www.controleonline.com/politica-de-privacidade'}]);
+  }
 
   // ===== FIM DA MODIFICAÇÃO =====
 

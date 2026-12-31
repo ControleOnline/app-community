@@ -22,6 +22,25 @@ function declaredHosts(environments = ['dev', 'staging']) {
   });
 }
 
+// API entrypoint of the environment whose DOMAIN is the BASE_URL host, read from the
+// same deploy.yml block (API=...). SMOKE_API_URL overrides it (loopback/validation
+// tenants). Returns '' when unknown.
+function resolveApiUrl(baseUrl = resolveBaseUrl()) {
+  const override = String(process.env.SMOKE_API_URL || '').trim().replace(/\/$/, '');
+  if (override) return override;
+  const host = new URL(baseUrl).hostname.toLowerCase();
+  const source = fs.readFileSync(deployWorkflow, 'utf8');
+  for (const name of ['dev', 'staging']) {
+    const block = source.match(new RegExp(`^\\s*${name}\\)\\s*$([\\s\\S]*?);;`, 'm'));
+    const domain = block && block[1].match(/^\s*DOMAIN=(\S+)\s*$/m);
+    const api = block && block[1].match(/^\s*API=(\S+)\s*$/m);
+    if (domain && api && new URL(domain[1]).hostname.toLowerCase() === host) {
+      return api[1].replace(/\/$/, '');
+    }
+  }
+  return '';
+}
+
 function resolveBaseUrl() {
   const raw = String(process.env.BASE_URL || '').trim().replace(/\/$/, '');
   if (!raw) {
@@ -53,4 +72,4 @@ function readCredentials() {
   return username && password ? {username, password} : null;
 }
 
-module.exports = {resolveBaseUrl, readCredentials, resultsDir, authStatePath, declaredHosts};
+module.exports = {resolveBaseUrl, resolveApiUrl, readCredentials, resultsDir, authStatePath, declaredHosts};

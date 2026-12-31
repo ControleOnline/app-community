@@ -9,7 +9,9 @@ jest.mock('@controleonline/ui-manager/src/react/pages/home/index',()=> 'LegacyHo
 jest.mock('../../components/manager-preview/ManagerAdminHome',()=> 'AdminHome');
 jest.mock('../../components/manager-preview/ManagerOverview',()=> 'ManagerHome');
 jest.mock('../../components/manager-preview/ManagerStartup',()=> 'Startup');
+const mockWidgetSync=jest.fn();
+jest.mock('../../components/dashboard-widget/useDashboardWidgetSync',()=>(...args)=>mockWidgetSync(...args));
 it.each([['ADMIN',true,true,'AdminHome'],['MANAGER',true,true,'ManagerHome'],['ADMIN',false,true,'Startup'],['ADMIN',true,false,'LegacyHome']])('selects %s presentation for login=%s modern=%s', (type,logged,modern,component)=>{
  global.IS_REACT_ACT_ENVIRONMENT=true;mockType=type;mockLogged=logged;mockModern=modern;let tree;
- act(()=>{tree=renderer.create(<Home/>);});expect(tree.root.findAllByType(component)).toHaveLength(1);act(()=>tree.unmount());
+ act(()=>{tree=renderer.create(<Home/>);});expect(tree.root.findAllByType(component)).toHaveLength(1);expect(mockWidgetSync).toHaveBeenCalled();act(()=>tree.unmount());
 });

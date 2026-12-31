@@ -1,11 +1,10 @@
 {
-  "version": "1.10.349",
+  "version": "1.10.354",
   "rc": 1,
-  "branch": "rc/1.10.349-rc.1",
+  "branch": "rc/1.10.354-rc.1",
   "target": "master",
-  "baseMaster": "85621ddc49f909a2e1e5d5c438a64370e556f352",
-  "baseStaging": "1caa16eda16707f644cb535d94f18419a356f939",
-  "baseTag": "v1.10.348",
+  "baseMaster": "f3147a8e9edd941b7b0c81944c637bc6d3c1c92f",
+  "baseTag": "v1.10.353",
   "tasks": [
     2442
   ],
@@ -15,14 +14,19 @@
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "85621ddc49f909a2e1e5d5c438a64370e556f352"
+    "ControleOnline/app-community": "f3147a8e9edd941b7b0c81944c637bc6d3c1c92f"
+  },
+  "validation": "master 1.10.353 + On Act com relógio (Health Connect) e balança (Bluetooth), só dados reais. Só a task 2442. Módulo nativo apenas no On Act: projeto Android gerado do CRM, Gestor e PDV idêntico antes e depois.",
+  "sources": {
+    "master": "f3147a8e9edd941b7b0c81944c637bc6d3c1c92f",
+    "staging": "2dbe61b6ba751ebefc6589a1d411ca12d856489f",
+    "dev": "d904239ef1ed31f360aa63ce672ba3661f92a351"
   },
   "composition": {
     "task-2442": [
-      "69ed70223a1882e52970e33a5cd45cfcddd0004c",
-      "6e43d5ea80af36060bf5ce4c8d54c4e43fed5abf",
-      "dddd8f95854d9c81b7dd2f3697502ba056bfa7a1"
+      "b30711c6c6cc0d04af01f1466c1e800cee5760a5",
+      "79a7bc724492a941bc84219ff4c15dd79fffed24",
+      "1d39abb336013a11fd9a25ba84715a915e033b42"
     ]
-  },
-  "validation": "master 1.10.348 + correção dos textos do On Act (tradução ausente mostrava a chave) e do selo dos cards pagos. Só a task 2442."
+  }
 }

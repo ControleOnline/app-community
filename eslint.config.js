@@ -39,6 +39,8 @@ module.exports = [
       '**/dist/**',
       '**/build/**',
       '**/*.vue',
+      // The SSO front has its own build and tests (sso/package.json, Pull Request Checks).
+      'sso/**',
     ],
   },
   {

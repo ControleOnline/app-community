@@ -19,9 +19,6 @@ export function inspectThemeElement(element) {
   if(!node && !stateNode && recordNode)node=recordNode;
   if(!node && !stateNode)return null;
   try {
-    const scope=element.closest?.('[data-co-theme-screen]');
-    const screenId=scope?.getAttribute?.('data-co-theme-screen');
-    const screen=screenId && screenId.length<=200?{id:screenId,label:scope.getAttribute('data-co-theme-screen-label') || 'Tela atual'}:null;
     const sourceValue=sourceNode?.getAttribute?.('data-co-theme-source');
     const sourceStatesValue=sourceNode?.getAttribute?.('data-co-theme-source-states');
     const sourceStates=sourceStatesValue?JSON.parse(sourceStatesValue):null;
@@ -36,7 +33,7 @@ export function inspectThemeElement(element) {
       if(['category','route'].includes(parsed?.kind) && parsed.record!=null && Array.isArray(parsed.fields))
         moduleRecord={kind:parsed.kind,record:String(parsed.record),fields:parsed.fields.filter(field=>typeof field==='string')};
     }catch{moduleRecord=null;}
-    const scoped=hit=>hit?{...hit,...(moduleRecord?{moduleRecord}:{}),...(screen?{screen}:{}),...(Object.hasOwn(homeMetrics,metricId)?{homeMetric:metricId}:{}),
+    const scoped=hit=>hit?{...hit,...(moduleRecord?{moduleRecord}:{}),...(Object.hasOwn(homeMetrics,metricId)?{homeMetric:metricId}:{}),
       ...(hit.node===sourceNode && Array.isArray(sources)?{sources:sources.filter(item=>
         typeof item.property==='string' && ['category.color','routes.color','category.text_color','category.icon_color','category.categoryCardBackground','category.categoryCardText','category.categoryCardMenu','routes.text_color','routes.icon_color','routes.icon_background_color','routes.routeCardBackground','routes.routeCardIcon','routes.routeCardIconBackground','routes.routeCardText','routes.routeCardBorder','routes.routeMenuBackground','routes.routeMenuIcon','routes.routeMenuText'].includes(item.source) && typeof item.value==='string')}:{})}:hit;
     const dock=element.closest?.('[data-testid="bottom-navigation"][data-co-theme]');
