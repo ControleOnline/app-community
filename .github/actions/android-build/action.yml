@@ -94,6 +94,7 @@ runs:
         APP_TYPE="${{ inputs.app_type }}"
         if [ -z "$APP_TYPE" ]; then
           case "$HOST" in
+            act.*|act.controleonline.com) APP_TYPE=ACT ;;
             admin.*|admin.controleonline.com) APP_TYPE=ADMIN ;;
             checkout.*|checkout.controleonline.com) APP_TYPE=CHECKOUT ;;
             crm.*|crm.controleonline.com) APP_TYPE=CRM ;;

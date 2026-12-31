@@ -14,7 +14,7 @@ it.each(['MANAGER','POS','ADMIN'])('keeps the company payload and stores canonic
 it('retains the single-app-type vocabulary used by domain administration',()=>{expect(saveAppTypeValue({value:'pos'})).toBe('POS');expect(saveAppTypeValue('MANAGER')).toBe('MANAGER');});
 
 
-it.each(['MANAGER', 'POS', 'PPC', 'SHOP', 'DELIVERY', 'CRM', 'SERVICE'])(
+it.each(['MANAGER', 'POS', 'PPC', 'SHOP', 'DELIVERY', 'CRM', 'SERVICE', 'ACT'])(
  'keeps the configured %s application when a previous domain stored ADMIN', type => {
   const old = global.localStorage;
   global.localStorage = {getItem: () => 'ADMIN', setItem: jest.fn()};

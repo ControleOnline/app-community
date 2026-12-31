@@ -5,6 +5,7 @@ const admin_app_type_storage_key = 'admin-app-type';
 
 export const app_type_options = Object.freeze([
   'ADMIN',
+  'ACT',
   'MANAGER',
   'CRM',
   'POS',
@@ -101,6 +102,7 @@ export const resolve_app_type_from_domain = (domainValue = '') => {
     .toLowerCase();
   if (!host) return '';
   if (host.startsWith('admin.') || ['dev.controleonline.com', 'staging.controleonline.com'].includes(host)) return 'ADMIN';
+  if (host.startsWith('act.')) return 'ACT';
   if (host.startsWith('checkout.')) return 'CHECKOUT';
   if (host.startsWith('crm.')) return 'CRM';
   if (host.startsWith('delivery.')) return 'DELIVERY';
