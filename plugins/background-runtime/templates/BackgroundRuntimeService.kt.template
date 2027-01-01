@@ -32,11 +32,8 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import okhttp3.Response
-import okhttp3.WebSocket
 import __PACKAGE__.thermalprinter.JobInterruptedException
 import __PACKAGE__.thermalprinter.ThermalPrinterHub
-import okhttp3.WebSocketListener
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedReader
@@ -53,7 +50,6 @@ import java.text.NumberFormat
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.Locale
-import kotlin.math.min
 
 private const val SERVICE_CHANNEL_ID = "controleonline-background-runtime"
 private const val ORDER_CHANNEL_ID = "controleonline-background-orders"
@@ -62,8 +58,8 @@ private const val SOCKET_CONNECT_TIMEOUT_MS = 5000L
 private const val SOCKET_FLUSH_DELAY_MS = 180L
 // The print queue is read when the server says there is work (app-community#2434, Kim 29/12: no polling,
 // the events come by Firebase): the FCM data message print-spool or the {store: print} event (Firebase
-// inbox or socket). Each event drains the queue until a round prints nothing. Only a slow safety
-// reconciliation remains: runtime start / socket reconnect (at most once a minute) and every 5 min.
+// inbox). Each event drains the queue until a round prints nothing. Only a slow safety
+// reconciliation remains: runtime start / Firebase back online (at most once a minute) and every 5 min.
 private const val SPOOL_RECONCILE_INTERVAL_MS = 5L * 60L * 1000L
 private const val SPOOL_RECONCILE_MIN_GAP_MS = 60_000L
 // A drain stops after this many rounds even if every round printed something (runaway guard).
@@ -74,7 +70,6 @@ private const val FAILED_SPOOL_RETRY_MS = 30000L
 private const val FAILED_SPOOL_MAX_RETRIES = 3
 // REST calls get finite timeouts: one stalled response used to freeze the print poll forever
 // while the job still looked active, so labels only printed on app reopen (app-community#2425).
-// The WebSocket keeps the infinite read (ping keeps it alive).
 private const val REST_READ_TIMEOUT_MS = 20000L
 private const val REST_CALL_TIMEOUT_MS = 30000L
 private const val SPOOL_POLL_STALE_MS = 90000L
@@ -103,22 +98,6 @@ private fun normalizeOrderId(value: Any?): String {
 
     else -> safeTrim(value).replace(Regex("\\D+"), "")
   }
-}
-
-/**
- * WebSocket identify message. The native socket has no browser Origin, so it names the tenant
- * (the app domain) itself; without it the server serves the device from its own tenant and the
- * print/notification rows of other tenants are never delivered (ui-ppc#144, api-platform-websocket-server#11).
- */
-internal fun buildIdentifyPayload(registration: RuntimeRegistration): JSONObject {
-  val payload = JSONObject()
-    .put("command", "identify")
-    .put("device", registration.deviceId)
-  val domain = safeTrim(registration.appDomain)
-  if (domain.isNotEmpty()) {
-    payload.put("domain", domain)
-  }
-  return payload
 }
 
 private fun buildDefaultAlertSoundUri(packageName: String): String {
@@ -439,7 +418,6 @@ internal data class RuntimeRegistration(
   val userAlertSoundUrl: String,
   val printEnabled: Boolean,
   val managedPrinters: List<RuntimeManagedPrinter>,
-  val socketUrl: String,
   val spoolDeviceIds: List<String>,
   val token: String,
   val apiBaseUrl: String,
@@ -474,7 +452,6 @@ internal data class RuntimeRegistration(
       .put("userAlertSoundUrl", userAlertSoundUrl)
       .put("printEnabled", printEnabled)
       .put("managedPrinters", printerArray)
-      .put("socketUrl", socketUrl)
       .put("spoolDeviceIds", spoolDeviceArray)
       .put("token", token)
       .put("apiBaseUrl", apiBaseUrl)
@@ -487,23 +464,17 @@ internal data class RuntimeRegistration(
     return updatedAt <= 0L || now - updatedAt > REGISTRATION_TTL_MS
   }
 
-  fun hasSocket(): Boolean = socketUrl.isNotEmpty()
-
   /**
-   * Can own the realtime connection: the Firebase inbox (needs the API for its session) and, when
-   * a socketUrl is set, the websocket too. Since the WebSocket shutdown (app-community#2436) a
-   * registration without socketUrl is valid: Firebase only.
+   * Can own the realtime connection: the Firebase inbox of the device (needs the API for its
+   * session). There is no WebSocket anymore (app-community#2436, #2504): socketUrl is not part of
+   * the registration, so a value an older build persisted is dropped on read.
    */
   fun isRealtimeCapable(): Boolean {
     return backgroundEnabled &&
-      (socketUrl.isNotEmpty() || apiBaseUrl.isNotEmpty()) &&
+      apiBaseUrl.isNotEmpty() &&
       token.isNotEmpty() &&
       deviceId.isNotEmpty() &&
       !isExpired()
-  }
-
-  fun isSocketCapable(): Boolean {
-    return isRealtimeCapable() && hasSocket()
   }
 
   fun isPrintCapable(): Boolean {
@@ -515,22 +486,6 @@ internal data class RuntimeRegistration(
       spoolDeviceIds.isNotEmpty() &&
       managedPrinters.isNotEmpty() &&
       !isExpired()
-  }
-
-  fun connectionSignature(): String {
-    return listOf(
-      registrationId,
-      deviceId,
-      token,
-      socketUrl,
-      appDomain,
-      alertSoundEnabled,
-      alertSoundUrl,
-      deviceAlertSoundEnabled,
-      deviceAlertSoundUrl,
-      userAlertSoundEnabled,
-      userAlertSoundUrl,
-    ).joinToString("|")
   }
 
   fun resolveAlertSoundUrl(): String {
@@ -604,7 +559,6 @@ internal data class RuntimeRegistration(
         userAlertSoundUrl = safeTrim(json.opt("userAlertSoundUrl")),
         printEnabled = json.optBoolean("printEnabled", false),
         managedPrinters = managedPrinters,
-        socketUrl = safeTrim(json.opt("socketUrl")),
         spoolDeviceIds = parseStringArray(json.optJSONArray("spoolDeviceIds")),
         token = safeTrim(json.opt("token")),
         apiBaseUrl = safeTrim(json.opt("apiBaseUrl")),
@@ -634,8 +588,8 @@ internal data class RuntimeSocketState(
   val lastEventCount: Int = 0,
   val lastStores: List<String> = emptyList(),
   val lastCompanies: List<String> = emptyList(),
-  // "websocket" or "firebase" (no socketUrl, app-community#2436): what connected/status describe.
-  val transport: String = "websocket",
+  // Always "firebase" since the WebSocket shutdown (app-community#2436, #2504); kept for the JS side.
+  val transport: String = "firebase",
   val firebaseStatus: String = "idle",
 ) {
   fun toJson(): JSONObject {
@@ -685,8 +639,8 @@ internal data class RuntimeSocketState(
 }
 
 /**
- * Runtime state of a Firebase-only owner (no socketUrl, app-community#2436): connected/status
- * follow the Firebase inbox, never a websocket that does not exist.
+ * Runtime state of the realtime owner (app-community#2436, #2504): connected/status follow the
+ * Firebase inbox, never a websocket that does not exist.
  */
 internal fun firebaseOnlySocketState(
   current: RuntimeSocketState,
@@ -963,8 +917,6 @@ class BackgroundRuntimeService : Service() {
   private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
   private val okHttpClient = OkHttpClient.Builder()
     .connectTimeout(SOCKET_CONNECT_TIMEOUT_MS, TimeUnit.MILLISECONDS)
-    .pingInterval(30L, TimeUnit.SECONDS)
-    .readTimeout(0L, TimeUnit.MILLISECONDS)
     .build()
   private val restHttpClient = okHttpClient.newBuilder()
     .readTimeout(REST_READ_TIMEOUT_MS, TimeUnit.MILLISECONDS)
@@ -973,10 +925,6 @@ class BackgroundRuntimeService : Service() {
   private val refreshMutex = Mutex()
   private val activeRegistrations =
     ConcurrentHashMap<String, RuntimeRegistration>()
-  private val activeSockets = ConcurrentHashMap<String, WebSocket>()
-  private val socketSignatures = ConcurrentHashMap<String, String>()
-  private val reconnectAttempts = ConcurrentHashMap<String, Int>()
-  private val reconnectJobs = ConcurrentHashMap<String, Job>()
   private val failedSpoolAttempts = ConcurrentHashMap<String, Long>()
   private val socketStateLock = Any()
   private val phoneIdLock = Any()
@@ -985,12 +933,8 @@ class BackgroundRuntimeService : Service() {
   private var leaderServerJob: Job? = null
   private var localEventSocket: ServerSocket? = null
   private var localEventServerJob: Job? = null
-  private var activeSocket: WebSocket? = null
+  // Registration whose device inbox the Firebase listener follows.
   @Volatile private var activeSocketOwnerRegistrationId: String? = null
-  private var activeSocketOwnerSignature: String? = null
-  private var closingSocketRegistrationId: String? = null
-  private var reconnectAttempt = 0
-  private var reconnectJob: Job? = null
   private var socketRuntimeState = RuntimeSocketState()
   // Event-driven print queue (app-community#2434): requests are conflated, so events that arrive during a
   // drain cause exactly one more drain after it.
@@ -1327,146 +1271,6 @@ class BackgroundRuntimeService : Service() {
     }
   }
 
-  private fun syncSocketConnections() {
-    val desiredSocketIds = activeRegistrations.values
-      .filter { it.isSocketCapable() }
-      .map { it.registrationId }
-      .toSet()
-
-    activeSockets.keys.toList().forEach { registrationId ->
-      if (!desiredSocketIds.contains(registrationId)) {
-        closeSocketConnection(registrationId)
-      }
-    }
-
-    activeRegistrations.values
-      .filter { it.isSocketCapable() }
-      .forEach { registration ->
-        val currentSignature = socketSignatures[registration.registrationId]
-        val nextSignature = registration.connectionSignature()
-
-        if (currentSignature != null && currentSignature != nextSignature) {
-          closeSocketConnection(registration.registrationId)
-        }
-
-        if (!activeSockets.containsKey(registration.registrationId)) {
-          connectSocket(registration)
-        }
-      }
-  }
-
-  private fun connectSocket(registration: RuntimeRegistration) {
-    reconnectJobs.remove(registration.registrationId)?.cancel()
-    socketSignatures[registration.registrationId] = registration.connectionSignature()
-
-    val request = Request.Builder()
-      .url(registration.socketUrl)
-      .build()
-
-    val webSocket = okHttpClient.newWebSocket(
-      request,
-      object : WebSocketListener() {
-        override fun onOpen(webSocket: WebSocket, response: Response) {
-          reconnectAttempts[registration.registrationId] = 0
-          webSocket.send(buildIdentifyPayload(registration).toString())
-        }
-
-        override fun onMessage(webSocket: WebSocket, text: String) {
-          handleSocketMessage(registration.registrationId, text)
-        }
-
-        override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-          handleSocketDisconnect(registration.registrationId)
-        }
-
-        override fun onFailure(
-          webSocket: WebSocket,
-          t: Throwable,
-          response: Response?,
-        ) {
-          handleSocketDisconnect(registration.registrationId)
-        }
-      },
-    )
-
-    activeSockets[registration.registrationId] = webSocket
-  }
-
-  private fun handleSocketDisconnect(registrationId: String) {
-    activeSockets.remove(registrationId)
-
-    val registration = activeRegistrations[registrationId]
-      ?: run {
-        reconnectJobs.remove(registrationId)?.cancel()
-        return
-      }
-
-    if (!registration.isSocketCapable()) {
-      reconnectJobs.remove(registrationId)?.cancel()
-      return
-    }
-
-    if (reconnectJobs[registrationId]?.isActive == true) {
-      return
-    }
-
-    val nextAttempt = (reconnectAttempts[registrationId] ?: 0) + 1
-    reconnectAttempts[registrationId] = nextAttempt
-    val delayMs = min(12000L, 1500L * (1L shl min(nextAttempt, 4)))
-
-    reconnectJobs[registrationId] = serviceScope.launch {
-      delay(delayMs)
-      reconnectJobs.remove(registrationId)
-      activeRegistrations[registrationId]
-        ?.takeIf { it.isSocketCapable() }
-        ?.let { connectSocket(it) }
-    }
-  }
-
-  private fun closeSocketConnection(registrationId: String) {
-    reconnectJobs.remove(registrationId)?.cancel()
-    reconnectAttempts.remove(registrationId)
-    socketSignatures.remove(registrationId)
-
-    runCatching {
-      activeSockets.remove(registrationId)?.close(1000, "refresh")
-    }
-  }
-
-  private fun handleSocketMessage(registrationId: String, payload: String) {
-    val registration = activeRegistrations[registrationId] ?: return
-    val normalizedPayload = payload.trim()
-    if (normalizedPayload.isEmpty()) {
-      return
-    }
-
-    runCatching {
-      if (normalizedPayload.startsWith("[")) {
-        val events = JSONArray(normalizedPayload)
-        for (index in 0 until events.length()) {
-          processEvent(
-            registration,
-            events.optJSONObject(index) ?: continue,
-          )
-        }
-        return@runCatching
-      }
-
-      val json = JSONObject(normalizedPayload)
-      val status = safeTrim(json.opt("status")).lowercase()
-      if (status == "identified" || status == "ok") {
-        return@runCatching
-      }
-
-      if (status == "error") {
-        handleSocketDisconnect(registrationId)
-        return@runCatching
-      }
-
-      processEvent(registration, json)
-    }
-  }
-
   private fun ensureLocalEventServer(): Boolean {
     if (localEventServerJob?.isActive == true && localEventSocket != null) {
       return true
@@ -1600,21 +1404,20 @@ class BackgroundRuntimeService : Service() {
     return selectSocketOwnerRegistrationCandidate(activeRegistrations.values)
   }
 
+  /**
+   * The realtime owner listens to the Firebase inbox of its device: the only realtime source. The
+   * WebSocket server is gone for good (app-community#2436, #2504): the service never opens or
+   * reconnects a websocket, whatever socketUrl an older build or another app persisted.
+   */
   private fun syncSocketConnection() {
     val currentOwner = activeSocketOwnerRegistrationId
       ?.let { activeRegistrations[it] }
       ?.takeIf { it.isRealtimeCapable() }
     val desiredOwner = currentOwner ?: selectSocketOwnerRegistration()
 
-    // Firebase inbox of the owner device: the only source without socketUrl, else beside the socket.
     if (desiredOwner == null) {
+      activeSocketOwnerRegistrationId = null
       firebaseRealtime.stop()
-    } else {
-      runCatching { firebaseRealtime.sync(desiredOwner) }
-    }
-
-    if (desiredOwner == null) {
-      closeCurrentSocketConnection(clearOwner = true)
       updateSocketState { current ->
         current.copy(
           connected = false,
@@ -1628,58 +1431,23 @@ class BackgroundRuntimeService : Service() {
           ownerRegistrationId = "",
           ownerPackageName = "",
           ownerCompanyId = "",
-          transport = "websocket",
           firebaseStatus = firebaseRealtime.state.status,
         )
       }
       return
     }
 
-    if (!desiredOwner.hasSocket()) {
-      useFirebaseOnly(desiredOwner)
-      return
-    }
-
-    val currentOwnerId = activeSocketOwnerRegistrationId
-    val currentSignature = activeSocketOwnerSignature
-    val desiredSignature = desiredOwner.connectionSignature()
-
-    if (
-      currentOwnerId == desiredOwner.registrationId &&
-      currentSignature == desiredSignature &&
-      activeSocket != null
-    ) {
-      return
-    }
-
-    if (currentOwnerId != null) {
-      closeCurrentSocketConnection(clearOwner = true)
-    }
-
-    openSocketConnection(desiredOwner)
-  }
-
-  /**
-   * Owner without socketUrl (WebSocket shutdown, app-community#2436): no websocket and no reconnect
-   * loop; events come from the Firebase inbox and the state follows Firebase.
-   */
-  private fun useFirebaseOnly(owner: RuntimeRegistration) {
-    if (activeSocket != null || reconnectJob != null) {
-      closeCurrentSocketConnection(clearOwner = true)
-    }
-    activeSocketOwnerRegistrationId = owner.registrationId
-    activeSocketOwnerSignature = owner.connectionSignature()
+    activeSocketOwnerRegistrationId = desiredOwner.registrationId
+    runCatching { firebaseRealtime.sync(desiredOwner) }
     val firebase = firebaseRealtime.state
-    updateSocketState { current -> firebaseOnlySocketState(current, firebase, owner) }
+    updateSocketState { current -> firebaseOnlySocketState(current, firebase, desiredOwner) }
   }
 
-  private fun firebaseOnlyOwner(): RuntimeRegistration? =
-    activeSocketOwnerRegistrationId
-      ?.let { activeRegistrations[it] }
-      ?.takeIf { !it.hasSocket() }
+  private fun realtimeOwner(): RuntimeRegistration? =
+    activeSocketOwnerRegistrationId?.let { activeRegistrations[it] }
 
   private fun handleFirebaseState(state: FirebaseRealtimeState) {
-    val owner = firebaseOnlyOwner()
+    val owner = realtimeOwner()
     if (owner != null) {
       updateSocketState { current -> firebaseOnlySocketState(current, state, owner) }
     } else {
@@ -1691,373 +1459,10 @@ class BackgroundRuntimeService : Service() {
     }
   }
 
-  private fun openSocketConnection(registration: RuntimeRegistration) {
-    reconnectJob?.cancel()
-    reconnectJob = null
-    reconnectAttempt = 0
-    activeSocketOwnerRegistrationId = registration.registrationId
-    activeSocketOwnerSignature = registration.connectionSignature()
-
-    updateSocketState { current ->
-      current.copy(
-        transport = "websocket",
-        connected = false,
-        identified = false,
-        status = "connecting",
-        attempts = reconnectAttempt,
-        device = registration.deviceId,
-        error = "",
-        code = null,
-        reason = "",
-        ownerRegistrationId = registration.registrationId,
-        ownerPackageName = registration.packageName,
-        ownerCompanyId = registration.companyId,
-      )
-    }
-
-    val request = Request.Builder()
-      .url(registration.socketUrl)
-      .build()
-
-    val webSocket = okHttpClient.newWebSocket(
-      request,
-      object : WebSocketListener() {
-        override fun onOpen(webSocket: WebSocket, response: Response) {
-          if (!isCurrentSocketOwner(registration.registrationId, webSocket)) {
-            return
-          }
-
-          reconnectAttempt = 0
-          // Back online: jobs created while offline sent events nobody got (throttled, app-community#2434).
-          requestSpoolReconcile()
-          updateSocketState { current ->
-            current.copy(
-              connected = false,
-              identified = false,
-              status = "open",
-              attempts = reconnectAttempt,
-              device = registration.deviceId,
-              error = "",
-              code = null,
-              reason = "",
-              ownerRegistrationId = registration.registrationId,
-              ownerPackageName = registration.packageName,
-              ownerCompanyId = registration.companyId,
-            )
-          }
-
-          logRuntimeDebugAsync(
-            registration = registration,
-            message = "Background runtime socket connected",
-            context = mapOf(
-              "status" to "open",
-              "attempts" to reconnectAttempt,
-            ),
-          )
-
-          webSocket.send(buildIdentifyPayload(registration).toString())
-        }
-
-        override fun onMessage(webSocket: WebSocket, text: String) {
-          if (!isCurrentSocketOwner(registration.registrationId, webSocket)) {
-            return
-          }
-
-          handleActiveSocketMessage(registration, text)
-        }
-
-        override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-          if (!isCurrentSocketOwner(registration.registrationId, webSocket)) {
-            return
-          }
-
-          handleActiveSocketDisconnect(
-            registrationId = registration.registrationId,
-            code = code,
-            reason = reason,
-            errorMessage = "",
-          )
-        }
-
-        override fun onFailure(
-          webSocket: WebSocket,
-          t: Throwable,
-          response: Response?,
-        ) {
-          if (!isCurrentSocketOwner(registration.registrationId, webSocket)) {
-            return
-          }
-
-          handleActiveSocketDisconnect(
-            registrationId = registration.registrationId,
-            code = response?.code,
-            reason = response?.message.orEmpty(),
-            errorMessage = t.message.orEmpty(),
-          )
-        }
-      },
-    )
-
-    activeSocket = webSocket
-  }
-
-  private fun isCurrentSocketOwner(
-    registrationId: String,
-    webSocket: WebSocket,
-  ): Boolean {
-    return activeSocketOwnerRegistrationId == registrationId &&
-      activeSocket === webSocket
-  }
-
-  private fun handleActiveSocketDisconnect(
-    registrationId: String,
-    code: Int? = null,
-    reason: String = "",
-    errorMessage: String = "",
-  ) {
-    val registration = activeRegistrations[registrationId]
-    val isManualClose = closingSocketRegistrationId == registrationId
-
-    if (isManualClose) {
-      closingSocketRegistrationId = null
-      if (activeSocketOwnerRegistrationId == registrationId) {
-        activeSocket = null
-      }
-      return
-    }
-
-    if (activeSocketOwnerRegistrationId != registrationId) {
-      return
-    }
-
-    activeSocket = null
-
-    val nextStatus = if (errorMessage.isNotBlank()) "error" else "disconnected"
-
-    updateSocketState { current ->
-      current.copy(
-        connected = false,
-        identified = false,
-        status = nextStatus,
-        attempts = reconnectAttempt,
-        device = registration?.deviceId ?: current.device,
-        error = errorMessage.ifBlank { current.error.ifBlank { reason } },
-        code = code,
-        reason = reason,
-        ownerRegistrationId = registration?.registrationId ?: current.ownerRegistrationId,
-        ownerPackageName = registration?.packageName ?: current.ownerPackageName,
-        ownerCompanyId = registration?.companyId ?: current.ownerCompanyId,
-      )
-    }
-
-    registration?.let { runtimeRegistration ->
-      logRuntimeDebugAsync(
-        registration = runtimeRegistration,
-        message = if (errorMessage.isNotBlank()) {
-          "Background runtime socket failed"
-        } else {
-          "Background runtime socket disconnected"
-        },
-        level = if (errorMessage.isNotBlank()) "error" else "debug",
-        context = mapOf(
-          "code" to code,
-          "reason" to reason.ifBlank { null },
-          "error" to errorMessage.ifBlank { null },
-          "status" to nextStatus,
-        ),
-        entityClass = "BackgroundRuntime",
-      )
-    }
-
-    scheduleSocketReconnect()
-  }
-
-  private fun scheduleSocketReconnect() {
-    if (reconnectJob?.isActive == true) {
-      return
-    }
-    // No socketUrl (app-community#2436): nothing to reconnect, Firebase carries the events.
-    if (activeSocketOwnerRegistrationId?.let { activeRegistrations[it] }?.hasSocket() != true) {
-      return
-    }
-
-    reconnectAttempt = (reconnectAttempt + 1).coerceAtMost(8)
-    updateSocketState { current ->
-      current.copy(
-        connected = false,
-        identified = false,
-        status = "reconnecting",
-        attempts = reconnectAttempt,
-      )
-    }
-
-    val delayMs = min(12000L, 1500L * (1L shl min(reconnectAttempt, 4)))
-    reconnectJob = serviceScope.launch {
-      delay(delayMs)
-      reconnectJob = null
-      syncSocketConnection()
-    }
-  }
-
-  private fun closeCurrentSocketConnection(clearOwner: Boolean = true) {
-    reconnectJob?.cancel()
-    reconnectJob = null
-    reconnectAttempt = 0
-
-    val currentSocket = activeSocket
-    val closingRegistrationId = activeSocketOwnerRegistrationId
-    if (currentSocket != null && !closingRegistrationId.isNullOrEmpty()) {
-      closingSocketRegistrationId = closingRegistrationId
-    } else {
-      closingSocketRegistrationId = null
-    }
-
-    runCatching {
-      currentSocket?.close(1000, "refresh")
-    }
-    activeSocket = null
-
-    if (clearOwner) {
-      activeSocketOwnerRegistrationId = null
-      activeSocketOwnerSignature = null
-    }
-  }
-
-  private fun handleActiveSocketMessage(
-    registration: RuntimeRegistration,
-    payload: String,
-  ) {
-    val normalizedPayload = payload.trim()
-    if (normalizedPayload.isEmpty()) {
-      return
-    }
-
-    // Repeats are dropped only while Firebase is listening: websocket only behaves as before.
-    if (messageDeduper.seen(normalizedPayload) && firebaseRealtime.isListening) {
-      return
-    }
-
-    runCatching {
-      if (normalizedPayload.startsWith("[")) {
-        val events = JSONArray(normalizedPayload)
-        val stores = linkedSetOf<String>()
-        val companies = linkedSetOf<String>()
-
-        for (index in 0 until events.length()) {
-          val event = events.optJSONObject(index) ?: continue
-          processEvent(registration, event)
-          collectSocketEventSummary(event, stores, companies)
-        }
-
-        updateSocketState { current ->
-          current.copy(
-            connected = true,
-            identified = true,
-            status = "connected",
-            attempts = 0,
-            device = registration.deviceId,
-            error = "",
-            code = null,
-            reason = "",
-            ownerRegistrationId = registration.registrationId,
-            ownerPackageName = registration.packageName,
-            ownerCompanyId = registration.companyId,
-            lastEventAt = System.currentTimeMillis(),
-            lastEventCount = events.length(),
-            lastStores = stores.toList(),
-            lastCompanies = companies.toList(),
-          )
-        }
-
-        broadcastLocalPayload(normalizedPayload)
-        return@runCatching
-      }
-
-      val json = JSONObject(normalizedPayload)
-      val status = safeTrim(json.opt("status")).lowercase()
-
-      if (status == "identified" || status == "ok") {
-        updateSocketState { current ->
-          current.copy(
-            connected = true,
-            identified = true,
-            status = "connected",
-            attempts = 0,
-            device = registration.deviceId,
-            error = "",
-            code = null,
-            reason = "",
-            ownerRegistrationId = registration.registrationId,
-            ownerPackageName = registration.packageName,
-            ownerCompanyId = registration.companyId,
-          )
-        }
-
-        broadcastLocalPayload(normalizedPayload)
-        return@runCatching
-      }
-
-      if (status == "error") {
-        val message = safeTrim(json.opt("message")).ifEmpty {
-          "WebSocket identify failed"
-        }
-
-        updateSocketState { current ->
-          current.copy(
-            connected = false,
-            identified = false,
-            status = "error",
-            attempts = reconnectAttempt,
-            device = registration.deviceId,
-            error = message,
-            code = null,
-            reason = message,
-            ownerRegistrationId = registration.registrationId,
-            ownerPackageName = registration.packageName,
-            ownerCompanyId = registration.companyId,
-          )
-        }
-
-        broadcastLocalPayload(normalizedPayload)
-        handleActiveSocketDisconnect(
-          registrationId = registration.registrationId,
-          errorMessage = message,
-        )
-        return@runCatching
-      }
-
-      processEvent(registration, json)
-      val stores = linkedSetOf<String>()
-      val companies = linkedSetOf<String>()
-      collectSocketEventSummary(json, stores, companies)
-
-      updateSocketState { current ->
-        current.copy(
-          connected = true,
-          identified = true,
-          status = "connected",
-          attempts = 0,
-          device = registration.deviceId,
-          error = "",
-          code = null,
-          reason = "",
-          ownerRegistrationId = registration.registrationId,
-          ownerPackageName = registration.packageName,
-          ownerCompanyId = registration.companyId,
-          lastEventAt = System.currentTimeMillis(),
-          lastEventCount = 1,
-          lastStores = stores.toList(),
-          lastCompanies = companies.toList(),
-        )
-      }
-
-      broadcastLocalPayload(normalizedPayload)
-    }
-  }
-
   /**
-   * A message from the Firebase inbox: same events as the websocket (print included). With a
-   * socketUrl it leaves the websocket state alone; Firebase only, it records the last event.
+   * A message from the Firebase inbox (print included): handled natively (notification, print
+   * drain) and forwarded as is to the JS side through the local event stream, where
+   * WebsocketListener.native puts it in the store it names (orders -> Separação, Display).
    */
   private fun handleRealtimeInboxPayload(registration: RuntimeRegistration, payload: String) {
     val normalizedPayload = payload.trim()
@@ -2085,15 +1490,13 @@ class BackgroundRuntimeService : Service() {
         collectSocketEventSummary(event, stores, companies)
         count = 1
       }
-      if (!current.hasSocket()) {
-        updateSocketState { state ->
-          state.copy(
-            lastEventAt = System.currentTimeMillis(),
-            lastEventCount = count,
-            lastStores = stores.toList(),
-            lastCompanies = companies.toList(),
-          )
-        }
+      updateSocketState { state ->
+        state.copy(
+          lastEventAt = System.currentTimeMillis(),
+          lastEventCount = count,
+          lastStores = stores.toList(),
+          lastCompanies = companies.toList(),
+        )
       }
       broadcastLocalPayload(normalizedPayload)
     }
@@ -2209,7 +1612,7 @@ class BackgroundRuntimeService : Service() {
       }
     }
 
-    // A print event (Firebase inbox or socket) drains the queue of every print-capable registration.
+    // A print event (Firebase inbox) drains the queue of every print-capable registration.
     if (registration.isPrintCapable() && (store == "print" || action == "print")) {
       requestSpoolDrain()
     }
@@ -2294,7 +1697,7 @@ class BackgroundRuntimeService : Service() {
     spoolDrainRequests.trySend(Unit)
   }
 
-  /** Safety reconciliation (runtime refresh, socket reconnect): at most once per SPOOL_RECONCILE_MIN_GAP_MS. */
+  /** Safety reconciliation (runtime refresh, Firebase back online): at most once per SPOOL_RECONCILE_MIN_GAP_MS. */
   private fun requestSpoolReconcile() {
     if (!activeRegistrations.values.any { it.isPrintCapable() }) return
     if (!isSpoolReconcileDue(lastSpoolDrainRequestAt, System.currentTimeMillis(), SPOOL_RECONCILE_MIN_GAP_MS)) return
@@ -3035,8 +2438,7 @@ class BackgroundRuntimeService : Service() {
 
     stopSpoolDrain()
 
-    reconnectJob?.cancel()
-    reconnectJob = null
+    activeSocketOwnerRegistrationId = null
 
     leaderServerJob?.cancel()
     leaderServerJob = null
@@ -3056,12 +2458,6 @@ class BackgroundRuntimeService : Service() {
 
     localEventClients.keys.toList().forEach { clientId ->
       closeLocalEventClient(clientId)
-    }
-
-    closeCurrentSocketConnection(clearOwner = true)
-
-    activeSockets.keys.toList().forEach { registrationId ->
-      closeSocketConnection(registrationId)
     }
   }
 

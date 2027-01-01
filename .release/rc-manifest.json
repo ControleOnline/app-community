@@ -1,29 +1,32 @@
 {
-  "version": "1.10.359",
+  "version": "1.10.364",
   "rc": 1,
-  "branch": "rc/1.10.359-rc.1",
+  "branch": "rc/1.10.364-rc.1",
   "target": "master",
-  "baseMaster": "68e44e71e44dcd3d129c10836104684dc7a8fb77",
-  "baseTag": "v1.10.358",
+  "baseMaster": "fd7038c450f756f13741bcf13365107bd1668e5f",
+  "baseTag": "v1.10.363",
   "tasks": [
-    2442
+    207
   ],
   "coveredIssues": [
-    "ControleOnline/app-community#2442"
+    "ControleOnline/ui-ppc#207"
   ],
-  "taskRepository": "ControleOnline/app-community",
+  "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "dc3de7efdf76351f27492765fcd7ffcfb85cc09f"
+    "ControleOnline/app-community": "fd7038c450f756f13741bcf13365107bd1668e5f"
   },
-  "validation": "master 1.10.358 + On Act (balança sem confirmação, gráfico de histórico, lista de relógios, composição corporal). Dono pediu a versão agora, sem esperar Design/UX (01/01 00:28). Conflito de package.json resolvido com a versão maior (ui-ppc 1.0.148).",
+  "validation": "master 1.10.363 + @controleonline/ui-ppc pin 1.0.148 -> 1.0.149. npm 1.0.149 (gitHead 5b601ef8) = 1.0.148 (gitHead 90ace66c, current prod pin) + only the #207 QA-fix files (useSummaryRefresh split, 500-line guard). 1.0.149 is the build QA reproduced on dev. ui-ppc has no patches/*.json locks. ui-ppc module RC: rc/1.0.150-rc.1 (PR #220).",
   "sources": {
-    "master": "68e44e71e44dcd3d129c10836104684dc7a8fb77",
-    "dev": "dc3de7efdf76351f27492765fcd7ffcfb85cc09f"
+    "master": "fd7038c450f756f13741bcf13365107bd1668e5f"
   },
-  "composition": {
-    "task-2442": [
-      "dc3de7efdf76351f27492765fcd7ffcfb85cc09f"
-    ]
-  }
+  "modules": {
+    "@controleonline/ui-ppc": {
+      "from": "1.0.148",
+      "to": "1.0.149",
+      "gitHead": "5b601ef8",
+      "moduleRc": "rc/1.0.150-rc.1"
+    }
+  },
+  "force_deploy": true
 }

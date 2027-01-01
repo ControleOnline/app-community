@@ -6,6 +6,7 @@ import {useHealthSummary} from '../act/health/useHealthSummary';
 import {hasScales} from '../act/health/native';
 import {isSearching} from '../act/health/scaleSync';
 import {useScaleSync} from '../act/health/useScaleSync';
+import {useWatchSync} from '../act/health/watches/useWatchSync';
 import ActWeightHero from '../components/act/ActWeightHero';
 import ActMetricCard from '../components/act/ActMetricCard';
 import ActDeviceActions from '../components/act/ActDeviceActions';
@@ -19,6 +20,7 @@ export default function OnActHome({navigation}) {
   const {user} = useStore('auth')?.getters || {};
   const {summary, loading, failed, reload} = useHealthSummary();
   const scale = useScaleSync({onSaved: reload});
+  const watches = useWatchSync({onRead: reload});
   // The search runs right here; phones without the module get the screen that explains it.
   const syncScale = () => {
     if (!hasScales) return navigation.navigate('ActScalePage');
@@ -50,6 +52,7 @@ export default function OnActHome({navigation}) {
         lastWatchSync={summary?.lastWatchSync}
         hasScale={Boolean(summary?.lastScaleReading)}
         lastWeighing={summary?.weight?.measuredAt}
+        watch={{...watches, onPress: () => (watches.registered ? watches.sync() : navigation.navigate('ActWatchPage'))}}
         scale={{view: scale.view, onPress: syncScale, retry: scale.retry}}
       />
 

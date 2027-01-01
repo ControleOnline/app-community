@@ -27,12 +27,13 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 // Public identifiers of the Firebase project controleonline-messaging, written at prebuild by
-// withBackgroundRuntime.js from EXPO_PUBLIC_FIREBASE_MESSAGING_*. Empty: no Firebase inbox (only a
-// websocket, when the registration has a socketUrl; app-community#2436).
+// withBackgroundRuntime.js from EXPO_PUBLIC_FIREBASE_MESSAGING_*. Empty: no realtime at all (there is
+// no WebSocket anymore, app-community#2436, #2504); only the safety reconciliation of the print queue.
 private const val MESSAGING_API_KEY = "__FIREBASE_MESSAGING_API_KEY__"
 private const val MESSAGING_APP_ID = "__FIREBASE_MESSAGING_APP_ID__"
 private const val MESSAGING_PROJECT_ID = "__FIREBASE_MESSAGING_PROJECT_ID__"
@@ -48,15 +49,25 @@ private const val LOG_TAG = "BackgroundRuntimeFirebase"
  * The API writes every event to the inbox whether a listener is attached or not, and only purges
  * it after 24h. onChildAdded fires for every child already there when the listener attaches
  * (first start, retry after a failure, device back online), so old items would replay alerts and
- * notifications the websocket already delivered. Items older than the dedupe window are removed
- * without being handled; newer ones are covered by RuntimeMessageDeduper. createdAt is server
- * time (ms), compared with the server clock estimated from .info/serverTimeOffset. An item without
- * createdAt cannot be dated, so it is treated as stale too.
+ * notifications already delivered. Items older than the dedupe window are removed without being
+ * handled; newer ones are covered by RuntimeMessageDeduper. createdAt is server time (ms), compared
+ * with the server clock estimated from .info/serverTimeOffset. An item without createdAt cannot be
+ * dated, so it is treated as stale too.
  */
 internal fun isStaleInboxItem(createdAt: Long?, serverNow: Long): Boolean =
   createdAt == null || serverNow - createdAt > DEDUPE_WINDOW_MS
 
-/** Drops an event identical to one already handled in the last 60s (websocket + Firebase). */
+/**
+ * The stale rule applies only to the backlog: the children already in the inbox when the listener
+ * attached. A child added while the listener is attached is a live event and is always handled
+ * (app-community#2504): without createdAt, or with the tablet clock off before
+ * .info/serverTimeOffset arrives, a live order event used to be removed without reaching JS, and
+ * the Separação list and the Display only caught up at the 5 min reconciliation.
+ */
+internal fun shouldHandleInboxItem(live: Boolean, createdAt: Long?, serverNow: Long): Boolean =
+  live || !isStaleInboxItem(createdAt, serverNow)
+
+/** Drops an event identical to one already handled in the last 60s (inbox replays). */
 internal class RuntimeMessageDeduper(private val now: () -> Long = System::currentTimeMillis) {
   private val handled = LinkedHashMap<String, Long>()
 
@@ -109,11 +120,10 @@ private data class RealtimeSession(
 
 /**
  * Listens to the Realtime Database inbox of the realtime owner device (api-platform-integration#659).
- * Each child is {payload: <exact websocket text>}: handled, then removed. Since the WebSocket
- * shutdown (app-community#2436) it is the only realtime source when the registration has no
- * socketUrl; with a socketUrl it runs beside the websocket. Failures are logged and retried, never
- * thrown: without Firebase (not configured, app not initialized, session refused) the runtime keeps
- * running and the safety reconciliation of the print queue still runs.
+ * Each child is {payload: <event JSON text>, createdAt}: handled, then removed. Since the WebSocket
+ * shutdown (app-community#2436, #2504) it is the only realtime source. Failures are logged and
+ * retried, never thrown: without Firebase (not configured, app not initialized, session refused)
+ * the runtime keeps running and the safety reconciliation of the print queue still runs.
  */
 internal class BackgroundRuntimeFirebaseRealtime(
   private val context: Context,
@@ -155,7 +165,7 @@ internal class BackgroundRuntimeFirebaseRealtime(
     if (!isConfigured) {
       if (!notConfiguredLogged) {
         notConfiguredLogged = true
-        Log.w(LOG_TAG, "Firebase inbox not configured in this build: no realtime without a socketUrl")
+        Log.w(LOG_TAG, "Firebase inbox not configured in this build: no realtime")
       }
       publish(FirebaseRealtimeState("unavailable", "firebase not configured"))
       return
@@ -273,15 +283,20 @@ internal class BackgroundRuntimeFirebaseRealtime(
       val reference = database.getReference(session.path)
       watchServerTimeOffset(database)
       watchConnection(database, current)
+      // False until the first value event of the inbox: Firebase fires onChildAdded for every child
+      // already there before it, so those are the backlog; children added afterwards are live.
+      val backlogLoaded = AtomicBoolean(false)
       val children = object : ChildEventListener {
         override fun onChildAdded(snapshot: DataSnapshot, previousChildName: String?) {
           if (current != generation) return
+          // Read on the Firebase thread, in event order, before handing the child to the executor.
+          val live = backlogLoaded.get()
           runCatching {
             executor.execute {
               if (current != generation) return@execute
               val createdAt = (snapshot.child("createdAt").value as? Number)?.toLong()
               val serverNow = System.currentTimeMillis() + serverTimeOffsetMs
-              if (isStaleInboxItem(createdAt, serverNow)) {
+              if (!shouldHandleInboxItem(live, createdAt, serverNow)) {
                 // Logged without payload: observable in logcat, no event data.
                 Log.i(LOG_TAG, "inbox item discarded as stale")
               } else {
@@ -311,6 +326,14 @@ internal class BackgroundRuntimeFirebaseRealtime(
       listener = children
       listeningTo = target
       reference.addChildEventListener(children)
+      // Value events come after the child events of the same data: this marks the end of the backlog.
+      reference.addListenerForSingleValueEvent(object : ValueEventListener {
+        override fun onDataChange(snapshot: DataSnapshot) {
+          backlogLoaded.set(true)
+        }
+
+        override fun onCancelled(error: DatabaseError) = Unit
+      })
       isListening = true
     }
   }
