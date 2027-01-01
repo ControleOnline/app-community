@@ -52,6 +52,10 @@ export default function OnActHome({navigation}) {
         onPress={() => openChart('weight')}
       />
       <ActButton quiet icon="chart-line" label={tAct(ACT_I18N.myCharts)} onPress={() => openChart('weight')} />
+      <View style={styles.row}>
+        <ActButton quiet icon="clipboard-text-outline" label={tAct(ACT_I18N.evaluationsTitle)} onPress={() => navigation.navigate('ActEvaluationsPage')} />
+        <ActButton quiet icon="calendar-month" label={tAct(ACT_I18N.agendaTitle)} onPress={() => navigation.navigate('ActAgendaPage')} />
+      </View>
       <ActDeviceActions
         navigation={navigation}
         lastWatchSync={summary?.lastWatchSync}

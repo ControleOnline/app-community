@@ -25,8 +25,15 @@ const ACTIVITY = [
   {type: 'sleep_duration', label: ACT_I18N.sleep, perDay: 'total', format: minutes => formatSleep(Math.round(minutes))},
   {type: 'oxygen_saturation', label: ACT_I18N.oxygen, unit: '%', digits: 0, perDay: 'average'},
 ];
+// Measured with a tape and written in the health log.
+const TAPE = [
+  {type: 'waist', label: ACT_I18N.measureWaist, unit: 'cm', digits: 1},
+  {type: 'biceps', label: ACT_I18N.measureBiceps, unit: 'cm', digits: 1},
+  {type: 'thigh', label: ACT_I18N.measureThigh, unit: 'cm', digits: 1},
+];
+const kindOf = measure => (measure.perDay ? 'watch' : TAPE.includes(measure) ? 'tape' : 'scale');
 const MAIN = ['weight', 'body_fat', 'muscle_mass', 'body_water_mass', 'steps', 'total_calories', 'heart_rate', 'sleep_duration'];
-const ALL = [...MEASURES, ...ACTIVITY].map(measure => ({...measure, kind: measure.perDay ? 'watch' : 'scale'}));
+const ALL = [...MEASURES, ...TAPE, ...ACTIVITY].map(measure => ({...measure, kind: kindOf(measure)}));
 
 export const chartMeasure = type => ALL.find(measure => measure.type === type) || ALL[0];
 export const MAIN_MEASURES = MAIN.map(chartMeasure);
