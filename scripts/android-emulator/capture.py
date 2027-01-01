@@ -980,6 +980,79 @@ def prove_charts_and_import(health):
     app_back()
 
 
+def prove_agenda(health):
+    """From the home (app-community#2498): an evaluation and its PDF, then the follow-up spreadsheet in and out."""
+    tap_text(r'avaliações físicas')
+    sleep(5)
+    screenshot('07k-avaliacoes', 'Avaliações físicas')
+    tap_text(r'72,4 kg', exact=False)
+    sleep(5)
+    screenshot('07k-avaliacao', 'Uma avaliação')
+    scroll_end()
+    tap_text(r'gerar e compartilhar pdf')
+    sleep(8)
+    screenshot('07k-avaliacao-pdf', 'Compartilhar o PDF feito no celular')
+    app_back()
+    nodes, _ = dump()
+    if find_text(nodes, r'não foi possível gerar'):
+        raise RuntimeError('the PDF was not made')
+    app_back()
+    app_back()
+
+    fixture = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures', 'acompanhamento-exemplo.xlsx')
+    adb('push', fixture, '/sdcard/Download/acompanhamento-exemplo.xlsx')
+    tap_text(r'agenda de saúde')
+    sleep(4)
+    scroll_end()
+    tap_text(r'importar planilha de acompanhamento')
+    tap_text(r'escolher arquivo')
+    sleep(4)
+    nodes, _ = dump()
+    if not find_text(nodes, r'acompanhamento-exemplo'):
+        tap(find(nodes, lambda node: 'show roots' in label(node).lower()) or find_text(nodes, r'downloads'))
+        sleep(2)
+        tap_text(r'downloads')
+    tap_text(r'acompanhamento-exemplo', exact=False)
+    if not wait_for(lambda n: find_text(n, r'registros novos: 3'), timeout=60)[0]:
+        raise RuntimeError('the sheets were not read')
+    screenshot('07l-planilha-previa', 'Prévia por aba')
+    if health.log or health.plans:
+        raise RuntimeError('the spreadsheet was saved before the confirmation')
+    scroll_end()
+    field, _ = wait_for(lambda n: find(n, lambda node: 'EditText' in (node.get('class') or '')), timeout=20)
+    fill_field(0, field, '01/12/2026')
+    sleep(2)
+    scroll_end()
+    tap_text(r'importar o que escolhi')
+    if not wait_for(lambda n: find_text(n, r'pronto\. entraram: 5'), timeout=60)[0]:
+        raise RuntimeError('the spreadsheet import did not finish')
+    tap_text(r'abrir a agenda')
+    sleep(4)
+    for _ in range(24):
+        nodes, _ = dump()
+        if find_text(nodes, r'dezembro de 2026'):
+            break
+        tap(find_text(nodes, r'mês anterior'))
+        sleep(3)
+    screenshot('07m-agenda', 'Agenda, dezembro')
+    scroll_end()
+    screenshot('07m-agenda-fim', 'Agenda, registros por assunto e planos')
+    tap_text(r'protocolo')
+    sleep(3)
+    screenshot('07m-protocolo', 'Protocolo, só registro')
+    app_back()
+    scroll_end()
+    tap_text(r'importar planilha de acompanhamento')
+    tap_text(r'desfazer')
+    tap_text(r'apagar')
+    if not wait_for(lambda n: find_text(n, r'desfeito'), timeout=30)[0] or health.log or health.plans:
+        raise RuntimeError('the undo of the spreadsheet left records')
+    screenshot('07n-planilha-desfeita', 'Importação da planilha desfeita')
+    state['notes'].append('Follow-up spreadsheet: 3 records and 2 plans in, all out with the undo')
+    app_back()
+    app_back()
+
+
 def scenario_health():
     from health_proxy import start
     health = start(os.environ['PROXY_API'], 'https://api.controleonline.com', 'act.controleonline.com')
@@ -1046,6 +1119,7 @@ def scenario_health():
     sleep(4)
     screenshot('07b-historico-peso', 'Histórico do peso, 30 dias')
     prove_charts_and_import(health)
+    prove_agenda(health)
     tap_text(r'conectar relógio')
     wait_for(lambda n: find_text(n, r'quem gravou estes dados'), timeout=60)
     scroll_end()

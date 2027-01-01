@@ -30,17 +30,60 @@ class Health:
         self.goals = {'weight': 70, 'steps': 10000, 'calories': 2200}
         self.lock = threading.Lock()
         self.last_id = 0
+        self.log, self.plans = {}, {}
 
     def next_id(self):
         self.last_id += 1
         return self.last_id
+
+    def keep(self, body, field, store):
+        created = existing = 0
+        for item in body[field]:
+            if item['externalId'] in store:
+                existing += 1
+                continue
+            created += 1
+            record = {**item, 'id': self.next_id(), 'importId': body.get('importId')}
+            store[item['externalId']] = record
+            for kind, value in (item.get('measures') or {}).items():
+                stamp = f"{item['date']}T00:00:00-03:00"
+                self.metrics[(kind, f"log:{record['id']}")] = {
+                    'id': self.next_id(), 'value': value, 'measuredAt': stamp, 'at': datetime.fromisoformat(stamp),
+                    'device': {'id': None, 'provider': 'manual', 'kind': 'other'}}
+        return {'created': created, 'updated': 0, 'existing': existing, 'errors': []}
+
+    def agenda(self, method, path, body, query):
+        """/health_log, /health_plans and /health_imports of app-community#2498."""
+        name, _, key = path.partition('/')
+        if method == 'POST':
+            return self.keep(body, 'entries', self.log) if name == 'health_log' else self.keep(body, 'plans', self.plans)
+        if name == 'health_plans':
+            return {'plans': list(self.plans.values())}
+        if name == 'health_log':
+            first, last = (query.get(text, [edge])[0] for text, edge in (('from', '0'), ('to', '9')))
+            found = [{**e, 'measures': {k: {'value': v, 'unit': 'cm'} for k, v in (e.get('measures') or {}).items()}}
+                     for e in self.log.values() if first <= e['date'] <= last]
+            return {'total': len(found), 'entries': sorted(found, key=lambda e: e['date'], reverse=True)}
+        ids = {r['importId'] for r in [*self.log.values(), *self.plans.values()]} - {None}
+        of = lambda store, wanted: [k for k, r in store.items() if r['importId'] == wanted]
+        if method == 'DELETE':
+            gone = {'entries': of(self.log, key), 'plans': of(self.plans, key)}
+            logs = {f"log:{self.log[k]['id']}" for k in gone['entries']}
+            before = len(self.metrics)
+            self.metrics = {k: m for k, m in self.metrics.items() if k[1] not in logs}
+            for store, keys in ((self.log, gone['entries']), (self.plans, gone['plans'])):
+                for k in keys:
+                    del store[k]
+            return {**{k: len(v) for k, v in gone.items()}, 'measures': before - len(self.metrics)}
+        return {'imports': [{'importId': i, 'createdAt': datetime.now(timezone.utc).isoformat(), 'entries': len(of(self.log, i)),
+                             'plans': len(of(self.plans, i))} for i in ids]}
 
     def rows(self, kind, device, after):
         found = [(name, m) for name, m in self.metrics.items() if (not kind or name[0] == kind)
                  and (not device or str(m['device']['id']) == device)
                  and (not after or m['at'] >= datetime.fromisoformat(after.replace('Z', '+00:00')))]
         return [{'id': m['id'], 'type': name[0], 'value': m['value'], 'measuredAt': m['measuredAt'], 'endAt': m.get('endAt'),
-                 'externalId': name[1], 'source': m['device']['provider'], 'healthDevice': f"/health_devices/{m['device']['id']}"}
+                 'externalId': name[1], 'source': m['device']['provider'], 'healthDevice': m['device']['id'] and f"/health_devices/{m['device']['id']}"}
                 for name, m in sorted(found, key=lambda item: item[1]['at'], reverse=True)]
 
     def sync(self, body):
@@ -116,6 +159,8 @@ class Health:
             if method == 'DELETE' and path.startswith('health_metrics/'):
                 self.metrics = {k: m for k, m in self.metrics.items() if str(m['id']) != path.split('/')[1]}
                 return {}
+            if path.split('/')[0] in ('health_log', 'health_plans', 'health_imports'):
+                return self.agenda(method, path, body, query)
             if path == 'health_daily_totals':
                 return self.daily_totals(*(query[name][0] for name in ('type', 'from', 'to')))
             if path == 'health_summary':
