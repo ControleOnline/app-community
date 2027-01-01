@@ -37,7 +37,7 @@ const text = cell => (cell === null || cell === undefined ? '' : String(cell).tr
 const plain = cell =>
   text(cell)
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
 
 /** "Peso(Kg)" -> {name: 'peso', unit: 'kg'} */

@@ -42,7 +42,7 @@ const separatorOf = text => {
 };
 
 export const parseCsv = source => {
-  const text = source.replace(/^﻿/, '');
+  const text = source.replace(/^\uFEFF/, '');
   const separator = separatorOf(text);
   const rows = [];
   let row = [];

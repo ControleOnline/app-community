@@ -47,7 +47,7 @@ describe('reading the file', () => {
   });
 
   test('.csv keeps "03-10" as text, with comma or semicolon, in UTF-8 or Windows-1252', async () => {
-    const csv = `﻿${HEADING.join(';')}\r\n03-10;07:30;"80,5";24;20;42;40\r\n`;
+    const csv = `\uFEFF${HEADING.join(';')}\r\n03-10;07:30;"80,5";24;20;42;40\r\n`;
     const expected = {month: 3, day: 10, hour: 7, minute: 30, values: {weight: 80.5, body_water_mass: 42}};
     expect(parseOkok(await readSpreadsheet(new TextEncoder().encode(csv))).entries[0]).toMatchObject(expected);
     expect(parseOkok(await readSpreadsheet(new Uint8Array(Buffer.from(csv.slice(1), 'latin1')))).entries[0]).toMatchObject(expected);
