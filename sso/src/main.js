@@ -3,13 +3,20 @@ import {createAuthClient} from './flow/authClient.js';
 import {createFlow} from './flow/flow.js';
 import {parseRequest} from './flow/request.js';
 import {createSessionStore} from './flow/session.js';
-import {renderScreen} from './ui/screens.js';
+import {createTranslator} from './i18n/translator.js';
+import {renderScreen, setTranslator} from './ui/screens.js';
 
 // VITE_SSO_AUTH_URL lets a preview build talk to another auth host; production uses the default.
 const client = createAuthClient({baseUrl: import.meta.env.VITE_SSO_AUTH_URL || undefined});
 const store = createSessionStore(window.localStorage);
 const request = parseRequest(window.location.search);
 const flow = createFlow({request, client, store});
+// Texts come from the translation catalog (store `sso`) of the platform; see ./i18n/translator.js.
+const translator = createTranslator({
+  apiUrl: import.meta.env.VITE_SSO_API_URL || undefined,
+  appDomain: request.domain || undefined,
+  people: import.meta.env.VITE_SSO_TRANSLATE_PEOPLE || undefined,
+});
 const root = document.getElementById('app');
 
 let current = {screen: 'connecting'};
@@ -51,4 +58,9 @@ const actions = {
 };
 
 show(current);
-run(flow.start);
+// The catalog load is capped (timeout in the translator), so the login never waits on it for long.
+translator.load().finally(() => {
+  setTranslator(translator.t);
+  document.title = `${translator.t('label', 'Entrar')} · ControleOnline`;
+  run(flow.start);
+});
