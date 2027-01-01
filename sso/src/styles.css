@@ -17,6 +17,7 @@
   --info: #00538d;
   --modalOverlay: rgba(10, 20, 30, 0.5);
   --brandPanel: #00538d;
+  --brandPanelText: #ffffff;
   color-scheme: light;
 }
 
@@ -57,7 +58,7 @@ h1 { font-size: 22px; font-weight: 700; margin: 0 0 8px; }
 
 .split { display: flex; width: 100%; max-width: 880px; min-height: 520px; border-radius: 16px; overflow: hidden; border: 1px solid var(--cardBorder); background: var(--surface); }
 .split .card { border: 0; border-radius: 0; flex: 1; }
-.brand-panel { flex: 1; background: var(--brandPanel); color: #fff; display: flex; flex-direction: column; justify-content: center; padding: 48px; gap: 16px; }
+.brand-panel { flex: 1; background: var(--brandPanel); color: var(--brandPanelText); display: flex; flex-direction: column; justify-content: center; padding: 48px; gap: 16px; }
 .brand-logo { width: 220px; max-width: 100%; }
 .brand-copy { font-size: 16px; margin: 0; }
 
