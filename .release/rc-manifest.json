@@ -1,9 +1,9 @@
 {
-  "version": "1.10.361",
+  "version": "1.10.362",
   "rc": 1,
-  "branch": "rc/1.10.361-rc.1",
+  "branch": "rc/1.10.362-rc.1",
   "target": "master",
-  "baseMaster": "4231ea95c63bc45d5ae267f06556c71abd2adf1e",
+  "baseMaster": "b5cb1b68fada9cc7ce8c34f5dda744050ad50d72",
   "baseTag": "v1.10.358",
   "tasks": [
     2492
@@ -14,15 +14,20 @@
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "4231ea95c63bc45d5ae267f06556c71abd2adf1e"
+    "ControleOnline/app-community": "b5cb1b68fada9cc7ce8c34f5dda744050ad50d72"
   },
-  "validation": "master + ajustes do relogio apos o primeiro teste real (data errada, diagnostico, busca). So On Act. Teste interno autorizado pelo solicitante.",
+  "validation": "master + sono real do relogio. Prova no emulador verde em f7aae54f. So On Act. Teste interno autorizado pelo solicitante.",
   "sources": {
-    "master": "4231ea95c63bc45d5ae267f06556c71abd2adf1e"
+    "master": "b5cb1b68fada9cc7ce8c34f5dda744050ad50d72"
   },
   "composition": {
     "task-2492": [
-      "18563ed61c367a98434d9e47d94b5cae74c3e15c"
+      "4428df2f929a24a80add917944518ca96636ded4",
+      "a10b81b7ea2d527cffb8362e98b47f49525f83ad",
+      "ab5872c96443a6317113b9ff3c66dda1f4797f34",
+      "18563ed61c367a98434d9e47d94b5cae74c3e15c",
+      "f7aae54fc26b76f4086e6c84d5809a8410c48763",
+      "eb2e601ee50a73b7c1d19508f4d4e5b073ef6255"
     ]
   }
 }
