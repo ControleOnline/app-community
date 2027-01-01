@@ -28,7 +28,7 @@ test('manifest changes are complete and repeatable', () => {
   applyManifest(manifest);
   const once = JSON.stringify(manifest);
   expect(JSON.stringify(applyManifest(manifest))).toBe(once);
-  expect(once.match(/android\.permission\.health\./g)).toHaveLength(10);
+  expect(once.match(/android\.permission\.health\./g)).toHaveLength(16);
   expect(once).toContain('ACTION_SHOW_PERMISSIONS_RATIONALE');
   expect(once).toContain('neverForLocation');
   expect(once).toContain('android.intent.category.LAUNCHER');

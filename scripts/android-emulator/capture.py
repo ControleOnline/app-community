@@ -17,9 +17,11 @@ Scenarios:
 Secrets rule: credentials only reach `adb shell input text`; nothing here prints them, no screenshot is
 taken while they are on screen, and every text file written to SCREENS_DIR is redacted.
 """
+import json
 import os
 import re
 import shlex
+import sqlite3
 import subprocess
 import sys
 import time
@@ -897,6 +899,65 @@ def prove_hourly_sync(health):
     sleep(6)
 
 
+def prove_own_records_do_not_count(health):
+    """On Act writes steps and a weight of its own into Health Connect; the next reading must not bring them back."""
+    package, now = state['package'], int(time.time() * 1000)
+    for kind in ('WEIGHT', 'BODY_FAT', 'STEPS', 'SLEEP', 'HEART_RATE', 'OXYGEN_SATURATION'):
+        shell(f'pm grant {package} android.permission.health.WRITE_{kind}', check=False)
+    shell(f'am force-stop {package}', check=False)
+    adb('root', check=False)
+    adb('wait-for-device')
+    sleep(3)
+    folder, local = f'/data/data/{package}/databases', os.path.join(os.environ.get('RUNNER_TEMP', '/tmp'), 'RKStorage')
+
+    def storage(change):
+        for suffix in ('', '-wal', '-shm', '-journal'):
+            if os.path.exists(local + suffix):
+                os.remove(local + suffix)
+            adb('pull', f'{folder}/RKStorage{suffix}', local + suffix, check=False)
+        with sqlite3.connect(local) as database:
+            result = change(database)
+            database.commit()
+            database.execute('PRAGMA wal_checkpoint(TRUNCATE)')
+        return result
+
+    records = [
+        {'id': 'proof:steps', 'version': now, 'device': 'watch', 'type': 'steps', 'value': 3000, 'start': now - 1800000, 'end': now - 600000},
+        {'id': 'proof:weight', 'version': now, 'device': 'scale', 'type': 'weight', 'value': 99.9, 'start': now - 60000},
+    ]
+    person = '1' if health.offline else storage(lambda database: re.search(
+        r'act-health-summary:(\d+)', ' '.join(row[0] for row in database.execute('select key from catalystLocalStorage'))).group(1))
+
+    def inject(database):
+        for key, value in ((f'act-health-share:{person}', '1'), (f'act-health-share-queue:{person}', json.dumps(records))):
+            database.execute('insert or replace into catalystLocalStorage (key, value) values (?, ?)', (key, value))
+
+    storage(inject)
+    adb('push', local, '/data/local/tmp/RKStorage')
+    # `cat` keeps the owner and the label of the app's own file.
+    shell(f"sh -c 'cat /data/local/tmp/RKStorage > {folder}/RKStorage; rm -f {folder}/RKStorage-wal {folder}/RKStorage-shm {folder}/RKStorage-journal'")
+    launch_app()
+    sleep(20)
+    shell(f'am force-stop {package}', check=False)
+    waiting = storage(lambda database: database.execute(
+        'select count(*) from catalystLocalStorage where key = ?', (f'act-health-share-queue:{person}',)).fetchone()[0])
+    if waiting:
+        raise RuntimeError('Health Connect did not accept the records of On Act')
+    before = len(health.requests)
+    launch_app()
+    wait_for(lambda n: find_text(n, r'sincronizar relógio|conectar relógio'), timeout=60)
+    tap_text(r'sincronizar relógio|conectar relógio')
+    scroll_end()
+    tap_text(r'atualizar dados do fit e do celular')
+    wait_for(lambda n: find_text(n, r'dados do fit e do celular atualizados'), timeout=60)
+    values = {name[0]: metric['value'] for name, metric in health.metrics.items() if name[0] in ('steps',)}
+    weights = [metric['value'] for name, metric in health.metrics.items() if name[0] == 'weight']
+    if len(health.requests) == before or values.get('steps') != 8123 or 99.9 in weights:
+        raise RuntimeError(f'records written by On Act came back: steps {values.get("steps")}, weights {weights}')
+    state['notes'].append('On Act wrote 3000 steps and 99.9 kg into Health Connect and the next reading still had 8123 steps and no 99.9 kg')
+    app_back()
+
+
 def scenario_health():
     from health_proxy import start
     health = start(os.environ['PROXY_API'], 'https://api.controleonline.com', 'act.controleonline.com')
@@ -943,6 +1004,7 @@ def scenario_health():
     nodes, _ = dump()
     if find_text(nodes, r'abrir o health connect'):
         app_back()
+    prove_own_records_do_not_count(health)
     missing = [text for text in (r'72,4', r'8\.123', r'1\.950', r'6h 40min', r'61 bpm', r'21,5%')
                if not wait_for(lambda n, wanted=text: find_text(n, wanted) or (scroll_end() if wanted == r'61 bpm' else None), timeout=25)[0]]
     launch_app()
@@ -963,7 +1025,7 @@ def scenario_health():
     sleep(4)
     screenshot('07b-historico-peso', 'Histórico do peso, 30 dias')
     app_back()
-    tap_text(r'sincronizar relógio')
+    tap_text(r'conectar relógio')
     wait_for(lambda n: find_text(n, r'quem gravou estes dados'), timeout=60)
     scroll_end()
     screenshot('07c-relogios', 'Quem gravou no Health Connect')

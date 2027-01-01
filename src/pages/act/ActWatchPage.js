@@ -8,6 +8,8 @@ import {ACT_I18N, tAct} from '../../components/act/i18n';
 import {formatDateTime} from '../../components/act/actFormat';
 import {toSourceList} from '../../act/health/sources';
 import {hasHealthConnect, hasWatches, healthConnect} from '../../act/health/native';
+import {currentPersonId} from '../../act/health/healthApi';
+import {isSharing, setSharing} from '../../act/health/healthShare';
 import {readHourly, setHourly} from '../../act/health/hourlySync';
 import {syncWatch} from '../../act/health/watchSync';
 
@@ -33,6 +35,7 @@ export default function ActWatchPage() {
   const {colors, styles} = useActTheme();
   const [status, setStatus] = useState(null);
   const [hourly, setHourlyState] = useState(false);
+  const [sharing, setSharingState] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState('');
   const [sources, setSources] = useState(null);
@@ -42,6 +45,7 @@ export default function ActWatchPage() {
       const next = await healthConnect.status();
       setStatus(next);
       setHourlyState(await readHourly());
+      setSharingState(await isSharing(currentPersonId()));
       if (next.sdk === 'available' && next.granted) setSources(toSourceList((await healthConnect.sources()).sources));
     } catch {
       setResult('failed');
@@ -83,6 +87,15 @@ export default function ActWatchPage() {
   const toggleHourly = async wanted => {
     try {
       setHourlyState(await setHourly(wanted));
+      setStatus(await healthConnect.status());
+    } catch {
+      setResult('failed');
+    }
+  };
+
+  const toggleSharing = async wanted => {
+    try {
+      setSharingState(await setSharing(currentPersonId(), wanted));
       setStatus(await healthConnect.status());
     } catch {
       setResult('failed');
@@ -169,6 +182,20 @@ export default function ActWatchPage() {
           <Text style={styles.cardDetail}>
             {tAct(status.backgroundSupported ? ACT_I18N.watchHourlyHint : ACT_I18N.watchHourlyUnsupported)}
           </Text>
+        </View>
+      ) : null}
+      {ready ? (
+        <View style={[styles.card, styles.wide]}>
+          <View style={[styles.cardHeader, {justifyContent: 'space-between'}]}>
+            <Text style={[styles.listTitle, {flex: 1}]}>{tAct(ACT_I18N.shareTitle)}</Text>
+            <Switch
+              value={sharing && Boolean(status.writeGranted)}
+              onValueChange={toggleSharing}
+              trackColor={{true: colors.primary}}
+              accessibilityLabel={tAct(ACT_I18N.shareTitle)}
+            />
+          </View>
+          <Text style={styles.cardDetail}>{tAct(ACT_I18N.shareHint)}</Text>
         </View>
       ) : null}
       {ready ? <ActButton quiet icon="cog-outline" label={tAct(ACT_I18N.healthSettings)} onPress={() => healthConnect.openSettings()} /> : null}

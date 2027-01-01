@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {currentPersonId, syncMetrics} from './healthApi';
+import {share} from './healthShare';
 import {fromHealthConnect} from './metrics';
 import {healthConnect} from './native';
 import {enqueue, flush} from './outbox';
@@ -48,5 +49,7 @@ export const syncWatchIfDue = async (now = Date.now()) => {
 /** Uploads readings that were waiting for a connection. */
 export const sendPending = async () => {
   const personId = currentPersonId();
-  return personId ? flush(personId, syncMetrics) : {sent: 0, refused: [], pending: 0};
+  if (!personId) return {sent: 0, refused: [], pending: 0};
+  share(personId, []); // a copy that Health Connect refused before
+  return flush(personId, syncMetrics);
 };

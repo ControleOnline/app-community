@@ -14,6 +14,7 @@ import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.records.WeightRecord
+import androidx.health.connect.client.records.metadata.DataOrigin
 import androidx.health.connect.client.request.AggregateRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
@@ -70,6 +71,7 @@ class ActHealthConnect(private val context: Context) {
       .put("requested", READ_PERMISSIONS.size)
       .put("backgroundSupported", backgroundSupported)
       .put("backgroundGranted", BACKGROUND_PERMISSION in granted)
+      .put("writeGranted", ActHealthWriter.PERMISSIONS.all { it in granted })
   }
 
   private suspend fun <T : Record> records(
@@ -77,9 +79,40 @@ class ActHealthConnect(private val context: Context) {
     type: KClass<T>,
     since: Instant,
     limit: Int = PAGE,
-  ): List<T> = client.readRecords(
-    ReadRecordsRequest(type, TimeRangeFilter.after(since), ascendingOrder = false, pageSize = limit),
-  ).records
+  ): List<T> {
+    val found = ArrayList<T>()
+    var page: String? = null
+    do {
+      val response = client.readRecords(
+        ReadRecordsRequest(type, TimeRangeFilter.after(since), ascendingOrder = false, pageSize = PAGE, pageToken = page),
+      )
+      found.addAll(response.records.filterNot(::isOwn))
+      page = response.pageToken
+    } while (found.size < limit && !page.isNullOrEmpty())
+    return found.take(limit)
+  }
+
+  /** What On Act itself wrote already went to the API from the watch or the scale: never read it back. */
+  private fun isOwn(record: Record) = record.metadata.dataOrigin.packageName == context.packageName
+
+  /**
+   * Sources to add up. Health Connect can only include sources, not exclude one, so when On Act has
+   * records of its own the others are listed: null means everyone, empty means nobody else wrote.
+   */
+  private suspend fun <T : Record> otherOrigins(client: HealthConnectClient, type: KClass<T>, range: TimeRangeFilter): Set<DataOrigin>? {
+    val own = client.readRecords(
+      ReadRecordsRequest(type, range, dataOriginFilter = setOf(DataOrigin(context.packageName)), pageSize = 1),
+    ).records
+    if (own.isEmpty()) return null
+    val others = HashSet<DataOrigin>()
+    var page: String? = null
+    do {
+      val response = client.readRecords(ReadRecordsRequest(type, range, pageSize = 1000, pageToken = page))
+      response.records.filterNot(::isOwn).forEach { others.add(it.metadata.dataOrigin) }
+      page = response.pageToken
+    } while (!page.isNullOrEmpty())
+    return others
+  }
 
   /**
    * Only what was measured: aggregate() adds an estimated basal rate to this total, and Android 14
@@ -92,7 +125,7 @@ class ActHealthConnect(private val context: Context) {
       val response = client.readRecords(
         ReadRecordsRequest(TotalCaloriesBurnedRecord::class, range, pageSize = 1000, pageToken = page),
       )
-      response.records.forEach {
+      response.records.filterNot(::isOwn).forEach {
         bySource.merge(it.metadata.dataOrigin.packageName, it.energy.inKilocalories, Double::plus)
       }
       page = response.pageToken
@@ -118,7 +151,7 @@ class ActHealthConnect(private val context: Context) {
         val response = client.readRecords(
           ReadRecordsRequest(type, TimeRangeFilter.after(since), ascendingOrder = false, pageSize = 1000, pageToken = page),
         )
-        response.records.forEach { record ->
+        response.records.filterNot(::isOwn).forEach { record ->
           val origin = record.metadata.dataOrigin.packageName
           val device = record.metadata.device
           val at = time(record).toEpochMilli()
@@ -205,10 +238,6 @@ class ActHealthConnect(private val context: Context) {
       }
     }
 
-    val metrics = buildSet {
-      if (allowed(StepsRecord::class)) add(StepsRecord.COUNT_TOTAL)
-      if (allowed(ActiveCaloriesBurnedRecord::class)) add(ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL)
-    }
     val today = LocalDate.now(zone)
     var day = since.atZone(zone).toLocalDate()
     while (!day.isAfter(today)) {
@@ -223,9 +252,15 @@ class ActHealthConnect(private val context: Context) {
         )
       }
       if (start.isBefore(end)) {
-        if (metrics.isNotEmpty()) {
-          val totals = client.aggregate(AggregateRequest(metrics, range))
-          total("steps", totals[StepsRecord.COUNT_TOTAL]?.toDouble())
+        if (allowed(StepsRecord::class)) {
+          val origins = otherOrigins(client, StepsRecord::class, range)
+          if (origins == null || origins.isNotEmpty()) {
+            val totals = client.aggregate(AggregateRequest(setOf(StepsRecord.COUNT_TOTAL), range, origins.orEmpty()))
+            total("steps", totals[StepsRecord.COUNT_TOTAL]?.toDouble())
+          }
+        }
+        if (allowed(ActiveCaloriesBurnedRecord::class)) {
+          val totals = client.aggregate(AggregateRequest(setOf(ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL), range))
           total("active_calories", totals[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL]?.inKilocalories)
         }
         if (allowed(TotalCaloriesBurnedRecord::class)) {

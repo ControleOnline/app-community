@@ -5,7 +5,9 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   removeItem: jest.fn(async key => { delete store[key]; }),
 }));
 jest.mock('../../act/health/healthApi', () => ({currentPersonId: jest.fn(() => '7'), syncMetrics: jest.fn(), fetchPerson: jest.fn()}));
+jest.mock('../../act/health/native', () => ({healthConnect: {write: jest.fn(async () => 1)}}));
 
+const {healthConnect} = require('../../act/health/native');
 const {syncMetrics, fetchPerson} = require('../../act/health/healthApi');
 const {saveBodyProfile, parseHeightCm} = require('../../act/health/bodyProfile');
 const {saveScaleReading, completeLastWeighing} = require('../../act/health/scaleReading');
@@ -75,4 +77,14 @@ test('height and sex complete the last weighing under the same identifiers', asy
 
 test('height accepts centimetres or metres', () => {
   expect([parseHeightCm('175'), parseHeightCm('1,75'), parseHeightCm('abc'), parseHeightCm('30')]).toEqual([175, 175, null, null]);
+});
+
+test('Health Connect gets only what the scale measured, never the estimates', async () => {
+  store['act-health-share:7'] = '1';
+  fetchPerson.mockResolvedValue({person: {foundationDate: '1990-05-20'}});
+  await saveBodyProfile({heightCm: 180, sex: 'male'});
+  await saveScaleReading(SCALE, {weightKg: 80, impedance: 500, stable: true}, at);
+  await new Promise(resolve => setTimeout(resolve, 20));
+  expect(byType(sent()).body_fat).toBeDefined();
+  expect(healthConnect.write.mock.calls[0][0].map(({type, value}) => [type, value])).toEqual([['weight', 80]]);
 });

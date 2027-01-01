@@ -198,6 +198,10 @@ class ActWatchModule(private val reactContext: ReactApplicationContext) :
     }
 
   @ReactMethod
+  fun requestMtu(address: String, size: Double, promise: Promise) =
+    withLink(address, promise) { it.requestMtu(size.toInt(), settle(promise)) }
+
+  @ReactMethod
   fun disconnect(address: String, promise: Promise) = run(promise) {
     links.remove(address)?.close()
     promise.resolve(true)

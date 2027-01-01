@@ -5,9 +5,9 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   removeItem: jest.fn(async key => { delete mockStore[key]; }),
 }));
 jest.mock('../../act/health/healthApi', () => ({
-  currentPersonId: jest.fn(() => '7'), syncMetrics: jest.fn(), sendDeviceReport: jest.fn(), renameDevice: jest.fn(),
+  currentPersonId: jest.fn(() => '7'), fetchGoals: jest.fn(async () => ({steps: 8000})), syncMetrics: jest.fn(), sendDeviceReport: jest.fn(), renameDevice: jest.fn(),
 }));
-jest.mock('../../act/health/native', () => ({watchRadio: {}}));
+jest.mock('../../act/health/native', () => ({watchRadio: {}, healthConnect: {}, hasBluetooth: jest.fn(async () => true)}));
 
 const {renameDevice, sendDeviceReport, syncMetrics} = require('../../act/health/healthApi');
 const ute = require('../../act/health/watches/ute');
@@ -17,6 +17,7 @@ const {addWatch, listWatches, nameFor, removeWatch, updateWatch} = require('../.
 const {reportText} = require('../../act/health/watches/report');
 const {sendReports} = require('../../act/health/watches/reports');
 const {syncWatches} = require('../../act/health/watches/syncWatches');
+const {settingsPlan} = require('../../act/health/watches/uteSync');
 const {createWatchSearch, sortFound} = require('../../act/health/watches/watchSearch');
 const {visitText, watchDetails} = require('../../components/act/watchTexts');
 const {uuid16} = require('../../act/health/scales/bytes');
@@ -32,7 +33,11 @@ const UTE_SERVICES = [
   service('56ff', ['34f1', 6], ['34f2', 16]),
 ];
 const OTHER_SERVICES = [service('1801', ['2a05', 32]), service('180f', ['2a19', 18]), service('fee7', ['fec9', 2], ['fec8', 16], ['fec7', 8]), service('fe59', ['8ec9', 18])];
-const ANSWERS = {a1: 'a1524232383156303039', a2: 'a238', a3: 'a3'};
+// Every history empty, only its end.
+const ANSWERS = {
+  a1: 'a1524232383156303039', a2: 'a238', a3: 'a3', a00101: 'a00101', f701: 'f701', '3403': '34030100', '3f04': '3f040100001f40',
+  b2fa: 'b2fd00', f7fa: 'f7fd00', '34fa': '34fafd00', 3101: '3102',
+};
 const clock = new Date(2026, 11, 31, 22, 5, 9);
 
 /** Radio with one fake watch per address; an address without services never answers. */
@@ -53,13 +58,19 @@ const fakeRadio = (watches, {answers = ANSWERS, reads = {}} = {}) => {
     read: jest.fn(async (address, _service, characteristic) => reads[characteristic.slice(4, 8)] ?? '00'),
     write: jest.fn(async (address, _service, characteristic, hex) => {
       log.push(['write', address, hex]);
-      const answer = answers[hex.slice(0, 2)];
-      if (answer) Promise.resolve().then(() => emit(address, '33f2', answer));
+      const answer = [hex, hex.slice(0, 4), hex.slice(0, 2)].map(key => answers[key]).find(Boolean);
+      if (!answer) return;
+      await Promise.resolve();
+      // The stages of the sleep come on the other characteristic.
+      [].concat(answer).forEach(frame => emit(address, frame.startsWith('32') ? '34f2' : '33f2', frame));
     }),
+    requestMtu: jest.fn(async () => ''),
     disconnect: jest.fn(async address => { log.push(['disconnect', address]); }),
   };
 };
-const visit = (radio, address = A) => visitWatch({radio, address, now: () => clock, answerMs: 20, listenMs: 1});
+const timing = {answerMs: 20, idleMs: 20, listenMs: 1};
+const visit = (radio, options) => visitWatch({radio, address: A, now: () => clock, ...timing, ...options});
+const sync = options => syncWatches({timing, ...options});
 
 beforeEach(() => {
   Object.keys(mockStore).forEach(key => delete mockStore[key]);
@@ -81,8 +92,8 @@ describe('UTE protocol', () => {
     expect(ute.decodeBattery('a2ff')).toBeNull();
   });
   test('never lets a reset or any other command out', () => {
-    ['ad', 'AD01', 'a9', 'd1', '26'].forEach(frame => expect(() => ute.assertAllowed(frame)).toThrow());
-    ['a1', 'a2', 'a307ea0c1f160509'].forEach(frame => expect(ute.assertAllowed(frame)).toBe(frame));
+    ['ad', 'AD01', 'a9', 'a900b4', 'd1', '26', 'e811', 'e812', 'a1ad', 'f702', '34', 'a00202'].forEach(frame => expect(() => ute.assertAllowed(frame)).toThrow());
+    ['a1', 'a2', 'a307ea0c1f160509', ...Object.values(ute.HISTORY), ...settingsPlan({stepsGoal: 8000}).map(({frame}) => frame)].forEach(frame => expect(ute.assertAllowed(frame)).toBe(frame));
   });
   test('is recognized by the services, not by the name', () => {
     expect(ute.isUte(UTE_SERVICES)).toBe(true);
@@ -98,10 +109,14 @@ test('serial number, system id, device name and firmware services are never read
 });
 
 describe('visit', () => {
-  test('sets the clock first, then reads version and battery, one command at a time', async () => {
+  test('clock first, then identification, settings and histories, one command at a time', async () => {
     const radio = fakeRadio({[A]: UTE_SERVICES}, {reads: {'2a24': '425730343038'}});
-    const result = await visit(radio);
-    expect(radio.log).toEqual([['connect', A], ['write', A, 'a307ea0c1f160509'], ['write', A, 'a1'], ['write', A, 'a2'], ['disconnect', A]]);
+    const result = await visit(radio, {stepsGoal: 8000});
+    expect(radio.log[0]).toEqual(['connect', A]);
+    expect(radio.log.slice(1, -1).map(([, , hex]) => hex)).toEqual([
+      'a307ea0c1f160509', 'a1', 'a2', 'a00101', '3f040100001f40', 'f701', '340301001e', 'b2fa', 'f7fa', '34fa', '3101',
+    ]);
+    expect(radio.log[radio.log.length - 1]).toEqual(['disconnect', A]);
     expect(result).toMatchObject({state: 'connected', recognized: true, time: 'set', timeAt: clock.getTime(), version: 'RB281V009', battery: 56, info: {model: 'BW0408'}});
   });
   test('without the confirmation it does not claim that the clock was set', async () => {
@@ -171,7 +186,7 @@ describe('visiting all', () => {
   test('two watches are connected at the same time', async () => {
     await register();
     const radio = fakeRadio({[A]: UTE_SERVICES, [B]: UTE_SERVICES});
-    expect((await syncWatches({radio})).found).toBe(2);
+    expect((await sync({radio})).found).toBe(2);
     expect(radio.log.slice(0, 2)).toEqual([['connect', A], ['connect', B]]);
     expect(syncMetrics.mock.calls.map(([body]) => [body.device.identifier, body.device.handler, body.metrics.length])).toEqual([[A, 'ute', 0], [B, 'ute', 0]]);
   });
@@ -179,7 +194,7 @@ describe('visiting all', () => {
     await register();
     await updateWatch('7', B, {battery: 80, contactAt: 1});
     const radio = fakeRadio({[A]: UTE_SERVICES});
-    expect((await syncWatches({radio})).found).toBe(1);
+    expect((await sync({radio})).found).toBe(1);
     expect(radio.log.filter(([what, address]) => what === 'connect' && address === B)).toHaveLength(2);
     const [first, second] = await listWatches('7');
     expect(first).toMatchObject({battery: 56, last: {state: 'connected', time: 'set'}});
@@ -188,17 +203,23 @@ describe('visiting all', () => {
   test('without the address on the API the report waits and the screen goes on', async () => {
     await register();
     sendDeviceReport.mockRejectedValue({status: 404});
-    expect((await syncWatches({radio: fakeRadio({[A]: UTE_SERVICES, [B]: UTE_SERVICES})})).found).toBe(2);
+    expect((await sync({radio: fakeRadio({[A]: UTE_SERVICES, [B]: UTE_SERVICES})})).found).toBe(2);
     const sent = [];
     expect(await sendReports('7', async body => sent.push(body))).toEqual([A, B]);
     expect(sent[0]).toMatchObject({identifier: A, name: 'LIGE BW0408', handler: 'ute', firmware: 'RB281V009', report: {services: expect.any(Array)}});
     expect(await sendReports('7', jest.fn())).toEqual([]);
   });
+  test('long texts of the watch fit the limits of the API', async () => {
+    await addWatch('7', {address: A});
+    await sync({radio: fakeRadio({[A]: UTE_SERVICES}, {answers: {...ANSWERS, a1: `a1${'41'.repeat(200)}`}, reads: {'2a24': '42'.repeat(200)}})});
+    const [body] = sendDeviceReport.mock.calls[0];
+    expect([body.firmware.length, body.model.length]).toEqual([80, 80]);
+  });
   test('a name changed offline is corrected on the server', async () => {
     await register();
     await updateWatch('7', A, {name: 'Do trabalho'});
     syncMetrics.mockResolvedValue({device: {id: 3, name: 'LIGE BW0408'}});
-    await syncWatches({radio: fakeRadio({[A]: UTE_SERVICES}), only: A});
+    await sync({radio: fakeRadio({[A]: UTE_SERVICES}), only: A});
     expect(renameDevice).toHaveBeenCalledWith(3, 'Do trabalho');
   });
 });

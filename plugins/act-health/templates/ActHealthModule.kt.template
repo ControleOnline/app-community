@@ -16,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import org.json.JSONArray
 
 /** Health Connect bridge: status, permissions, reading and the hourly background sync. */
 class ActHealthModule(private val reactContext: ReactApplicationContext) :
@@ -52,13 +53,22 @@ class ActHealthModule(private val reactContext: ReactApplicationContext) :
 
   /** Shows the system permission screen; background access is a separate, later question. */
   @ReactMethod
-  fun requestPermissions(background: Boolean, promise: Promise) {
+  fun requestPermissions(background: Boolean, promise: Promise) =
+    ask(if (background) setOf(ActHealthConnect.BACKGROUND_PERMISSION) else ActHealthConnect.READ_PERMISSIONS, promise)
+
+  /** Only asked when the person turns on sharing with Health Connect. */
+  @ReactMethod
+  fun requestWritePermissions(promise: Promise) = ask(ActHealthWriter.PERMISSIONS, promise)
+
+  @ReactMethod
+  fun write(records: String, promise: Promise) = run(promise) { ActHealthWriter(reactContext).write(JSONArray(records)) }
+
+  private fun ask(wanted: Set<String>, promise: Promise) {
     val activity = reactContext.currentActivity as? ComponentActivity
     if (activity == null) {
       promise.reject("act_health", "No foreground activity")
       return
     }
-    val wanted = if (background) setOf(ActHealthConnect.BACKGROUND_PERMISSION) else ActHealthConnect.READ_PERMISSIONS
     activity.runOnUiThread {
       try {
         var launcher: ActivityResultLauncher<Set<String>>? = null

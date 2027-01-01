@@ -1,0 +1,101 @@
+package __PACKAGE__.acthealth
+
+import android.content.Context
+import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.permission.HealthPermission
+import androidx.health.connect.client.records.BodyFatRecord
+import androidx.health.connect.client.records.HeartRateRecord
+import androidx.health.connect.client.records.OxygenSaturationRecord
+import androidx.health.connect.client.records.Record
+import androidx.health.connect.client.records.SleepSessionRecord
+import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.records.WeightRecord
+import androidx.health.connect.client.records.metadata.Device
+import androidx.health.connect.client.records.metadata.Metadata
+import androidx.health.connect.client.units.Mass
+import androidx.health.connect.client.units.Percentage
+import java.time.Instant
+import java.time.ZoneId
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * Writes the readings of the watch and of the scale into Health Connect. The client id is the same
+ * every time, so writing a reading again updates it instead of adding another.
+ */
+class ActHealthWriter(private val context: Context) {
+  companion object {
+    private const val CHUNK = 500
+
+    val PERMISSIONS: Set<String> = listOf(
+      WeightRecord::class,
+      BodyFatRecord::class,
+      StepsRecord::class,
+      SleepSessionRecord::class,
+      HeartRateRecord::class,
+      OxygenSaturationRecord::class,
+    ).map { HealthPermission.getWritePermission(it) }.toSet()
+
+    private val STAGES = mapOf(
+      "deep" to SleepSessionRecord.STAGE_TYPE_DEEP,
+      "light" to SleepSessionRecord.STAGE_TYPE_LIGHT,
+      "rem" to SleepSessionRecord.STAGE_TYPE_REM,
+      "awake" to SleepSessionRecord.STAGE_TYPE_AWAKE,
+    )
+  }
+
+  private fun toRecord(item: JSONObject): Record? {
+    val start = Instant.ofEpochMilli(item.getLong("start"))
+    val end = Instant.ofEpochMilli(item.optLong("end", item.getLong("start")))
+    val zone = ZoneId.systemDefault().rules
+    val startZone = zone.getOffset(start)
+    val endZone = zone.getOffset(end)
+    val device = Device(type = if (item.optString("device") == "scale") Device.TYPE_SCALE else Device.TYPE_WATCH)
+    val metadata = Metadata.autoRecorded(
+      clientRecordId = item.getString("id"),
+      clientRecordVersion = item.getLong("version"),
+      device = device,
+    )
+    return when (item.getString("type")) {
+      "weight" -> WeightRecord(start, startZone, Mass.kilograms(item.getDouble("value")), metadata)
+      "body_fat" -> BodyFatRecord(start, startZone, Percentage(item.getDouble("value")), metadata)
+      "oxygen_saturation" -> OxygenSaturationRecord(start, startZone, Percentage(item.getDouble("value")), metadata)
+      "heart_rate" -> HeartRateRecord(
+        startTime = start,
+        startZoneOffset = startZone,
+        endTime = start.plusSeconds(1),
+        endZoneOffset = startZone,
+        samples = listOf(HeartRateRecord.Sample(start, item.getLong("value"))),
+        metadata = metadata,
+      )
+      "steps" -> StepsRecord(start, startZone, end, endZone, item.getLong("value"), metadata)
+      "sleep" -> {
+        val stages = item.getJSONArray("stages")
+        SleepSessionRecord(
+          startTime = start,
+          startZoneOffset = startZone,
+          endTime = end,
+          endZoneOffset = endZone,
+          metadata = metadata,
+          stages = (0 until stages.length()).mapNotNull { index ->
+            val stage = stages.getJSONObject(index)
+            STAGES[stage.getString("stage")]?.let {
+              SleepSessionRecord.Stage(Instant.ofEpochMilli(stage.getLong("start")), Instant.ofEpochMilli(stage.getLong("end")), it)
+            }
+          },
+        )
+      }
+      else -> null
+    }
+  }
+
+  suspend fun write(items: JSONArray): Int {
+    val client = HealthConnectClient.getOrCreate(context, ActHealthConnect.PROVIDER)
+    val records = (0 until items.length()).mapNotNull { index ->
+      // One impossible reading must not keep the others from being written.
+      runCatching { toRecord(items.getJSONObject(index)) }.getOrNull()
+    }
+    records.chunked(CHUNK).forEach { client.insertRecords(it) }
+    return records.size
+  }
+}

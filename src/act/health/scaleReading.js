@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {withComposition} from './bia';
 import {readBodyProfile} from './bodyProfile';
 import {currentPersonId, syncMetrics} from './healthApi';
+import {share, toShared} from './healthShare';
 import {fromScale} from './metrics';
 import {enqueue, flush} from './outbox';
 
@@ -29,6 +30,8 @@ const readLast = async personId => {
 const store = async (personId, scale, reading, at) => {
   const complete = withComposition(reading, await readBodyProfile(personId), at);
   await enqueue(personId, scaleDevice(scale), fromScale(complete, {address: scale.address, at}));
+  // Health Connect gets only what the scale measured, not the estimates.
+  share(personId, toShared(fromScale(reading, {address: scale.address, at}), {device: 'scale'}));
   const {protocol, address, name} = scale;
   const kept = {address, name, protocol: {id: protocol.id, brand: protocol.brand}};
   await AsyncStorage.setItem(lastKey(personId), JSON.stringify({scale: kept, reading, at}));

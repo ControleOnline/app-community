@@ -9,6 +9,7 @@ const TEMPLATES = [
   'ActHealthPackage.kt',
   'ActHealthModule.kt',
   'ActHealthConnect.kt',
+  'ActHealthWriter.kt',
   'ActHealthSyncWorker.kt',
   'ActHealthRationaleActivity.kt',
   'ActScaleModule.kt',
@@ -33,12 +34,20 @@ const HEALTH_PERMISSIONS = [
   'READ_RESTING_HEART_RATE',
   'READ_OXYGEN_SATURATION',
   'READ_HEALTH_DATA_IN_BACKGROUND',
+  // Sharing the watch and the scale with Health Connect; only asked when the person turns it on.
+  'WRITE_WEIGHT',
+  'WRITE_BODY_FAT',
+  'WRITE_STEPS',
+  'WRITE_SLEEP',
+  'WRITE_HEART_RATE',
+  'WRITE_OXYGEN_SATURATION',
 ].map(name => `android.permission.health.${name}`);
 
 const RATIONALE_ACTIVITY = '.acthealth.ActHealthRationaleActivity';
 const RATIONALE =
   'O On Act lê peso, gordura corporal, passos, calorias, sono, batimentos e oxigenação do Health Connect ' +
-  'para mostrar a sua saúde na tela inicial. Os dados ficam na sua conta e só você os vê. ' +
+  'para mostrar a sua saúde na tela inicial. Se você ligar o compartilhamento, grava lá as leituras do relógio ' +
+  'e da balança. Os dados ficam na sua conta e só você os vê. ' +
   'Você pode tirar a permissão quando quiser, nas configurações do Health Connect.';
 const PRIVACY_LABEL = 'Ver a política de privacidade';
 
