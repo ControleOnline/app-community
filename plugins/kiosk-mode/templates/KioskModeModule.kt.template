@@ -18,10 +18,18 @@ import com.facebook.react.bridge.WritableMap
 class KioskModeModule(
   private val reactApplicationContext: ReactApplicationContext,
 ) : ReactContextBaseJavaModule(reactApplicationContext) {
+  init {
+    // The screen is back (opened by hand or by KioskBootReceiver): drop the relaunch prompt.
+    KioskRelaunch.cancelRelaunchPrompt(reactApplicationContext)
+  }
+
   override fun getName(): String = "KioskMode"
 
   @ReactMethod
   fun setKioskMode(enabled: Boolean, promise: Promise) {
+    // Persisted for KioskBootReceiver: reopen the screen after a self-update (app-community#2504).
+    KioskRelaunch.setModeEnabled(reactApplicationContext, KioskRelaunch.KIOSK_ENABLED_KEY, enabled)
+
     val activity = reactApplicationContext.currentActivity
 
     if (activity == null) {
