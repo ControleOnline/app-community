@@ -76,18 +76,18 @@ beforeEach(() => {
 
 describe('frames', () => {
   test('steps of one hour', () => {
-    expect(history.decodeSteps(stepsFrame(12, 31, 14, 700))).toEqual([{at: at(31, 14), value: 700}]);
+    expect(history.decodeSteps(stepsFrame(12, 31, 14, 700))).toEqual([{at: at(31, 14), value: 700, closing: false}]);
     expect(history.decodeSteps('b2fd00')).toBeNull();
   });
   test('heart rate every ten minutes, ending at the hour; not measured is skipped', () => {
-    const readings = history.decodeHeartRate(heartFrame(12, 31, 8, HEART));
+    const readings = history.decodeHeartRate(heartFrame(12, 31, 8, HEART)).filter(({value}) => value !== null);
     expect(readings).toHaveLength(10);
     expect(readings[0]).toEqual({at: at(31, 6, 30), value: 60});
     expect(readings[9]).toEqual({at: at(31, 8), value: 69});
-    expect(history.decodeHeartRate(heartFrame(12, 31, 0, HEART))[0].at).toBe(at(30, 22, 30));
+    expect(history.decodeHeartRate(heartFrame(12, 31, 0, HEART))[2].at).toBe(at(30, 22, 30));
   });
   test('oxygen', () => {
-    expect(history.decodeOxygen(oxygenFrame(12, 31, 4, OXYGEN))).toEqual([
+    expect(history.decodeOxygen(oxygenFrame(12, 31, 4, OXYGEN)).filter(({value}) => value !== null)).toEqual([
       {at: at(31, 2, 30), value: 96}, {at: at(31, 3), value: 97}, {at: at(31, 3, 30), value: 97}, {at: at(31, 4), value: 96},
     ]);
   });
@@ -224,12 +224,157 @@ describe('texts of the card', () => {
     expect(lines).toContain('Não respondeu neste modelo: Oxigenação.');
     expect(lines).toContain('não entrega distância nem calorias');
     const text = reportText({name: 'X', report: watch.report, appVersion: '1'});
-    expect(text).toContain('b2… (18 bytes)');
+    expect(text).toContain('b2 2026-12-31 hora 14 … (18 bytes)');
     expect(text).not.toContain(stepsFrame(12, 31, 14, 700));
   });
   test('the home says read only when a watch answered', () => {
     expect(homeWatchText({phase: 'done', result: {registered: 2, found: 1}})).toBe('Relógios lidos: 1 de 2.');
     expect(homeWatchText({phase: 'done', result: {registered: 2, found: 0}})).toContain('Nenhum relógio respondeu');
     expect(homeWatchText({phase: 'idle', result: null})).toBe('');
+  });
+});
+
+// The first real visit: a watch stuck in July, its histories full of readings with that date.
+const JULY = {
+  ...WHOLE,
+  b2fa: [stepsFrame(7, 13, 9, 120), stepsFrame(7, 13, 10, 300), stepsFrame(7, 13, 11, 0), stepsFrame(7, 14, 8, 50), 'b2fd1e'],
+  f7fa: [...Array.from({length: 14}, (_, index) => heartFrame(7, 13, index + 8, HEART)), 'f7fd2a'],
+  '34fa': ['34fafd00'],
+  3101: ['e511005b', `3101${date(7, 13)}00`, '3102'],
+};
+const visitOnce = async answers => {
+  await syncWatches({radio: fakeRadio({[A]: answers}), timing});
+  return (await listWatches('7'))[0];
+};
+
+describe('readings with the wrong date', () => {
+  test('are counted with their dates, never stored, and the card says so', async () => {
+    await addWatch('7', {address: A});
+    const watch = await visitOnce(JULY);
+    expect(sent()).toEqual([]);
+    expect(watch.history.steps).toMatchObject({state: 'read', packets: 4, values: 3, empty: 1, wrongDate: 3, count: 0});
+    expect(watch.history.heartRate).toMatchObject({packets: 14, values: 140, empty: 28, wrongDate: 140});
+    const lines = historyTexts(watch);
+    expect(lines).toContain('Passos: 3 registros com data errada (de 13/07/2026 até 14/07/2026) não foram gravados.');
+    expect(lines).toContain('Batimentos: 140 registros com data errada (de 13/07/2026) não foram gravados.');
+    expect(lines).toContain('Sem registros no relógio: Oxigenação.');
+    expect(lines).toContain('Ainda sem medidas: Sono.');
+  });
+  test('the next visits keep reading: new ones enter even mixed with the old ones', async () => {
+    await addWatch('7', {address: A});
+    await visitOnce(JULY);
+    const mixed = {...JULY, b2fa: [...JULY.b2fa.slice(0, 2), stepsFrame(12, 31, 14, 700), JULY.b2fa[3], 'b2fd00'], f7fa: [JULY.f7fa[0], heartFrame(12, 31, 14, HEART), JULY.f7fa[1], 'f7fd00']};
+    const watch = await visitOnce(mixed);
+    expect(sent().map(({type}) => type).sort()).toEqual([...Array(10).fill('heart_rate'), 'steps']);
+    expect(sent().every(({measuredAt}) => measuredAt.startsWith('2026-12-31'))).toBe(true);
+    expect(watch.history.steps).toMatchObject({count: 1, wrongDate: 3});
+    syncMetrics.mockClear();
+    await visitOnce({...mixed, b2fa: [stepsFrame(12, 31, 15, 90), 'b2fd00']});
+    expect(sent().filter(({type}) => type === 'steps').map(({value}) => value)).toEqual([90]);
+  });
+});
+
+test('the turn of the day and of the year keeps every reading on its date', () => {
+  const later = new Date(2027, 0, 1, 1, 30).getTime();
+  const turn = {address: A, now: later};
+  const steps = [stepsFrame(12, 31, 23, 200), '07eb'].slice(0, 1).concat(`b207eb010100${'0064'}${'00'.repeat(10)}`);
+  expect(history.stepMetrics(steps.flatMap(history.decodeSteps), turn).map(({value, measuredAt, endAt}) => [value, measuredAt.slice(0, 13), endAt.slice(0, 13)]))
+    .toEqual([[200, '2026-12-31T23', '2027-01-01T00'], [100, '2027-01-01T00', '2027-01-01T01']]);
+  // Hour 24 closes the day it names.
+  const [closing] = history.stepMetrics(history.decodeSteps(stepsFrame(12, 31, 24, 80)), turn);
+  expect([closing.measuredAt.slice(0, 13), closing.endAt.slice(0, 13), closing.externalId]).toEqual(['2026-12-31T23', '2027-01-01T00', 'ble:020000AABB01:steps:2026-12-31T24']);
+  const heart = history.pointMetrics('heart_rate', history.decodeHeartRate(heartFrame(12, 31, 24, HEART)), turn);
+  expect([heart[0].measuredAt.slice(0, 16), heart[9].measuredAt.slice(0, 16)]).toEqual(['2026-12-31T22:30', '2027-01-01T00:00']);
+  const midnight = history.pointMetrics('heart_rate', history.decodeHeartRate(`f707eb010100${HEART.map(byte).join('')}`), turn);
+  expect(midnight.map(({externalId}) => externalId)).toEqual(heart.map(({externalId}) => externalId));
+  const reader = history.createSleepReader();
+  [`310107eb010102`, `32${'17000201003c'}${'00000101003c'}`].forEach(reader.take);
+  expect(reader.sessions().map(({start, end}) => [start, end])).toEqual([[new Date(2026, 11, 31, 23).getTime(), new Date(2027, 0, 1, 1).getTime()]]);
+});
+
+describe('diagnosis', () => {
+  test('always has the end and the first and last frame of each history, its dates and its counts, never a value', async () => {
+    await addWatch('7', {address: A});
+    const long = {...JULY, f7fa: [...Array.from({length: 300}, (_, index) => heartFrame(7, 13, index % 24, HEART)), heartFrame(7, 14, 5, HEART), 'f7fd2a']};
+    const {report} = await visitOnce(long);
+    const text = reportText({name: 'X', report, appVersion: '1'});
+    expect(text).toContain('in 33f2 f7fd2a');
+    expect(text).toContain('in 33f2 b2fd1e');
+    expect(text).toContain('in 33f2 f7 2026-07-13 hora 00 … (18 bytes)');
+    expect(text).toContain('in 33f2 f7 2026-07-14 hora 05 … (18 bytes)');
+    expect(text).toContain('heartRate: read, pacotes 301, gravados 0, vazios 602, data errada 3010 (2026-07-12 a 2026-07-14)');
+    expect(text).toMatch(/quadros: 3\d\d/);
+    expect(text).toContain('e5 … (4 bytes)');
+    expect(text).not.toMatch(/e511|3c3d3e/);
+    expect(text.split('\n').length).toBeLessThan(75);
+    expect(JSON.stringify(report).length).toBeLessThan(61 * 1024);
+  });
+});
+
+test('a visit saved by the previous version does not claim that the watch had no records', () => {
+  const old = {state: 'read', count: 0};
+  expect(historyTexts({history: {steps: old, sleep: old}})).toEqual([]);
+  const report = {result: {state: 'connected', recognized: true, history: {steps: old}}, services: [], notes: [], frames: [{direction: 'in', characteristic: '33f2', hex: 'a238'}]};
+  expect(reportText({name: 'X', report, appVersion: '1'})).not.toMatch(/undefined/);
+});
+
+describe('sleep that is stored', () => {
+  const {sleepMetrics} = require('../../act/health/watches/uteSleep');
+  // Each stage: hour, minute, stage (1 deep, 2 light, 3 awake, 4 REM) and minutes.
+  const delivery = (day, ...stages) => [
+    `3101${day}${byte(stages.length)}`,
+    `32${stages.map(([hour, minute, stage, minutes]) => `${byte(hour)}${byte(minute)}${byte(stage)}01${minutes.toString(16).padStart(4, '0')}`).join('')}`,
+  ];
+  const DAY = '07eb0101';
+  const read = (frames, when, nights) => {
+    const reader = history.createSleepReader();
+    frames.forEach(reader.take);
+    return sleepMetrics(reader.sessions(), {address: A, now: when.getTime(), nights});
+  };
+  const ids = ({kept}) => kept.map(({metric}) => [metric.externalId.split(':sleep:')[1], metric.value]);
+  const morning = new Date(2027, 0, 1, 8);
+  const evening = new Date(2027, 0, 1, 20);
+  const NIGHT = [[1, 0, 2, 200], [4, 20, 1, 100]];
+  const NAP = [14, 0, 2, 45];
+
+  test('three minutes still with the phone are not a night', () => {
+    const result = read(delivery(DAY, [0, 23, 2, 3]), new Date(2027, 0, 1, 1));
+    expect(result.kept).toEqual([]);
+    expect(result.short).toEqual([3]);
+  });
+  test('the limit counts after joining the pieces and only the time asleep', () => {
+    expect(ids(read(delivery(DAY, [1, 0, 2, 15], [1, 30, 2, 15]), morning))).toEqual([['2027-01-01:1', 30]]);
+    expect(read(delivery(DAY, [1, 0, 2, 29], [1, 29, 3, 60]), morning).kept).toEqual([]);
+  });
+  test('the first real sleep takes number 1, the one of the false record', () => {
+    expect(ids(read(delivery(DAY, [0, 23, 2, 3], [2, 0, 2, 240]), morning))).toEqual([['2027-01-01:1', 240]]);
+  });
+  test('a night read before midnight and again in the morning is the same one', () => {
+    const before = read(delivery(DAY, [22, 50, 2, 60]), new Date(2026, 11, 31, 23, 55));
+    const after = read(delivery(DAY, [22, 50, 2, 60], [23, 50, 1, 400]), morning, before.nights);
+    expect([ids(before), ids(after)]).toEqual([[['2027-01-01:1', 60]], [['2027-01-01:1', 460]]]);
+  });
+  test('a nap never takes the place of the night, delivered together, later or alone', () => {
+    const first = read(delivery(DAY, ...NIGHT), morning);
+    expect(ids(first)).toEqual([['2027-01-01:1', 300]]);
+    expect(ids(read(delivery(DAY, ...NIGHT, NAP), evening, first.nights))).toEqual([['2027-01-01:1', 300], ['2027-01-01:1400', 45]]);
+    const alone = ['3101' + DAY + '02', `32${'09000300' + '0001'}${'0e000201002d'}`];
+    expect(ids(read(alone, evening, first.nights))).toEqual([['2027-01-01:1400', 45]]);
+    expect(ids(read(alone, evening))).toEqual([['2027-01-01:1400', 45]]);
+  });
+  test('the second half of a broken night keeps its own id when the first is no longer delivered', () => {
+    const whole = read(delivery(DAY, [1, 0, 2, 100], [5, 0, 2, 90]), morning);
+    expect(ids(whole)).toEqual([['2027-01-01:1', 100], ['2027-01-01:0500', 90]]);
+    expect(ids(read(delivery(DAY, [5, 0, 2, 90]), evening, whole.nights))).toEqual([['2027-01-01:0500', 90]]);
+  });
+  test('the card shows the short one and the nights are remembered', async () => {
+    await addWatch('7', {address: A});
+    const short = await visitOnce({...WHOLE, 3101: [`3101${date(12, 31)}01`, `32${'0017020100' + '03'}`, '3102']});
+    expect(sent().some(({type}) => type === 'sleep_duration')).toBe(false);
+    expect(historyTexts(short)).toContain('Sono: 3 min. Não gravado: muito curto.');
+    expect(historyTexts(short).join()).not.toContain('Ainda sem medidas');
+    const watch = await visitOnce(WHOLE);
+    expect(Object.keys(watch.nights)).toEqual(['2026-12-31']);
+    expect(sent().find(({type}) => type === 'sleep_duration')).toMatchObject({value: 370, externalId: 'ble:020000AABB01:sleep:2026-12-31:1'});
   });
 });

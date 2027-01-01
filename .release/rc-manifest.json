@@ -1,28 +1,28 @@
 {
-  "version": "1.10.359",
+  "version": "1.10.361",
   "rc": 1,
-  "branch": "rc/1.10.359-rc.1",
+  "branch": "rc/1.10.361-rc.1",
   "target": "master",
-  "baseMaster": "c456d6c8773f7397081f14d2c092fb0bc14b1f08",
+  "baseMaster": "4231ea95c63bc45d5ae267f06556c71abd2adf1e",
   "baseTag": "v1.10.358",
   "tasks": [
-    108
+    2492
   ],
   "coveredIssues": [
-    "ControleOnline/ui-default#108"
+    "ControleOnline/app-community#2492"
   ],
-  "taskRepository": "ControleOnline/ui-default",
+  "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "c456d6c8773f7397081f14d2c092fb0bc14b1f08"
+    "ControleOnline/app-community": "4231ea95c63bc45d5ae267f06556c71abd2adf1e"
   },
-  "validation": "master + ui-default 1.0.311 (so DefaultTable.dataUtils.js, sem remendo). Producao autorizada pelo solicitante.",
+  "validation": "master + ajustes do relogio apos o primeiro teste real (data errada, diagnostico, busca). So On Act. Teste interno autorizado pelo solicitante.",
   "sources": {
-    "master": "c456d6c8773f7397081f14d2c092fb0bc14b1f08"
+    "master": "4231ea95c63bc45d5ae267f06556c71abd2adf1e"
   },
   "composition": {
-    "task-108": [
-      "dcaac3106c23245ffba11376c4e1490ac225f7e5"
+    "task-2492": [
+      "18563ed61c367a98434d9e47d94b5cae74c3e15c"
     ]
   }
 }
