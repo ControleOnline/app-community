@@ -1,33 +1,28 @@
 {
-  "version": "1.10.362",
+  "version": "1.10.363",
   "rc": 1,
-  "branch": "rc/1.10.362-rc.1",
+  "branch": "rc/1.10.363-rc.1",
   "target": "master",
-  "baseMaster": "b5cb1b68fada9cc7ce8c34f5dda744050ad50d72",
-  "baseTag": "v1.10.358",
+  "baseMaster": "262249f1f8a8e3450b14ad52dc95c6edbfe0799f",
+  "baseTag": "v1.10.362",
   "tasks": [
-    2492
+    2504
   ],
   "coveredIssues": [
-    "ControleOnline/app-community#2492"
+    "ControleOnline/app-community#2504"
   ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "b5cb1b68fada9cc7ce8c34f5dda744050ad50d72"
+    "ControleOnline/app-community": "262249f1f8a8e3450b14ad52dc95c6edbfe0799f"
   },
-  "validation": "master + sono real do relogio. Prova no emulador verde em f7aae54f. So On Act. Teste interno autorizado pelo solicitante.",
+  "validation": "master + servico Android so Firebase (sem WebSocket) e eventos ao vivo do inbox entregues ao JS. CI de #2505 verde; build Android de validacao run 53167335304.",
   "sources": {
-    "master": "b5cb1b68fada9cc7ce8c34f5dda744050ad50d72"
+    "master": "262249f1f8a8e3450b14ad52dc95c6edbfe0799f"
   },
   "composition": {
-    "task-2492": [
-      "4428df2f929a24a80add917944518ca96636ded4",
-      "a10b81b7ea2d527cffb8362e98b47f49525f83ad",
-      "ab5872c96443a6317113b9ff3c66dda1f4797f34",
-      "18563ed61c367a98434d9e47d94b5cae74c3e15c",
-      "f7aae54fc26b76f4086e6c84d5809a8410c48763",
-      "eb2e601ee50a73b7c1d19508f4d4e5b073ef6255"
+    "task-2504": [
+      "8ab2be8081dea8e09355367aed407f2134feaef8"
     ]
   }
 }

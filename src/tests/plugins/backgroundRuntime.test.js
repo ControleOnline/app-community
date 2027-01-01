@@ -90,18 +90,47 @@ describe('background runtime phoneId', () => {
   });
 });
 
-// ui-ppc#144: the native socket has no Origin, so identify names the tenant (app domain);
-// otherwise prints queued in other tenants (Empório Jagunços) never reach the tablet.
-describe('background runtime websocket identify', () => {
+// app-community#2504: the WebSocket server is gone for good. A registration persisted by an older
+// build (TTL 7 days) or sent by another app still carried a socketUrl, and the service reconnected to it
+// every 3 s (the backoff reset on each attempt): 20 GET / per minute on api.controleonline.com.
+describe('background runtime without any WebSocket', () => {
   const service = read(`${TEMPLATES}/BackgroundRuntimeService.kt.template`);
+  const realtime = read(`${TEMPLATES}/BackgroundRuntimeFirebaseRealtime.kt.template`);
 
-  it('sends the app domain with the identify message when it is known', () => {
-    expect(service).toMatch(/internal fun buildIdentifyPayload\(registration: RuntimeRegistration\): JSONObject \{[\s\S]*?\.put\("command", "identify"\)[\s\S]*?\.put\("device", registration\.deviceId\)[\s\S]*?if \(domain\.isNotEmpty\(\)\) \{\s*payload\.put\("domain", domain\)/);
+  it('has no websocket client, identify, reconnect or backoff left', () => {
+    for (const code of [
+      'okhttp3.WebSocket',
+      'newWebSocket',
+      'WebSocketListener',
+      'buildIdentifyPayload',
+      'openSocketConnection',
+      'connectSocket(',
+      'scheduleSocketReconnect',
+      'reconnectAttempt',
+      'reconnectJob',
+      'pingInterval',
+      'hasSocket()',
+      'isSocketCapable',
+    ]) {
+      expect(service).not.toContain(code);
+    }
+    expect(realtime).not.toContain('socketUrl');
   });
 
-  it('both socket paths identify through the same payload', () => {
-    expect(service.match(/webSocket\.send\(buildIdentifyPayload\(registration\)\.toString\(\)\)/g)).toHaveLength(2);
-    expect(service).not.toMatch(/JSONObject\(\)\s*\.put\("command", "identify"\)\s*\.put\("device", registration\.deviceId\)\s*webSocket\.send/);
+  it('drops any socketUrl persisted by an older build or another app', () => {
+    // Only comments may still name it: no field, no read, no write.
+    expect(service).not.toMatch(/val socketUrl|socketUrl =|"socketUrl"/);
+    const registration = service.slice(
+      service.indexOf('internal data class RuntimeRegistration('),
+      service.indexOf('internal data class RuntimeSocketState('),
+    );
+    expect(registration).not.toMatch(/json\.opt\("socketUrl"\)/);
+    expect(registration).not.toContain('.put("socketUrl"');
+  });
+
+  it('reports Firebase as the only transport to the JS side', () => {
+    expect(service).toContain('val transport: String = "firebase",');
+    expect(service).not.toContain('transport = "websocket"');
   });
 });
 
@@ -222,12 +251,11 @@ describe('background runtime Firebase inbox', () => {
     expect(realtime).toMatch(/if \(!isConfigured\) \{[\s\S]*?Log\.w\(LOG_TAG, [\s\S]*?publish\(FirebaseRealtimeState\("unavailable"[\s\S]*?return\s*\}/);
   });
 
-  it('handles inbox items with the socket rules and removes them', () => {
+  it('handles inbox items and removes them', () => {
     expect(read('withBackgroundRuntime.js')).toContain(
       "readTemplate('BackgroundRuntimeFirebaseRealtime.kt.template', packageName)",
     );
     expect(service).toContain('firebaseRealtime.sync(desiredOwner)');
-    expect(service).toContain('messageDeduper.seen(normalizedPayload) && firebaseRealtime.isListening');
     expect(realtime).toContain('snapshot.ref.removeValue()');
   });
 
@@ -241,7 +269,7 @@ describe('background runtime Firebase inbox', () => {
       realtime.indexOf('override fun onChildAdded'),
       realtime.indexOf('override fun onChildChanged'),
     );
-    const staleCheck = handler.indexOf('isStaleInboxItem(createdAt, serverNow)');
+    const staleCheck = handler.indexOf('!shouldHandleInboxItem(live, createdAt, serverNow)');
     expect(staleCheck).toBeGreaterThan(-1);
     expect(handler.indexOf('onPayload(registration, it)')).toBeGreaterThan(staleCheck);
     expect(handler.indexOf('snapshot.ref.removeValue()')).toBeGreaterThan(
@@ -250,45 +278,70 @@ describe('background runtime Firebase inbox', () => {
     expect(handler).toContain('Log.i(LOG_TAG, "inbox item discarded as stale")');
     expect(handler).not.toMatch(/Log\.[a-z]\([^)]*payload/);
   });
+
+  // app-community#2504: an order event pushed while the listener is attached was removed as stale (no
+  // createdAt, or the tablet clock off) and never reached JS: Separação/Display waited for the 5 min reload.
+  it('applies the stale rule only to the backlog: live items are always handled', () => {
+    expect(realtime).toContain(
+      'internal fun shouldHandleInboxItem(live: Boolean, createdAt: Long?, serverNow: Long): Boolean =\n  live || !isStaleInboxItem(createdAt, serverNow)',
+    );
+    const listen = realtime.slice(
+      realtime.indexOf('private suspend fun listen('),
+      realtime.indexOf('private fun restartLater('),
+    );
+    const flag = listen.indexOf('val backlogLoaded = AtomicBoolean(false)');
+    const childAdded = listen.indexOf('override fun onChildAdded');
+    const readLive = listen.indexOf('val live = backlogLoaded.get()');
+    const executor = listen.indexOf('executor.execute {', childAdded);
+    expect(flag).toBeGreaterThan(-1);
+    expect(flag).toBeLessThan(childAdded);
+    // read on the Firebase thread, in event order, not later on the executor
+    expect(readLive).toBeGreaterThan(childAdded);
+    expect(readLive).toBeLessThan(executor);
+    const attach = listen.indexOf('reference.addChildEventListener(children)');
+    const backlogEnd = listen.indexOf('reference.addListenerForSingleValueEvent(');
+    expect(backlogEnd).toBeGreaterThan(attach);
+    expect(listen.slice(backlogEnd)).toMatch(/override fun onDataChange\(snapshot: DataSnapshot\) \{\s*backlogLoaded\.set\(true\)/);
+  });
+
+  it('forwards every handled inbox payload to the JS local event stream', () => {
+    const inbox = service.slice(
+      service.indexOf('private fun handleRealtimeInboxPayload'),
+      service.indexOf('private fun collectSocketEventSummary'),
+    );
+    expect(inbox).toContain('processEvent(current, event)');
+    expect(inbox).not.toContain('hasSocket');
+    expect(inbox.indexOf('broadcastLocalPayload(normalizedPayload)')).toBeGreaterThan(
+      inbox.lastIndexOf('processEvent(current, event)'),
+    );
+    // processEvent only notifies and drains the print queue: order events are not filtered out there.
+    const process = service.slice(service.indexOf('private fun processEvent('), service.indexOf('private fun playAlertSound('));
+    expect(process).not.toMatch(/\breturn\b/);
+  });
 });
 
-// app-community#2436: the production WebSocket is switched off; a registration without socketUrl
-// runs on the Firebase inbox alone.
+// app-community#2436, #2504: the production WebSocket is switched off; the realtime owner runs on the
+// Firebase inbox alone.
 describe('background runtime Firebase-only mode (WebSocket shutdown)', () => {
   const service = read(`${TEMPLATES}/BackgroundRuntimeService.kt.template`);
   const realtime = read(`${TEMPLATES}/BackgroundRuntimeFirebaseRealtime.kt.template`);
   const between = (text, start, end) => text.slice(text.indexOf(start), text.indexOf(end, text.indexOf(start)));
 
-  it('a registration without socketUrl can own the realtime connection', () => {
-    const capable = between(service, 'fun isRealtimeCapable(): Boolean', 'fun isSocketCapable()');
-    expect(capable).not.toContain('socketUrl.isNotEmpty() &&');
-    expect(capable).toContain('(socketUrl.isNotEmpty() || apiBaseUrl.isNotEmpty())');
+  it('a registration with api, token and device can own the realtime connection', () => {
+    const capable = between(service, 'fun isRealtimeCapable(): Boolean', 'fun isPrintCapable()');
+    expect(capable).toContain('apiBaseUrl.isNotEmpty() &&');
     expect(capable).toContain('token.isNotEmpty()');
     expect(capable).toContain('deviceId.isNotEmpty()');
-    expect(service).toContain('return isRealtimeCapable() && hasSocket()');
     const owner = between(service, 'internal fun selectSocketOwnerRegistrationCandidate', '.sortedWith(');
     expect(owner).toContain('.filter { it.isRealtimeCapable() }');
   });
 
-  it('starts Firebase for the owner and opens no websocket without socketUrl', () => {
-    const sync = between(service, 'private fun syncSocketConnection()', 'private fun useFirebaseOnly');
+  it('starts Firebase for the owner and reports its state, nothing else', () => {
+    const sync = between(service, 'private fun syncSocketConnection()', 'private fun realtimeOwner');
     expect(sync).toContain('?.takeIf { it.isRealtimeCapable() }');
-    const firebaseSync = sync.indexOf('firebaseRealtime.sync(desiredOwner)');
-    const firebaseOnly = sync.indexOf('if (!desiredOwner.hasSocket()) {\n      useFirebaseOnly(desiredOwner)\n      return\n    }');
-    expect(firebaseSync).toBeGreaterThan(-1);
-    expect(firebaseOnly).toBeGreaterThan(firebaseSync);
-    expect(sync.indexOf('openSocketConnection(desiredOwner)')).toBeGreaterThan(firebaseOnly);
-    const useFirebaseOnly = between(service, 'private fun useFirebaseOnly', 'private fun firebaseOnlyOwner');
-    expect(useFirebaseOnly).toContain('closeCurrentSocketConnection(clearOwner = true)');
-    expect(useFirebaseOnly).not.toContain('openSocketConnection');
-    expect(useFirebaseOnly).toContain('firebaseOnlySocketState(current, firebase, owner)');
-  });
-
-  it('never schedules a websocket reconnect for an owner without socketUrl', () => {
-    const reconnect = between(service, 'private fun scheduleSocketReconnect()', 'private fun closeCurrentSocketConnection');
-    const guard = reconnect.indexOf('?.hasSocket() != true) {\n      return\n    }');
-    expect(guard).toBeGreaterThan(-1);
-    expect(reconnect.indexOf('reconnectAttempt = (reconnectAttempt + 1)')).toBeGreaterThan(guard);
+    expect(sync).toContain('runCatching { firebaseRealtime.sync(desiredOwner) }');
+    expect(sync).toContain('firebaseOnlySocketState(current, firebase, desiredOwner)');
+    expect(sync).toContain('firebaseRealtime.stop()');
   });
 
   it('reports the Firebase connectivity to the JS side', () => {
@@ -299,7 +352,7 @@ describe('background runtime Firebase-only mode (WebSocket shutdown)', () => {
     expect(mapping).toContain('connected = firebase.connected');
     expect(mapping).toContain('status = firebase.status');
     expect(service).toContain('::handleFirebaseState,');
-    const handler = between(service, 'private fun handleFirebaseState', 'private fun openSocketConnection');
+    const handler = between(service, 'private fun handleFirebaseState', 'private fun handleRealtimeInboxPayload');
     expect(handler).toContain('firebaseOnlySocketState(current, state, owner)');
     expect(handler).toContain('current.copy(firebaseStatus = state.status)');
     expect(handler).toContain('if (state.connected) {\n      requestSpoolReconcile()');
@@ -307,12 +360,10 @@ describe('background runtime Firebase-only mode (WebSocket shutdown)', () => {
     expect(realtime).toContain('publish(FirebaseRealtimeState(if (online) "connected" else "disconnected"))');
   });
 
-  it('delivers every inbox event, print included, and keeps the dedupe of the dual mode', () => {
+  it('delivers every inbox event, print included, and drops inbox replays', () => {
     const inbox = between(service, 'private fun handleRealtimeInboxPayload', 'private fun collectSocketEventSummary');
     expect(inbox).toContain('messageDeduper.seen(normalizedPayload)');
     expect(inbox).toContain('processEvent(current, event)');
-    expect(inbox).toContain('if (!current.hasSocket()) {');
-    expect(service).toContain('if (messageDeduper.seen(normalizedPayload) && firebaseRealtime.isListening) {');
     expect(service).toContain('if (registration.isPrintCapable() && (store == "print" || action == "print")) {\n      requestSpoolDrain()');
   });
 
