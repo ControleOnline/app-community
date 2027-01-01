@@ -1,9 +1,9 @@
 {
-  "version": "1.10.360",
+  "version": "1.10.361",
   "rc": 1,
-  "branch": "rc/1.10.360-rc.1",
+  "branch": "rc/1.10.361-rc.1",
   "target": "master",
-  "baseMaster": "26a6e6a2f6f7ed62c04b085ef55ab3bb5618a8ea",
+  "baseMaster": "4231ea95c63bc45d5ae267f06556c71abd2adf1e",
   "baseTag": "v1.10.358",
   "tasks": [
     2492
@@ -14,17 +14,15 @@
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "26a6e6a2f6f7ed62c04b085ef55ab3bb5618a8ea"
+    "ControleOnline/app-community": "4231ea95c63bc45d5ae267f06556c71abd2adf1e"
   },
-  "validation": "master + task-2492 (relogios Bluetooth do On Act). 159 testes; sem prova em relogio real. Teste interno autorizado pelo solicitante.",
+  "validation": "master + ajustes do relogio apos o primeiro teste real (data errada, diagnostico, busca). So On Act. Teste interno autorizado pelo solicitante.",
   "sources": {
-    "master": "26a6e6a2f6f7ed62c04b085ef55ab3bb5618a8ea"
+    "master": "4231ea95c63bc45d5ae267f06556c71abd2adf1e"
   },
   "composition": {
     "task-2492": [
-      "4428df2f929a24a80add917944518ca96636ded4",
-      "a10b81b7ea2d527cffb8362e98b47f49525f83ad",
-      "ab5872c96443a6317113b9ff3c66dda1f4797f34"
+      "18563ed61c367a98434d9e47d94b5cae74c3e15c"
     ]
   }
 }
