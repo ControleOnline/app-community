@@ -1,10 +1,10 @@
 {
   "version": "1.10.366",
-  "rc": 1,
-  "branch": "rc/1.10.366-rc.1",
+  "rc": 2,
+  "branch": "rc/1.10.366-rc.2",
   "target": "master",
   "baseMaster": "054c729cc2744cf71ec5e5c8e27ae2f267d6b3ed",
-  "baseStaging": "20180096ebf4b9193c103a48a6b1a3a2354d950a",
+  "baseStaging": "511aef87a1f4517edf2a17b1491f2636619b88e2",
   "baseTag": "v1.10.364",
   "tasks": [
     170
@@ -33,5 +33,7 @@
   "preservedTasks": [
     402,
     207
-  ]
+  ],
+  "supersedes": "rc/1.10.366-rc.1",
+  "fix": "rc.1 and rc/1.10.365-rc.1 left escaped quotes (\\\"1.2.227\\\") in 8 patches/*.json lock entries, so manager:prepare failed with invalid JSON on staging deploys 53209434001 and 53212141962. rc.2 only unescapes those 19 lines; content, tasks and pins unchanged."
 }
