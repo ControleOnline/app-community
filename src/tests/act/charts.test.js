@@ -3,78 +3,40 @@ jest.mock('@env', () => ({env: {}}), {virtual: true});
 jest.mock('../../session/sessionScope', () => ({readSession: () => ({people: 7})}), {virtual: true});
 
 const {api} = require('@controleonline/ui-common/src/api');
-const {bestTotal, totalsByDay} = require('../../act/health/dailyTotals');
 const {averageByDay, byOrigin, changeOf, dailyStats, trendOf} = require('../../act/health/history');
-const {loadChart} = require('../../act/health/chartData');
+const {dayRanges, loadChart} = require('../../act/health/chartData');
 const {chartMeasure} = require('../../components/act/measures');
 const {chartTexts, emptyHint} = require('../../components/act/chartTexts');
 const {homeCards} = require('../../components/act/homeCards');
 
 const at = (day, hour = 12, minute = 0) => new Date(2026, 11, day, hour, minute).getTime();
-const clock = text => at(30, ...text.split(':').map(Number));
-const span = (value, start, end, device) => ({value, start: clock(start), end: clock(end || start), device});
-
-describe('total of a day: the same cases as HealthTotalsTest of the API', () => {
-  test.each([
-    ['day totals of two devices are never added', 6000, [span(5000, '00:00', '23:00', 1), span(6000, '00:00', '23:00', 2)]],
-    ['a day total ignores its own parts', 5000, [span(300, '08:00', '09:00', 1), span(5000, '00:00', '23:00', 1), span(200, '10:00', null, 1)]],
-    ['intervals of one device are added', 500, [span(300, '08:00', '09:00', 1), span(200, '09:00', '10:00', 1)]],
-    ['the same hour counts the highest', 700, [span(400, '08:00', '09:00', 1), span(200, '09:00', '10:00', 1), span(500, '08:00', '09:00', 2)]],
-    ['watches at different times are added', 2900, [span(1000, '08:00', '09:00', 1), span(700, '14:00', '15:00', 2), span(300, '10:00', '11:00', 1), span(900, '15:00', '16:00', 2)]],
-    ['the phone competes as a whole and loses', 1900, [span(1000, '08:00', '09:00', 1), span(900, '20:00', '21:00', 2), span(1500, '00:00', '18:00', 3)]],
-    ['the phone competes as a whole and wins', 2500, [span(1000, '08:00', '09:00', 1), span(900, '20:00', '21:00', 2), span(2500, '00:00', '18:00', 3)]],
-    ['crossing in part is not counted twice', 1100, [span(600, '08:00', '09:00', 1), span(700, '08:30', '09:30', 2), span(500, '09:00', '10:00', 1)]],
-    ['the one in the middle may win', 1200, [span(600, '08:00', '09:00', 1), span(1200, '08:30', '09:30', 2), span(500, '09:00', '10:00', 1)]],
-    ['an instant inside an hour of another is not added', 600, [span(600, '08:00', '09:00', 1), span(50, '08:20', null, 2)]],
-  ])('%s', (_, expected, spans) => expect(bestTotal(spans)).toBe(expected));
-
-  test('a night of two watches is never added', () => {
-    const night = [span(180, '00:00', '03:00', 1), span(120, '03:30', '05:30', 1), span(240, '03:10', '07:10', 2)];
-    expect(bestTotal(night, {isSleep: true})).toBe(300);
-    expect(bestTotal([])).toBeNull();
-  });
-
-  test('never more than intervals without overlap allow', () => {
-    let seed = 2497;
-    const random = (min, max) => min + ((seed = (seed * 1103515245 + 12345) % 2147483648) % (max - min + 1));
-    for (let round = 0; round < 60; round++) {
-      const spans = [];
-      [1, 2, 3].forEach(device => {
-        for (let minute = random(0, 90); minute < 400 && spans.length < 10; minute += random(60, 150)) {
-          spans.push({value: random(0, 900), start: minute * 60000, end: (minute + random(1, 59)) * 60000, device});
-        }
-      });
-      let expected = 0;
-      for (let set = 0; set < 1 << spans.length; set++) {
-        const chosen = spans.filter((_, index) => (set >> index) & 1).sort((a, b) => a.start - b.start);
-        if (chosen.every((item, index) => !index || chosen[index - 1].end <= item.start)) {
-          expected = Math.max(expected, chosen.reduce((sum, {value}) => sum + value, 0));
-        }
-      }
-      expect(bestTotal(spans)).toBe(expected);
-    }
-  });
-});
 
 describe('series per day', () => {
-  const row = (value, start, end, device = 1) => ({value, measuredAt: new Date(start).toISOString(), endAt: end && new Date(end).toISOString(), healthDevice: `/health_devices/${device}`, source: 'ble'});
-
-  test('hours become days; a night counts for the day it ends', () => {
-    expect(totalsByDay([row(300, at(2, 9), at(2, 10)), row(200, at(1, 9), at(1, 10)), row(250, at(1, 9), at(1, 10), 2)], 'steps'))
-      .toEqual([{at: at(1), value: 250}, {at: at(2), value: 300}]);
-    expect(totalsByDay([row(400, at(1, 23), at(2, 6))], 'sleep_duration')).toEqual([{at: at(2), value: 400}]);
-  });
-
   test('heart rate is the average of each day', () => {
     expect(averageByDay([{at: at(1, 8), value: 60}, {at: at(1, 20), value: 80}, {at: at(2), value: 90}]).map(({value}) => value)).toEqual([70, 90]);
   });
 
-  test('steps load whole days and nights from 18:00 of the day before', async () => {
+  test('totals per day come from the server, at most 31 days at a time, without days that have no data', async () => {
+    expect(dayRanges(at(1), at(1))).toEqual([{from: '2026-12-01', to: '2026-12-01'}]);
+    expect(dayRanges(new Date(2026, 9, 1).getTime(), at(5))).toEqual([
+      {from: '2026-10-01', to: '2026-10-31'}, {from: '2026-11-01', to: '2026-12-01'}, {from: '2026-12-02', to: '2026-12-05'},
+    ]);
+    api.fetch.mockReset();
+    api.fetch.mockResolvedValue({days: [{date: '2026-12-04', value: null}, {date: '2026-12-05', value: 8000}, {date: '2026-12-10', value: 0}]});
+    const {series} = await loadChart({type: 'steps', perDay: 'total'}, '7d', at(10, 15));
+    expect(api.fetch.mock.calls).toEqual([['health_daily_totals', {params: expect.objectContaining({type: 'steps', from: '2026-12-04', to: '2026-12-10', tz: expect.any(String)})}]]);
+    expect(series).toEqual([{at: at(5), value: 8000}, {at: at(10), value: 0}]);
+  });
+
+  test('the whole history starts on the first measurement; without one nothing else is asked', async () => {
+    api.fetch.mockReset();
+    api.fetch.mockResolvedValueOnce({member: [{measuredAt: new Date(at(3)).toISOString()}]}).mockResolvedValue({days: []});
+    await loadChart({type: 'sleep_duration', perDay: 'total'}, 'all', at(10, 15));
+    expect(api.fetch.mock.calls[1][1].params).toMatchObject({from: '2026-12-03', to: '2026-12-10'});
+    api.fetch.mockReset();
     api.fetch.mockResolvedValue({member: []});
-    await loadChart({type: 'sleep_duration', perDay: 'total'}, '7d', at(10, 15));
-    expect(new Date(api.fetch.mock.calls[0][1].params['measuredAt[after]']).getTime()).toBe(at(3, 18));
-    await loadChart({type: 'steps', perDay: 'total'}, '7d', at(10, 15));
-    expect(new Date(api.fetch.mock.calls[1][1].params['measuredAt[after]']).getTime()).toBe(at(4, 0));
+    expect((await loadChart({type: 'steps', perDay: 'total'}, 'all', at(10))).series).toEqual([]);
+    expect(api.fetch).toHaveBeenCalledTimes(1);
   });
 
   test('two origins of a calculated measure are two lines, the current one last', () => {
