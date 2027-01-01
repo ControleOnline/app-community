@@ -5,7 +5,7 @@ import {useActTheme} from './actStyles';
 import {ACT_I18N, tAct} from './i18n';
 import {formatDateTime, formatNumber} from './actFormat';
 
-export default function ActWeightHero({weight, goal, onConnect}) {
+export default function ActWeightHero({weight, goal, onConnect, onPress}) {
   const {colors, styles} = useActTheme();
 
   if (!weight) {
@@ -26,7 +26,7 @@ export default function ActWeightHero({weight, goal, onConnect}) {
   const distance = goal ? Math.abs(value - goal) : null;
 
   return (
-    <View style={styles.hero}>
+    <TouchableOpacity style={styles.hero} onPress={onPress} accessibilityRole="button">
       <Text style={styles.heroLabel}>{tAct(ACT_I18N.weight)}</Text>
       <Text style={styles.heroValue}>
         {formatNumber(value, 1)} <Text style={styles.heroUnit}>kg</Text>
@@ -43,6 +43,7 @@ export default function ActWeightHero({weight, goal, onConnect}) {
       </Text>
       <Text style={styles.heroDetail}>{`${tAct(ACT_I18N.measuredAt)} ${formatDateTime(measuredAt)}`}</Text>
       {waiting ? <Text style={styles.heroDetail}>{tAct(ACT_I18N.waitingUpload)}</Text> : null}
-    </View>
+      <Text style={[styles.heroDetail, {fontWeight: '700'}]}>{`${tAct(ACT_I18N.historyOpen)} ›`}</Text>
+    </TouchableOpacity>
   );
 }

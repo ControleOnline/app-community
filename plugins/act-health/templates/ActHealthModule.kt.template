@@ -47,6 +47,9 @@ class ActHealthModule(private val reactContext: ReactApplicationContext) :
   fun read(sinceMillis: Double, promise: Promise) =
     run(promise) { health.read(sinceMillis.toLong()).toString() }
 
+  @ReactMethod
+  fun getSources(promise: Promise) = run(promise) { health.sources().toString() }
+
   /** Shows the system permission screen; background access is a separate, later question. */
   @ReactMethod
   fun requestPermissions(background: Boolean, promise: Promise) {

@@ -44,12 +44,13 @@ export const fromHealthConnect = records =>
 
 const share = (weightKg, percent) => (percent > 0 ? round((weightKg * percent) / 100) : undefined);
 
-/** A confirmed scale reading -> API metrics. Only what the scale informed; nothing is estimated here. */
+/** A settled scale reading -> API metrics. Nothing is estimated here (see bia.js). */
 export const fromScale = (reading, {address, at = Date.now()}) => {
   const externalId = `ble:${String(address).replace(/[^0-9a-f]/gi, '').toUpperCase()}:${Math.floor(at / 1000)}`;
   const values = {
     weight: reading.weightKg,
     impedance: reading.impedance,
+    bmi: reading.bmi,
     body_fat: reading.bodyFatPercent,
     muscle_mass: reading.muscleKg ?? share(reading.weightKg, reading.musclePercent),
     lean_body_mass: reading.leanKg,

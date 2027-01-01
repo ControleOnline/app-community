@@ -18,14 +18,14 @@ const setup = () => {
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
 
-test('broadcast scale: live value, then asks to confirm the settled one', async () => {
+test('broadcast scale: live value, then ends with the settled one', async () => {
   const {session, emit, last, radio} = setup();
   await session.start();
   emit('ActScaleAdvert', okok('1b58', '24'));
   expect(last()).toMatchObject({phase: 'weighing', liveKg: 70});
   emit('ActScaleAdvert', okok('1c52', '25'));
   jest.advanceTimersByTime(3000);
-  expect(last()).toMatchObject({phase: 'confirm', reading: {weightKg: 72.5}, scale: {address: MAC}});
+  expect(last()).toMatchObject({phase: 'done', reading: {weightKg: 72.5}, scale: {address: MAC}});
   expect(radio.stopScan).toHaveBeenCalled();
 });
 
@@ -40,7 +40,7 @@ test('weighing again ignores the previous value still being broadcast', async ()
   expect(last().phase).toBe('searching');
   emit('ActScaleAdvert', okok('1c66', '25'));
   jest.advanceTimersByTime(3000);
-  expect(last()).toMatchObject({phase: 'confirm', reading: {weightKg: 72.7}});
+  expect(last()).toMatchObject({phase: 'done', reading: {weightKg: 72.7}});
 });
 
 test('connected scale: joins weight and body composition', async () => {

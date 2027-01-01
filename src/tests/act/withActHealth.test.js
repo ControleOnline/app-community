@@ -31,6 +31,7 @@ test('manifest changes are complete and repeatable', () => {
   expect(once.match(/android\.permission\.health\./g)).toHaveLength(10);
   expect(once).toContain('ACTION_SHOW_PERMISSIONS_RATIONALE');
   expect(once).toContain('neverForLocation');
+  expect(once).toContain('android.intent.category.LAUNCHER');
 });
 
 test('printer permissions stay as they were; only the search is added', () => {
