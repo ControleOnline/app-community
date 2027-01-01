@@ -56,6 +56,9 @@ jobs:
       - name: Verify background print runtime and Firebase wake-up (app-community#2339)
         run: node node_modules/jest/bin/jest.js --config='{"testEnvironment":"node","transform":{},"testPathIgnorePatterns":["/node_modules/"]}' src/tests/plugins/backgroundRuntime.test.js --runInBand
 
+      - name: Verify kiosk relaunch after self-update (app-community#2504)
+        run: node node_modules/jest/bin/jest.js --config='{"testEnvironment":"node","transform":{},"testPathIgnorePatterns":["/node_modules/"]}' src/tests/plugins/kioskMode.test.js --runInBand
+
       - name: Verify theme saves drop per-screen keys (app-community#1460)
         run: node node_modules/jest/bin/jest.js --config jest.theme.config.cjs --runInBand --runTestsByPath src/tests/theme-system/service.test.js src/tests/theme-system/editor.test.js
 
