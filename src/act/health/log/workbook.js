@@ -1,4 +1,5 @@
 import {dateOf, heading, isDay, number, plain, text} from '../import/cells';
+import {CONDITIONS, CONDITION_LABELS, conditionLine} from './conditions';
 
 // The person's own follow-up spreadsheet: one sheet per subject. Each sheet is recognized by its
 // heading, never by position; what is not recognized is named in the preview and stays out.
@@ -34,6 +35,12 @@ const two = value => String(value).padStart(2, '0');
 export const isoDay = ({year, month, day}) => `${year}-${two(month)}-${two(day)}`;
 const isEmptyRow = row => !(row || []).some(cell => text(cell));
 
+/** "35,5 contraído" -> {value: 35.5, condition: 'contraído'}; only what is written in the cell itself. */
+const withCondition = (type, written) => {
+  const [, amount, word] = plain(written).match(/^([\d.,]+)\s*(?:cm)?\s*\(?(relaxado|contraido)\)?$/) || [];
+  return amount && type in CONDITION_LABELS ? {value: number(amount), condition: CONDITIONS.find(condition => plain(condition) === word)} : null;
+};
+
 /** One record per line. Nothing written is lost: a measure that is not a number and a column we do not know go to the notes as they are. */
 const readDiary = ({rows, texts}, {index, columns, others}, today) => {
   const entries = [];
@@ -62,8 +69,11 @@ const readDiary = ({rows, texts}, {index, columns, others}, today) => {
     const measures = {};
     Object.entries(MEASURES).forEach(([type, [, min, max, label]]) => {
       if (!written(type)) return;
-      const value = number(row[columns[type]]);
-      if (value >= min && value <= max) measures[type] = Math.round(value * 100) / 100;
+      const read = withCondition(type, written(type)) || {value: number(row[columns[type]])};
+      if (read.value >= min && read.value <= max) {
+        measures[type] = Math.round(read.value * 100) / 100;
+        if (read.condition) loose.push(conditionLine(type, read.condition));
+      }
       else loose.push(`${label}: ${written(type)}`);
     });
     if (Object.keys(measures).length) entry.measures = measures;
@@ -214,6 +224,32 @@ export const readTabs = (sheets, today) =>
     }
     return {name: sheet.name, kind: 'other'};
   });
+
+const withoutLine = (notes, type) => (notes || '').split('\n').filter(line => !CONDITIONS.some(condition => line === conditionLine(type, condition))).join('\n');
+
+/**
+ * What the person changed in the preview of a record: `off` are measures kept only as text, out of the
+ * charts; `conditions` is how each tape measure was taken (null: not informed).
+ */
+export const applyChoice = (entry, {off = {}, conditions = {}} = {}) => {
+  const measures = {...entry.measures};
+  let {notes} = entry;
+  const add = line => {
+    notes = [notes, line].filter(Boolean).join('\n');
+  };
+  Object.keys(CONDITION_LABELS).forEach(type => {
+    if (!(type in conditions) || measures[type] === undefined) return;
+    notes = withoutLine(notes, type);
+    if (conditions[type]) add(conditionLine(type, conditions[type]));
+  });
+  Object.entries(MEASURES).forEach(([type, [, , , label]]) => {
+    if (!off[type] || measures[type] === undefined) return;
+    add(`${label}: ${String(measures[type]).replace('.', ',')} ${type === 'weight' ? 'kg' : 'cm'}`);
+    delete measures[type];
+  });
+  const {measures: _, notes: __, ...rest} = entry;
+  return {...rest, ...(Object.keys(measures).length ? {measures} : {}), ...(notes ? {notes} : {})};
+};
 
 /** The chosen tabs as the API expects them; plans start on the day the person informed. */
 export const toPayload = (tabs, validFrom) => ({

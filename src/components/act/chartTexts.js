@@ -3,7 +3,10 @@ import {formatDay} from './actFormat';
 import {formatMeasure} from './measures';
 import {changeOf, dailyStats} from '../../act/health/history';
 
-const ORIGINS = {ble: ACT_I18N.originScale, csv: ACT_I18N.originOkok, health_connect: ACT_I18N.originHealthConnect, manual: ACT_I18N.originManual};
+const ORIGINS = {
+  ble: ACT_I18N.originScale, csv: ACT_I18N.originOkok, health_connect: ACT_I18N.originHealthConnect, manual: ACT_I18N.originManual,
+  relaxado: ACT_I18N.conditionRelaxed, 'contraído': ACT_I18N.conditionFlexed, no_condition: ACT_I18N.conditionUnknown,
+};
 export const originLabel = source => ORIGINS[source] || ACT_I18N.originManual;
 
 const signed = (measure, value) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${formatMeasure(measure, Math.abs(value))}`;

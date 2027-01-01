@@ -2,6 +2,7 @@ import React, {useState} from 'react';
 import {Text, TextInput, TouchableOpacity, View} from 'react-native';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
 import ActButton from './ActButton';
+import ActSheetRecords from './ActSheetRecords';
 import {useActTheme} from './actStyles';
 import {planLabel} from './agendaTexts';
 import {ACT_I18N, tAct, tActWith} from './i18n';
@@ -27,7 +28,7 @@ const planTexts = ({items, left, type}, planIds, since) => [
 ];
 
 /** One card per sheet of the file: what it has, what stays out and the choice of bringing it. */
-export default function ActSheetTabs({tabs, planIds, onToggle, onConfirm, onCancel}) {
+export default function ActSheetTabs({tabs, planIds, onToggle, onChoose, onConfirm, onCancel}) {
   const {colors, styles} = useActTheme();
   const [written, setWritten] = useState('');
   const [invalid, setInvalid] = useState(false);
@@ -53,6 +54,9 @@ export default function ActSheetTabs({tabs, planIds, onToggle, onConfirm, onCanc
               <Text style={styles.listTitle}>{tAct(ACT_I18N.sheetInclude)}</Text>
             </TouchableOpacity>
           )}
+          {tab.kind === 'diary' && tab.chosen && tab.fresh.length ? (
+            <ActSheetRecords entries={tab.fresh} choices={tab.choices || {}} onChoose={(entry, change) => onChoose(tab.id, entry, change)} />
+          ) : null}
         </View>
       ))}
       {needsDate ? (

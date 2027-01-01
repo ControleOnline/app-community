@@ -37,14 +37,14 @@ function EmptyMeasure({measure, period, hasProfile, navigation, onSeeAll}) {
   );
 }
 
-function ChartNotes({chart, trend}) {
+function ChartNotes({measure, chart, trend}) {
   const {styles} = useActTheme();
   const {lines, cutAt} = chart;
   const current = lines[lines.length - 1].source;
   return (
     <>
       {lines.length > 1 ? (
-        <Text style={styles.cardDetail}>{tActWith(ACT_I18N.chartOrigins, {origin: tAct(originLabel(current))})}</Text>
+        <Text style={styles.cardDetail}>{tActWith(measure.kind === 'tape' ? ACT_I18N.chartConditions : ACT_I18N.chartOrigins, {origin: tAct(originLabel(current))})}</Text>
       ) : null}
       {lines.some(({source}) => source === 'ble') ? <Text style={styles.cardDetail}>{tAct(ACT_I18N.chartEstimate)}</Text> : null}
       {trend ? null : <Text style={styles.cardDetail}>{tAct(ACT_I18N.chartNoTrend)}</Text>}
@@ -115,7 +115,7 @@ export default function ActHistoryPage({route, navigation}) {
           <>
             {chartTexts(measure, chart, goal).map(text => <Text key={text} style={styles.cardDetail}>{text}</Text>)}
             <ActLineChart series={chart.series} lines={chart.lines} measure={measure} trend={trend} goal={goal} />
-            <ChartNotes chart={chart} trend={trend} />
+            <ChartNotes measure={measure} chart={chart} trend={trend} />
           </>
         ) : null}
         {measure.goal && goals && !goal ? (

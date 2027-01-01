@@ -76,7 +76,7 @@ function Imports({refresh}) {
 
 export default function ActAgendaImportPage({navigation}) {
   const {styles} = useActTheme();
-  const {view, openFile, toggle, confirm, cancel} = useLogImport();
+  const {view, openFile, toggle, choose, confirm, cancel} = useLogImport();
   const {step, error, result} = view;
 
   return (
@@ -90,7 +90,7 @@ export default function ActAgendaImportPage({navigation}) {
       ) : null}
       {step === 'reading' ? <ActProgress text={tAct(ACT_I18N.importReading)} /> : null}
       {step === 'sending' ? <ActProgress text={tActWith(ACT_I18N.importSending, {percent: Math.floor(view.progress * 100)})} /> : null}
-      {step === 'preview' ? <ActSheetTabs tabs={view.tabs} planIds={view.planIds} onToggle={toggle} onConfirm={confirm} onCancel={cancel} /> : null}
+      {step === 'preview' ? <ActSheetTabs tabs={view.tabs} planIds={view.planIds} onToggle={toggle} onChoose={choose} onConfirm={confirm} onCancel={cancel} /> : null}
       {step === 'stopped' ? (
         <View style={[styles.card, styles.wide, {gap: 10}]}>
           <Text style={styles.listTitle}>{tAct(ACT_I18N.importStopped)}</Text>

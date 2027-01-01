@@ -29,12 +29,14 @@ const {PDFDocument} = require('pdf-lib');
 const {api} = require('@controleonline/ui-common/src/api');
 const {pickFile} = require('../../act/health/import/pickFile');
 const {readSheets} = require('../../act/health/import/spreadsheet');
-const {readTabs, toPayload} = require('../../act/health/log/workbook');
+const {applyChoice, readTabs, toPayload} = require('../../act/health/log/workbook');
 const {daysOf, monthGrid, parseDay, splitKnown} = require('../../act/health/log/agenda');
 const {fetchLog, toChunks} = require('../../act/health/log/logApi');
 const {describeEvaluation, toEvaluations} = require('../../act/health/evaluations');
 const {buildPdf, printable} = require('../../act/health/evaluationPdf');
 const {evaluationReport} = require('../../components/act/evaluationTexts');
+const {loadChart} = require('../../act/health/chartData');
+const {conditionsIn} = require('../../act/health/log/conditions');
 const ActAgendaPage = require('../../pages/act/ActAgendaPage').default;
 const ActAgendaImportPage = require('../../pages/act/ActAgendaImportPage').default;
 const ActPlanPage = require('../../pages/act/ActPlanPage').default;
@@ -113,6 +115,34 @@ describe('spreadsheet of follow-up', () => {
     const {entries, plans} = toPayload(tabs, '2026-12-01');
     expect(entries).toHaveLength(3);
     expect(plans.map(({externalId, validTo}) => [externalId, validTo])).toContainEqual(['sheet:protocol:2026-12-01', null]);
+  });
+});
+
+describe('choices of each record', () => {
+  test('a measure left out stays as text; the condition goes to the notes and comes back', async () => {
+    const entry = {externalId: 'x', date: '2026-12-28', measures: {weight: 80.5, biceps: 36}, notes: 'dia leve'};
+    expect(applyChoice(entry)).toEqual(entry);
+    const changed = applyChoice(entry, {off: {weight: true}, conditions: {biceps: 'contraído'}});
+    expect(changed).toEqual({externalId: 'x', date: '2026-12-28', measures: {biceps: 36}, notes: 'dia leve\nBíceps: medido contraído\nPeso: 80,5 kg'});
+    expect(conditionsIn(changed.notes)).toEqual({biceps: 'contraído'});
+    expect(applyChoice(changed, {conditions: {biceps: null}}).notes).toBe('dia leve\nPeso: 80,5 kg');
+    expect(applyChoice({...entry, notes: undefined}, {off: {weight: true, biceps: true}}).measures).toBeUndefined();
+  });
+
+  test('a condition written in the cell is read; anything else is not guessed', async () => {
+    const [diary] = await tabsOf({Diário: [['Data', 'Peso (kg)', 'Bíceps (cm)', 'Coxa (cm)'], ['28/12/2026', '', '36,5 contraído', '55 de manhã']]});
+    expect(diary.entries[0]).toMatchObject({measures: {biceps: 36.5}, notes: 'Bíceps: medido contraído\nCoxa: 55 de manhã'});
+  });
+
+  test('the chart and the evaluation never compare relaxed with flexed', async () => {
+    const day = number => new Date(2026, 11, number).toISOString();
+    api.fetch.mockImplementation(async uri => (uri === 'health_log'
+      ? {total: 2, entries: [{id: 1, notes: 'Bíceps: medido relaxado'}, {id: 2, notes: 'Bíceps: medido contraído'}]}
+      : {member: [{value: 38, source: 'manual', externalId: 'log:2', measuredAt: day(20)}, {value: 35, source: 'manual', externalId: 'log:1', measuredAt: day(10)}]}));
+    const {lines} = await loadChart({type: 'biceps'}, 'all', Date.UTC(2027, 0, 1));
+    expect(lines.map(({source, points}) => [source, points.length])).toEqual([['relaxado', 1], ['contraído', 1]]);
+    const list = toEvaluations([['relaxado', 35, 10], ['contraído', 38, 20]].map(([condition, value, number]) => ({type: 'biceps', value, condition, source: 'manual', measuredAt: day(number)})));
+    expect(describeEvaluation(list, list[0].key).sections[0].lines[0]).toMatchObject({condition: 'contraído', previous: null});
   });
 });
 
@@ -226,12 +256,17 @@ describe('screens', () => {
     expect(screen.all()).toMatch(/data inválida: linha 6/);
     expect(server.posts).toHaveLength(0);
     await screen.tap('Importar esta aba', 0);
+    await screen.tap('Conferir registro por registro');
+    await screen.tap('Cintura: 90,0 cm');
+    await screen.tap('Contraído', 0);
     await screen.tap('Importar o que escolhi');
     expect(screen.all()).toContain('Informe uma data válida');
     await act(async () => screen.tree.root.findByType('TextInput').props.onChangeText('01/12/2026'));
     await screen.tap('Importar o que escolhi');
     expect(screen.all()).toContain('Pronto. Entraram: 6');
     expect(server.posts[1][1].plans.map(({type}) => type)).toEqual(['meal_plan', 'foods', 'protocol']);
+    expect(server.posts[0][1].entries[0]).toMatchObject({measures: {weight: 80.5}, notes: 'Cintura: 90 cm'});
+    expect(server.posts[0][1].entries[2].notes).toContain('Bíceps: medido contraído');
     expect(server.posts[0][1].importId).toBe(server.posts[1][1].importId);
 
     const again = await open(ActAgendaImportPage);

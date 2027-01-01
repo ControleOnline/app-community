@@ -12,11 +12,17 @@ const change = (measure, value) => {
   return `${value > 0 ? '+' : '−'}${size}`;
 };
 
+/** A record of the agenda without a time has only its day. */
+export const evaluationMoment = ({at, source}) => {
+  const date = new Date(at);
+  return source === 'manual' && !date.getHours() && !date.getMinutes() ? formatDay(at) : formatDateTime(at);
+};
+
 /** A line in words: label, value, last one, difference. Estimates carry a mark explained below. */
-export const lineTexts = ({type, value, estimate, previous, change: difference}) => {
+export const lineTexts = ({type, value, estimate, condition, previous, change: difference}) => {
   const measure = chartMeasure(type);
   return {
-    label: `${tAct(measure.label)}${estimate ? ' *' : ''}`,
+    label: `${tAct(measure.label)}${condition ? ` (${condition})` : ''}${estimate ? ' *' : ''}`,
     value: formatMeasure(measure, value),
     previous: previous ? formatMeasure(measure, previous.value) : '',
     previousDay: previous ? formatDay(previous.at) : '',
@@ -44,7 +50,7 @@ export const evaluationReport = (evaluation, name) => ({
   title: tAct(ACT_I18N.evaluationTitle),
   lines: [
     ...(name ? [name] : []),
-    `${tAct(ACT_I18N.measuredAt)} ${formatDateTime(evaluation.at)} (${formatDay(evaluation.at)})`,
+    `${tAct(ACT_I18N.measuredAt)} ${evaluationMoment(evaluation)}`,
     `${tAct(ACT_I18N.evaluationOrigin)}: ${tAct(originLabel(evaluation.source))}`,
   ],
   columns: [ACT_I18N.evaluationNow, ACT_I18N.evaluationBefore, ACT_I18N.evaluationChange].map(tAct),

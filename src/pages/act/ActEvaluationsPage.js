@@ -4,9 +4,8 @@ import {useFocusEffect} from '@react-navigation/native';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
 import ActButton from '../../components/act/ActButton';
 import {useActTheme} from '../../components/act/actStyles';
-import {formatDateTime} from '../../components/act/actFormat';
 import {originLabel} from '../../components/act/chartTexts';
-import {evaluationSummary} from '../../components/act/evaluationTexts';
+import {evaluationMoment, evaluationSummary} from '../../components/act/evaluationTexts';
 import {ACT_I18N, tAct} from '../../components/act/i18n';
 import {loadEvaluations} from '../../act/health/evaluations';
 
@@ -53,7 +52,7 @@ export default function ActEvaluationsPage({navigation}) {
           onPress={() => navigation.navigate('ActEvaluationPage', {key: item.key})}
           accessibilityRole="button">
           <Text style={{flex: 1}}>
-            <Text style={styles.listTitle}>{`${formatDateTime(item.at)}\n`}</Text>
+            <Text style={styles.listTitle}>{`${evaluationMoment(item)}\n`}</Text>
             <Text style={styles.cardDetail}>{`${evaluationSummary(item)}\n${tAct(originLabel(item.source))}`}</Text>
           </Text>
           <MaterialCommunityIcons name="chevron-right" size={22} color={colors.textMuted} />

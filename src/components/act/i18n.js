@@ -406,6 +406,14 @@ export const ACT_I18N = {
   sheetImport: {type: 'message', key: 'act_sheet_import', fallback: 'Registros: {entries} · Planos: {plans}'},
   sheetUndoAsk: {type: 'message', key: 'act_sheet_undo_ask', fallback: 'Apagar tudo desta importação, inclusive registros dela que você editou depois?'},
   sheetUndone: {type: 'message', key: 'act_sheet_undone', fallback: 'Desfeito. Registros apagados: {entries}. Planos: {plans}. Medidas: {measures}.'},
+  conditionRelaxed: {type: 'label', key: 'act_condition_relaxed', fallback: 'Relaxado'},
+  conditionFlexed: {type: 'label', key: 'act_condition_flexed', fallback: 'Contraído'},
+  conditionUnknown: {type: 'label', key: 'act_condition_unknown', fallback: 'Sem condição informada'},
+  chartConditions: {type: 'message', key: 'act_chart_conditions', fallback: 'Medidas tiradas de jeitos diferentes não se comparam. A variação e a tendência são só de: {origin}.'},
+  sheetReview: {type: 'action', key: 'act_sheet_review', fallback: 'Conferir registro por registro'},
+  sheetReviewHide: {type: 'action', key: 'act_sheet_review_hide', fallback: 'Fechar a conferência'},
+  sheetReviewHint: {type: 'message', key: 'act_sheet_review_hint', fallback: 'Medida desmarcada fica só como texto no registro e não entra nos gráficos. Diga se o bíceps e a coxa foram medidos relaxados ou contraídos.'},
+  sheetMore: {type: 'action', key: 'act_sheet_more', fallback: 'Mostrar mais registros'},
   rejectLong: {type: 'message', key: 'act_reject_long', fallback: 'texto com mais de 10.000 letras'},
 };
 

@@ -1,5 +1,7 @@
 import {fetchDailyTotals, fetchMetrics, fetchOldest} from './healthApi';
 import {PERIODS, averageByDay, byOrigin, periodStart, toSeries} from './history';
+import {CONDITION_LABELS, conditionReader} from './log/conditions';
+import {fetchLog} from './log/logApi';
 import {toIsoLocal} from './time';
 
 // A watch may send a reading every few minutes: beyond this the phone would wait too long.
@@ -47,6 +49,13 @@ const loadTotals = async (type, first, now) => {
     .map(({date, value}) => ({at: new Date(`${date}T12:00:00`).getTime(), value: Number(value)}));
 };
 
+/** For a tape measure the origin that matters is how it was taken, as written in the record. */
+const withConditions = async (type, rows) => {
+  if (!(type in CONDITION_LABELS) || !rows.length) return rows;
+  const conditionOf = conditionReader(await fetchLog());
+  return rows.map(row => ({...row, source: conditionOf({...row, type}) || 'no_condition'}));
+};
+
 /**
  * Everything the chart of a measure needs: {series, lines, from, to, cutAt}. `lines` has one line per
  * origin for what each maker calculates; `cutAt` is the first day shown when there were too many
@@ -59,7 +68,7 @@ export const loadChart = async ({type, perDay}, period, now = Date.now()) => {
   if (perDay === 'total') series = await loadTotals(type, first, now);
   else {
     const after = perDay ? first && new Date(first).toISOString() : periodStart(period, now);
-    const rows = await fetchMetrics({type, after, limit: MAX_ROWS});
+    const rows = await withConditions(type, await fetchMetrics({type, after, limit: MAX_ROWS}));
     series = toSeries(rows);
     if (perDay) series = averageByDay(series);
     if (rows.length >= MAX_ROWS) {
@@ -70,7 +79,7 @@ export const loadChart = async ({type, perDay}, period, now = Date.now()) => {
   }
   return {
     series,
-    lines: CALCULATED.has(type) ? byOrigin(series) : [{source: null, points: series}],
+    lines: CALCULATED.has(type) || type in CONDITION_LABELS ? byOrigin(series) : [{source: null, points: series}],
     from: first ?? series[0]?.at ?? now,
     to: now,
     cutAt,

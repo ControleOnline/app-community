@@ -4,9 +4,9 @@ import {useStore} from '@store';
 import {getAvatarDisplayName} from '@controleonline/ui-common/src/react/utils/userAvatar';
 import ActButton from '../../components/act/ActButton';
 import {useActTheme} from '../../components/act/actStyles';
-import {formatDateTime, formatDay} from '../../components/act/actFormat';
+import {formatDay} from '../../components/act/actFormat';
 import {originLabel} from '../../components/act/chartTexts';
-import {evaluationNotes, evaluationReport, lineTexts, sectionLabel} from '../../components/act/evaluationTexts';
+import {evaluationMoment, evaluationNotes, evaluationReport, lineTexts, sectionLabel} from '../../components/act/evaluationTexts';
 import {ACT_I18N, tAct, tActWith} from '../../components/act/i18n';
 import {buildPdf, sharePdf} from '../../act/health/evaluationPdf';
 import {describeEvaluation, loadEvaluations} from '../../act/health/evaluations';
@@ -49,7 +49,7 @@ export default function ActEvaluationPage({route}) {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.hero}>
         <Text style={styles.heroLabel}>{tAct(ACT_I18N.evaluationTitle)}</Text>
-        <Text style={[styles.heroValue, {fontSize: 24}]}>{formatDateTime(evaluation.at)}</Text>
+        <Text style={[styles.heroValue, {fontSize: 24}]}>{evaluationMoment(evaluation)}</Text>
         <Text style={styles.heroDetail}>{`${tAct(ACT_I18N.evaluationOrigin)}: ${tAct(originLabel(evaluation.source))}`}</Text>
       </View>
       {evaluation.sections.map(({id, lines}) => (

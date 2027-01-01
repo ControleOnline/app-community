@@ -3,7 +3,7 @@ import {currentPersonId} from '../healthApi';
 import {readSheets} from '../import/spreadsheet';
 import {splitKnown, today} from './agenda';
 import {fetchLog, fetchPlans, isMissing, newImportId, sendLogImport} from './logApi';
-import {readTabs, toPayload} from './workbook';
+import {applyChoice, readTabs, toPayload} from './workbook';
 
 const IDLE = {step: 'idle', error: null};
 
@@ -52,12 +52,27 @@ export function useLogImport() {
   };
 
   const toggle = id => setView(current => ({...current, tabs: current.tabs.map(tab => (tab.id === id ? {...tab, chosen: !tab.chosen} : tab))}));
+  /** `change` is {off: {weight: true}} or {conditions: {biceps: 'contraído'}} of one record. */
+  const choose = (id, externalId, change) => setView(current => ({
+    ...current,
+    tabs: current.tabs.map(tab => {
+      if (tab.id !== id) return tab;
+      const choice = tab.choices?.[externalId] || {};
+      return {
+        ...tab,
+        choices: {
+          ...tab.choices,
+          [externalId]: {off: {...choice.off, ...change.off}, conditions: {...choice.conditions, ...change.conditions}},
+        },
+      };
+    }),
+  }));
   const cancel = () => begin(IDLE);
 
   const confirm = async validFrom => {
     if (!job.current) {
       if (view.personId !== currentPersonId()) return cancel();
-      const chosen = view.tabs.filter(tab => tab.chosen).map(tab => (tab.kind === 'diary' ? {...tab, entries: tab.fresh} : tab));
+      const chosen = view.tabs.filter(tab => tab.chosen).map(tab => (tab.kind === 'diary' ? {...tab, entries: tab.fresh.map(entry => applyChoice(entry, tab.choices?.[entry.externalId]))} : tab));
       job.current = {state: {importId: newImportId(), sent: 0, created: 0, existing: 0, errors: []}, payload: toPayload(chosen, validFrom)};
     }
     const {state, payload} = job.current;
@@ -71,5 +86,5 @@ export function useLogImport() {
     }
   };
 
-  return {view, openFile, toggle, confirm, cancel};
+  return {view, openFile, toggle, choose, confirm, cancel};
 }

@@ -62,7 +62,8 @@ export const sendLogImport = async (job, {entries, plans}, onProgress = () => {}
   while (job.sent < parts.length) {
     const [uri, body] = parts[job.sent];
     const response = await api.fetch(uri, {method: 'POST', body});
-    job.created += response?.created || 0;
+    // "updated" here is a part that had arrived before the connection fell.
+    job.created += (response?.created || 0) + (response?.updated || 0);
     job.existing += response?.existing || 0;
     job.errors.push(...(response?.errors || []).map(({error}) => error));
     job.sent++;

@@ -29,6 +29,8 @@ jest.mock('../../act/health/healthApi', () => ({
   deleteMetric: jest.fn(), removeDevice: jest.fn(),
 }));
 
+jest.mock('../../act/health/log/logApi', () => ({fetchLog: jest.fn(async () => [])}));
+
 const fs = require('fs');
 const path = require('path');
 const React = require('react');
