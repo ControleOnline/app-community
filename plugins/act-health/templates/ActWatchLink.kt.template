@@ -161,6 +161,8 @@ class ActWatchLink(
     override fun onServicesDiscovered(connection: BluetoothGatt, status: Int) {
       main.post {
         if (closed) return@post
+        // Without the services a known watch would look like an unknown model.
+        if (status != BluetoothGatt.GATT_SUCCESS) return@post close(status, "services")
         main.removeCallbacks(connectTimeout)
         opened?.invoke(Result.success(connection))
         opened = null
