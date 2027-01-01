@@ -963,7 +963,7 @@ def scenario_health():
     sleep(4)
     screenshot('07b-historico-peso', 'Histórico do peso, 30 dias')
     app_back()
-    tap_text(r'sincronizar relógio')
+    tap_text(r'conectar relógio')
     wait_for(lambda n: find_text(n, r'quem gravou estes dados'), timeout=60)
     scroll_end()
     screenshot('07c-relogios', 'Quem gravou no Health Connect')

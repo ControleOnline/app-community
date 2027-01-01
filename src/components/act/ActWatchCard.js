@@ -6,7 +6,7 @@ import {reportText} from '../../act/health/watches/report';
 import ActButton from './ActButton';
 import {useActTheme} from './actStyles';
 import {ACT_I18N, tAct} from './i18n';
-import {visitText, watchDetails} from './watchTexts';
+import {historyTexts, settingTexts, visitText, watchDetails} from './watchTexts';
 
 function Link({label, onPress}) {
   const {styles} = useActTheme();
@@ -45,7 +45,7 @@ export default function ActWatchCard({watch, onRename, onRemove}) {
         )}
       </View>
       <Text style={styles.listTitle}>{visitText(watch.last)}</Text>
-      {watchDetails(watch).map(line => (
+      {[...watchDetails(watch), ...settingTexts(watch), ...historyTexts(watch)].map(line => (
         <Text key={line} style={styles.cardDetail}>{line}</Text>
       ))}
       <View style={[styles.row, {gap: 20, paddingTop: 6}]}>

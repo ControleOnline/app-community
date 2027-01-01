@@ -2,6 +2,7 @@ import {useCallback, useEffect, useRef, useState} from 'react';
 import {AppState} from 'react-native';
 import {useFocusEffect} from '@react-navigation/native';
 import {currentPersonId, fetchDevices, removeDevice, renameDevice} from '../healthApi';
+import {scheduleHourly} from '../hourlySync';
 import {requestBluetooth, watchRadio} from '../native';
 import {addWatch, listWatches, removeWatch, updateWatch} from './registry';
 import {syncWatches} from './syncWatches';
@@ -68,6 +69,7 @@ export function useWatches() {
     add: async device => {
       finder.current.stop();
       await addWatch(personId, device);
+      await scheduleHourly().catch(() => {});
       await reload();
       await read(device.address);
     },
@@ -90,6 +92,7 @@ export function useWatches() {
         const device = await onServer(address);
         if (device) await removeDevice(device.id);
         await removeWatch(personId, address);
+        await scheduleHourly().catch(() => {});
       } catch {
         setProblem('remove');
       }
