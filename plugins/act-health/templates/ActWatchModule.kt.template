@@ -1,0 +1,214 @@
+package __PACKAGE__.acthealth
+
+import android.annotation.SuppressLint
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothGatt
+import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothProfile
+import android.bluetooth.le.ScanCallback
+import android.bluetooth.le.ScanResult
+import android.bluetooth.le.ScanSettings
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import com.facebook.react.bridge.Arguments
+import com.facebook.react.bridge.Promise
+import com.facebook.react.bridge.ReactApplicationContext
+import com.facebook.react.bridge.ReactContextBaseJavaModule
+import com.facebook.react.bridge.ReactMethod
+import com.facebook.react.bridge.WritableMap
+import com.facebook.react.modules.core.DeviceEventManagerModule
+import java.util.UUID
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * Raw Bluetooth LE transport for watches, several at once. It only moves bytes: which command may be
+ * sent and what an answer means is decided in JavaScript, where it is covered by tests.
+ */
+@SuppressLint("MissingPermission")
+class ActWatchModule(private val reactContext: ReactApplicationContext) :
+  ReactContextBaseJavaModule(reactContext) {
+  private val main = Handler(Looper.getMainLooper())
+  private val links = HashMap<String, ActWatchLink>()
+  private var scanning = false
+
+  override fun getName() = "ActWatch"
+
+  private fun manager() = reactContext.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
+
+  private fun adapter() = manager()?.adapter?.takeIf { it.isEnabled }
+
+  private fun emit(event: String, body: WritableMap) {
+    if (!reactContext.hasActiveReactInstance()) return
+    reactContext.getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java).emit(event, body)
+  }
+
+  private fun hex(bytes: ByteArray?) = bytes?.joinToString("") { "%02x".format(it) } ?: ""
+
+  // Required by NativeEventEmitter.
+  @ReactMethod fun addListener(@Suppress("UNUSED_PARAMETER") name: String) = Unit
+
+  @ReactMethod fun removeListeners(@Suppress("UNUSED_PARAMETER") count: Double) = Unit
+
+  /** Runs on the main thread; a revoked permission or Bluetooth off becomes a rejection. */
+  private fun run(promise: Promise, block: () -> Unit) {
+    main.post {
+      try {
+        block()
+      } catch (error: Exception) {
+        promise.reject(if (error is SecurityException) "permission" else "bluetooth", error.message, error)
+      }
+    }
+  }
+
+  private fun settle(promise: Promise): (Result<ByteArray?>) -> Unit = { result ->
+    result.fold({ promise.resolve(hex(it)) }, { promise.reject(it.message ?: "bluetooth", it.message, it) })
+  }
+
+  private val scanCallback = object : ScanCallback() {
+    override fun onScanResult(callbackType: Int, result: ScanResult) {
+      val services = Arguments.createArray()
+      result.scanRecord?.serviceUuids?.forEach { services.pushString(it.toString()) }
+      emit("ActWatchAdvert", Arguments.createMap().apply {
+        putString("address", result.device.address)
+        putString("name", result.scanRecord?.deviceName ?: "")
+        putInt("rssi", result.rssi)
+        putArray("services", services)
+      })
+    }
+
+    override fun onScanFailed(errorCode: Int) {
+      scanning = false
+      emit("ActWatchState", Arguments.createMap().apply {
+        putString("state", "scan_failed")
+        putInt("code", errorCode)
+      })
+    }
+  }
+
+  @ReactMethod
+  fun startScan(promise: Promise) = run(promise) {
+    val scanner = adapter()?.bluetoothLeScanner
+    if (scanner == null) {
+      promise.reject("bluetooth_off", "Bluetooth is off")
+    } else {
+      if (!scanning) {
+        val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
+        scanner.startScan(null, settings, scanCallback)
+        scanning = true
+      }
+      promise.resolve(true)
+    }
+  }
+
+  private fun stopScanNow() {
+    if (!scanning) return
+    scanning = false
+    try {
+      adapter()?.bluetoothLeScanner?.stopScan(scanCallback)
+    } catch (_: SecurityException) {
+      // Permission revoked while scanning: the system already stopped it.
+    }
+  }
+
+  @ReactMethod
+  fun stopScan(promise: Promise) = run(promise) {
+    stopScanNow()
+    promise.resolve(true)
+  }
+
+  /** Paired or already connected to this phone: these do not advertise, so a scan never shows them. */
+  @ReactMethod
+  fun known(promise: Promise) = run(promise) {
+    val connected = manager()?.getConnectedDevices(BluetoothProfile.GATT).orEmpty()
+    val paired = adapter()?.bondedDevices.orEmpty()
+    val list = JSONArray()
+    (connected + paired).distinctBy { it.address }
+      .filter { it.type != BluetoothDevice.DEVICE_TYPE_CLASSIC }
+      .forEach { device ->
+        list.put(
+          JSONObject().put("address", device.address).put("name", device.name ?: "")
+            .put("connected", connected.any { it.address == device.address }),
+        )
+      }
+    promise.resolve(list.toString())
+  }
+
+  private fun describe(gatt: BluetoothGatt): String {
+    val services = JSONArray()
+    gatt.services.forEach { service ->
+      val characteristics = JSONArray()
+      service.characteristics.forEach {
+        characteristics.put(JSONObject().put("uuid", it.uuid.toString()).put("properties", it.properties))
+      }
+      services.put(JSONObject().put("uuid", service.uuid.toString()).put("characteristics", characteristics))
+    }
+    return services.toString()
+  }
+
+  /** Answers with the services of the watch. Connecting twice replaces the previous connection. */
+  @ReactMethod
+  fun connect(address: String, promise: Promise) = run(promise) {
+    val adapter = adapter()
+    if (adapter == null) {
+      promise.reject("bluetooth_off", "Bluetooth is off")
+    } else {
+      links.remove(address)?.close()
+      val link = ActWatchLink(
+        reactContext,
+        adapter.getRemoteDevice(address),
+        onData = { characteristic, value ->
+          emit("ActWatchData", Arguments.createMap().apply {
+            putString("address", address)
+            putString("characteristic", characteristic.toString())
+            putString("hex", hex(value))
+          })
+        },
+        onClosed = { closed, _ -> if (links[address] === closed) links.remove(address) },
+      )
+      links[address] = link
+      link.open { result ->
+        result.fold(
+          { promise.resolve(describe(it)) },
+          { promise.reject(it.message ?: "connect", it.message, it) },
+        )
+      }
+    }
+  }
+
+  private fun withLink(address: String, promise: Promise, block: (ActWatchLink) -> Unit) = run(promise) {
+    val link = links[address]
+    if (link == null) promise.reject("disconnected", "Not connected") else block(link)
+  }
+
+  @ReactMethod
+  fun read(address: String, service: String, characteristic: String, promise: Promise) =
+    withLink(address, promise) { it.read(UUID.fromString(service), UUID.fromString(characteristic), settle(promise)) }
+
+  @ReactMethod
+  fun subscribe(address: String, service: String, characteristic: String, promise: Promise) =
+    withLink(address, promise) { it.subscribe(UUID.fromString(service), UUID.fromString(characteristic), settle(promise)) }
+
+  @ReactMethod
+  fun write(address: String, service: String, characteristic: String, data: String, promise: Promise) =
+    withLink(address, promise) {
+      val bytes = data.chunked(2).map { pair -> pair.toInt(16).toByte() }.toByteArray()
+      it.write(UUID.fromString(service), UUID.fromString(characteristic), bytes, settle(promise))
+    }
+
+  @ReactMethod
+  fun disconnect(address: String, promise: Promise) = run(promise) {
+    links.remove(address)?.close()
+    promise.resolve(true)
+  }
+
+  override fun invalidate() {
+    main.post {
+      stopScanNow()
+      links.values.toList().forEach { it.close() }
+      links.clear()
+    }
+    super.invalidate()
+  }
+}

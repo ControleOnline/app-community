@@ -12,6 +12,8 @@ export const syncMetrics = body => api.fetch('health_metrics/sync', {method: 'PO
 export const fetchSummary = () => api.fetch('health_summary', {params: {tz: timeZone()}});
 export const fetchGoals = () => api.fetch('health_goals');
 export const saveGoals = goals => api.fetch('health_goals', {method: 'PUT', body: goals});
+export const sendDeviceReport = body => api.fetch('health_device_reports', {method: 'POST', body});
+export const renameDevice = (id, name) => api.fetch(`health_devices/${id}`, {method: 'PUT', body: {name}});
 export const removeDevice = id => api.fetch(`health_devices/${id}`, {method: 'DELETE'});
 
 const members = response => response?.member || response?.['hydra:member'] || (Array.isArray(response) ? response : []);
