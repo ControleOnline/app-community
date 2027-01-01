@@ -3,27 +3,26 @@
   "rc": 1,
   "branch": "rc/1.10.359-rc.1",
   "target": "master",
-  "baseMaster": "68e44e71e44dcd3d129c10836104684dc7a8fb77",
+  "baseMaster": "c456d6c8773f7397081f14d2c092fb0bc14b1f08",
   "baseTag": "v1.10.358",
   "tasks": [
-    2442
+    108
   ],
   "coveredIssues": [
-    "ControleOnline/app-community#2442"
+    "ControleOnline/ui-default#108"
   ],
-  "taskRepository": "ControleOnline/app-community",
+  "taskRepository": "ControleOnline/ui-default",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "dc3de7efdf76351f27492765fcd7ffcfb85cc09f"
+    "ControleOnline/app-community": "c456d6c8773f7397081f14d2c092fb0bc14b1f08"
   },
-  "validation": "master 1.10.358 + On Act (balança sem confirmação, gráfico de histórico, lista de relógios, composição corporal). Dono pediu a versão agora, sem esperar Design/UX (01/01 00:28). Conflito de package.json resolvido com a versão maior (ui-ppc 1.0.148).",
+  "validation": "master + ui-default 1.0.311 (so DefaultTable.dataUtils.js, sem remendo). Producao autorizada pelo solicitante.",
   "sources": {
-    "master": "68e44e71e44dcd3d129c10836104684dc7a8fb77",
-    "dev": "dc3de7efdf76351f27492765fcd7ffcfb85cc09f"
+    "master": "c456d6c8773f7397081f14d2c092fb0bc14b1f08"
   },
   "composition": {
-    "task-2442": [
-      "dc3de7efdf76351f27492765fcd7ffcfb85cc09f"
+    "task-108": [
+      "dcaac3106c23245ffba11376c4e1490ac225f7e5"
     ]
   }
 }
