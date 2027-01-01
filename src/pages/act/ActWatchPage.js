@@ -3,10 +3,11 @@ import {AppState, ScrollView, Switch, Text, View} from 'react-native';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
 import ActButton from '../../components/act/ActButton';
 import {useActTheme} from '../../components/act/actStyles';
+import ActWatches from '../../components/act/ActWatches';
 import {ACT_I18N, tAct} from '../../components/act/i18n';
 import {formatDateTime} from '../../components/act/actFormat';
 import {toSourceList} from '../../act/health/sources';
-import {hasHealthConnect, healthConnect} from '../../act/health/native';
+import {hasHealthConnect, hasWatches, healthConnect} from '../../act/health/native';
 import {readHourly, setHourly} from '../../act/health/hourlySync';
 import {syncWatch} from '../../act/health/watchSync';
 
@@ -101,10 +102,17 @@ export default function ActWatchPage() {
   const granted = ready && status.granted > 0;
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <View style={styles.hero}>
         <MaterialCommunityIcons name="watch-variant" size={32} color={colors.textInverse} />
-        <Text style={styles.heroLabel}>{tAct(ACT_I18N.watchIntro)}</Text>
+        <Text style={styles.heroLabel}>{tAct(ACT_I18N.watchDirectIntro)}</Text>
+      </View>
+
+      {hasWatches ? <ActWatches /> : null}
+
+      <View>
+        <Text style={styles.sectionTitle}>{tAct(ACT_I18N.fitTitle)}</Text>
+        <Text style={styles.cardDetail}>{tAct(ACT_I18N.watchIntro)}</Text>
       </View>
 
       {sdk === 'unsupported' ? <Text style={styles.listTitle}>{tAct(ACT_I18N.watchUnsupported)}</Text> : null}
@@ -115,7 +123,7 @@ export default function ActWatchPage() {
         </>
       ) : null}
       {ready && !granted ? <ActButton icon="shield-check-outline" label={tAct(ACT_I18N.watchAllow)} onPress={allow} /> : null}
-      {granted ? <ActButton icon="sync" label={tAct(ACT_I18N.syncWatch)} onPress={sync} busy={busy} /> : null}
+      {granted ? <ActButton icon="sync" label={tAct(ACT_I18N.fitSync)} onPress={sync} busy={busy} /> : null}
 
       {busy || RESULTS[result] ? (
         <View style={[styles.card, styles.wide]}>

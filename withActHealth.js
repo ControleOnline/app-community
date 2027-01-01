@@ -12,6 +12,8 @@ const TEMPLATES = [
   'ActHealthSyncWorker.kt',
   'ActHealthRationaleActivity.kt',
   'ActScaleModule.kt',
+  'ActWatchLink.kt',
+  'ActWatchModule.kt',
 ];
 
 const DEPENDENCIES = [
