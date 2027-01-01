@@ -10,6 +10,8 @@ export const currentPersonId = () => {
 
 export const syncMetrics = body => api.fetch('health_metrics/sync', {method: 'POST', body});
 export const fetchSummary = () => api.fetch('health_summary', {params: {tz: timeZone()}});
+/** Total of each day, {days: [{date, value|null}]}; `from` and `to` are YYYY-MM-DD, at most 31 days. */
+export const fetchDailyTotals = ({type, from, to}) => api.fetch('health_daily_totals', {params: {type, from, to, tz: timeZone()}});
 export const fetchGoals = () => api.fetch('health_goals');
 export const saveGoals = goals => api.fetch('health_goals', {method: 'PUT', body: goals});
 export const sendDeviceReport = body => api.fetch('health_device_reports', {method: 'POST', body});
@@ -38,6 +40,12 @@ export const fetchMetrics = async ({type, after, device, limit = Infinity}) => {
     size = size || batch.length;
     if (!batch.length || batch.length < size || rows.length >= limit) return rows;
   }
+};
+
+/** Instant of the first measurement of a type, or null. */
+export const fetchOldest = async type => {
+  const [row] = members(await api.fetch('health_metrics', {params: {type, itemsPerPage: 1, page: 1, 'order[measuredAt]': 'asc'}}));
+  return row ? new Date(row.measuredAt).getTime() : null;
 };
 
 /** The logged person's own record: name, contact and birth date, exactly as registered. */

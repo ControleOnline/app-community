@@ -65,6 +65,16 @@ class Health:
     def of(self, kind):
         return sorted((m for (name, _), m in self.metrics.items() if name == kind), key=lambda m: m['at'], reverse=True)
 
+    def daily_totals(self, kind, start, end):
+        """The highest of each day is enough here: the test app is the only one writing."""
+        zone, best = timezone(timedelta(hours=-3)), {}
+        for metric in self.of(kind):
+            day = (metric['at'].astimezone(zone) + timedelta(hours=6 if kind == 'sleep_duration' else 0)).date()
+            best[day] = max(best.get(day, 0), metric['value'])
+        first, last = (datetime.strptime(text, '%Y-%m-%d').date() for text in (start, end))
+        days = [first + timedelta(days=index) for index in range((last - first).days + 1)]
+        return {'type': kind, 'days': [{'date': day.isoformat(), 'value': best.get(day)} for day in days]}
+
     def reading(self, metric):
         return metric and {'value': metric['value'], 'measuredAt': metric['measuredAt'],
                            'device': {key: metric['device'].get(key) for key in ('id', 'name', 'kind')}}
@@ -106,6 +116,8 @@ class Health:
             if method == 'DELETE' and path.startswith('health_metrics/'):
                 self.metrics = {k: m for k, m in self.metrics.items() if str(m['id']) != path.split('/')[1]}
                 return {}
+            if path == 'health_daily_totals':
+                return self.daily_totals(*(query[name][0] for name in ('type', 'from', 'to')))
             if path == 'health_summary':
                 return self.summary()
             if path == 'health_goals':
