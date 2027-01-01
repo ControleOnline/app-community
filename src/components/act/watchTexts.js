@@ -36,15 +36,31 @@ export const settingTexts = ({settings, last}) => {
   ].filter(Boolean);
 };
 
+const plainDate = iso => iso.slice(0, 10).split('-').reverse().join('/');
+
+/** Readings stamped before the clock was set: they exist on the watch and are not stored. */
+const wrongDateText = ({wrongDate, wrongFrom, wrongTo}) => {
+  const from = wrongFrom ? plainDate(wrongFrom) : '';
+  const to = wrongTo ? plainDate(wrongTo) : '';
+  const dates = from ? ` (${tAct(ACT_I18N.dateFrom)} ${from}${to === from ? '' : ` ${tAct(ACT_I18N.until)} ${to}`})` : '';
+  return wrongDate === 1
+    ? `1 ${tAct(ACT_I18N.wrongDateOne)}${dates} ${tAct(ACT_I18N.notStoredOne)}.`
+    : `${formatNumber(wrongDate)} ${tAct(ACT_I18N.wrongDateMany)}${dates} ${tAct(ACT_I18N.notStoredMany)}.`;
+};
+
 /** What was read, how much and of when; then what came empty and what the model does not offer. */
 export const historyTexts = ({history, recognized}) => {
   if (!history) return [];
   const entries = Object.entries(history).filter(([key]) => HISTORIES[key]);
-  const names = (...states) => entries.filter(([, {state, count}]) => states.includes(state) && !(state === 'read' && count)).map(([key]) => tAct(HISTORIES[key]));
+  const names = (...states) => entries.filter(([, {state}]) => states.includes(state)).map(([key]) => tAct(HISTORIES[key]));
   const read = entries
     .filter(([, {count}]) => count > 0)
     .map(([key, {count, from, to}]) => `${tAct(HISTORIES[key])}: ${count} ${tAct(count === 1 ? ACT_I18N.reading : ACT_I18N.readings)}, ${shortDate(from)} ${tAct(ACT_I18N.until)} ${shortDate(to)}`);
   const phases = history.sleep?.phases;
+  const wrong = entries.filter(([, {wrongDate}]) => wrongDate > 0).map(([key, item]) => `${tAct(HISTORIES[key])}: ${wrongDateText(item)}`);
+  // A visit saved by 1.10.360 has no packet count: nothing can be said about why it came empty.
+  const unread = entries.filter(([, {state, packets, count, wrongDate}]) => state === 'read' && packets !== undefined && !count && !wrongDate);
+  const nameOf = ([key]) => tAct(HISTORIES[key]);
   return [
     ...read,
     phases
@@ -53,7 +69,9 @@ export const historyTexts = ({history, recognized}) => {
           .map(([label, minutes]) => `${tAct(label)} ${formatSleep(minutes)}`)
           .join(', ')})`
       : '',
-    sentence(ACT_I18N.watchNothingNew, names('read')),
+    ...wrong,
+    sentence(ACT_I18N.watchNothingKept, unread.filter(([, {packets}]) => !packets).map(nameOf)),
+    sentence(ACT_I18N.watchNoMeasures, unread.filter(([, {packets}]) => packets).map(nameOf)),
     sentence(ACT_I18N.watchCut, names('partial', 'not_stored')),
     sentence(ACT_I18N.watchNoAnswer, names('silent')),
     recognized ? tAct(ACT_I18N.watchNotOffered) : '',

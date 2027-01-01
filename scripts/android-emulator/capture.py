@@ -925,7 +925,7 @@ def scenario_health():
     tap_text(r'conectar relógio')
     screenshot('03-relogio', 'Tela do relógio, sem permissão')
     tap_text(r'procurar relógio')
-    found, _ = wait_for(lambda n: find_text(n, r'nenhum aparelho apareceu|toque no seu relógio|não conseguiu iniciar|bluetooth está desligado'), timeout=40)
+    found, _ = wait_for(lambda n: find_text(n, r'nenhum relógio reconhecido|toque no seu relógio|não conseguiu iniciar|bluetooth está desligado'), timeout=40)
     screenshot('03b-relogio-busca', f'Busca do relógio: {label(found) if found else "sem resposta"}')
     if not found:
         raise RuntimeError('the watch search did not end')
