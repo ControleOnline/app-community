@@ -33,6 +33,10 @@ export const requestBluetooth = async () => {
   return (await PermissionsAndroid.request(search)) === RESULTS.GRANTED;
 };
 
+/** Same permission, without asking: for what runs without the person. */
+export const hasBluetooth = async () =>
+  hasWatches && (Number(Platform.Version) < 31 || PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.BLUETOOTH_CONNECT));
+
 export const scaleRadio = {
   isEnabled: () => ActScale.isEnabled(),
   startScan: () => ActScale.startScan(),
@@ -52,6 +56,7 @@ export const watchRadio = {
   read: (address, service, characteristic) => ActWatch.read(address, service, characteristic),
   subscribe: (address, service, characteristic) => ActWatch.subscribe(address, service, characteristic),
   write: (address, service, characteristic, hex) => ActWatch.write(address, service, characteristic, hex),
+  requestMtu: (address, size) => ActWatch.requestMtu(address, size),
   disconnect: address => ActWatch.disconnect(address),
   listen: handlers => listenTo(ActWatch, handlers),
 };

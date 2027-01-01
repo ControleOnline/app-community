@@ -91,6 +91,9 @@ class ActWatchLink(
       }
     }, done))
 
+  fun requestMtu(size: Int, done: (Result<ByteArray?>) -> Unit) =
+    enqueue(Operation("mtu", { it.requestMtu(size) }, done))
+
   private fun enqueue(operation: Operation) {
     if (closed) {
       operation.done(Result.failure(IOException("disconnected")))
@@ -162,6 +165,10 @@ class ActWatchLink(
         opened?.invoke(Result.success(connection))
         opened = null
       }
+    }
+
+    override fun onMtuChanged(connection: BluetoothGatt, mtu: Int, status: Int) {
+      answer("mtu", status)
     }
 
     @Deprecated("Deprecated in API 33")

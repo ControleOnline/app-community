@@ -1,11 +1,11 @@
 import {decodeRead, listenable, readable} from './gattReads';
 import {createReport} from './report';
-import {
-  assertAllowed, batteryFrame, decodeBattery, decodeVersion, isAnswerTo, isUte, timeFrame, UTE, versionFrame,
-} from './ute';
+import {isUte, UTE} from './ute';
+import {createChannel} from './uteChannel';
+import {syncUte} from './uteSync';
 
-const ANSWER_MS = 3000;
 const LISTEN_MS = 8000;
+const MTU = 247; // sleep arrives in frames longer than the default 20 bytes
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -17,43 +17,22 @@ export const failureOf = error => {
 };
 
 /**
- * Visits one watch: connects, sets its clock and reads version and battery. A watch of an unknown
- * family is only read and listened to. Never throws: the result says what happened.
+ * Visits one watch: connects, sets its clock, writes the settings and reads what it kept. A watch of
+ * an unknown family is only read and listened to. Never throws: the result says what happened.
  */
-export const visitWatch = async ({radio, address, now = () => new Date(), listenMs = LISTEN_MS, answerMs = ANSWER_MS}) => {
+export const visitWatch = async ({
+  radio, address, now = () => new Date(), stepsGoal, applied, keep = async () => {}, listenMs = LISTEN_MS, answerMs, idleMs,
+}) => {
   const report = createReport(address);
   const result = {state: 'connected', recognized: false, at: now().getTime()};
-  const waiting = [];
+  const channel = createChannel({radio, address, report, answerMs, idleMs});
   const stopListening = radio.listen({
     ActWatchData: data => {
       if (data.address !== address) return;
       report.frame('in', data.characteristic, data.hex);
-      const index = waiting.findIndex(({frame}) => data.characteristic === UTE.notify && isAnswerTo(frame, data.hex));
-      if (index >= 0) waiting.splice(index, 1)[0].resolve(data.hex);
+      channel.receive(data.characteristic, data.hex);
     },
   });
-
-  // One command at a time: this family ignores a command sent before the previous answer.
-  const ask = async frame => {
-    const pending = {frame: assertAllowed(frame)};
-    const answer = new Promise(resolve => {
-      pending.resolve = resolve;
-      pending.timer = setTimeout(() => resolve(null), answerMs);
-    });
-    waiting.push(pending);
-    try {
-      report.frame('out', UTE.write, frame);
-      await radio.write(address, UTE.service, UTE.write, frame);
-      return await answer;
-    } catch (error) {
-      report.note(`write ${frame.slice(0, 2)}: ${error?.message}`);
-      return null;
-    } finally {
-      clearTimeout(pending.timer);
-      const index = waiting.indexOf(pending);
-      if (index >= 0) waiting.splice(index, 1);
-    }
-  };
 
   const listen = async ({service, characteristic}) => {
     try {
@@ -71,14 +50,8 @@ export const visitWatch = async ({radio, address, now = () => new Date(), listen
     if (result.recognized) {
       await listen({service: UTE.service, characteristic: UTE.notify});
       await listen({service: UTE.dataService, characteristic: UTE.dataNotify});
-      const clock = now();
-      const sent = timeFrame(clock);
-      result.time = (await ask(sent)) ? 'set' : 'unconfirmed';
-      result.timeAt = clock.getTime();
-      const version = decodeVersion((await ask(versionFrame())) || '');
-      if (version) result.version = version;
-      const battery = decodeBattery((await ask(batteryFrame())) || '');
-      if (battery) Object.assign(result, {battery: battery.level, charging: battery.charging});
+      const beforeHistory = () => radio.requestMtu(address, MTU).catch(error => report.note(`mtu: ${error?.message}`));
+      Object.assign(result, await syncUte({channel, address, now, stepsGoal, applied, beforeHistory, keep}));
     }
 
     for (const {service, characteristic} of readable(services)) {

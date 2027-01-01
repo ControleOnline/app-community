@@ -7,7 +7,7 @@ import {useActTheme} from '../../components/act/actStyles';
 import {ACT_I18N, tAct} from '../../components/act/i18n';
 import {formatDateTime} from '../../components/act/actFormat';
 import {currentPersonId, fetchDevices, removeDevice} from '../../act/health/healthApi';
-import {setHourly} from '../../act/health/hourlySync';
+import {scheduleHourly, setHourly} from '../../act/health/hourlySync';
 import {hasHealthConnect} from '../../act/health/native';
 import {removeWatch} from '../../act/health/watches/registry';
 
@@ -44,7 +44,10 @@ export default function ActDevicesPage({navigation}) {
       // Otherwise the next hourly sync would connect the watch again.
       if (device.provider === 'health_connect' && hasHealthConnect) await setHourly(false);
       await removeDevice(device.id);
-      if (device.provider === 'ble' && device.kind === 'watch') await removeWatch(currentPersonId(), device.identifier);
+      if (device.provider === 'ble' && device.kind === 'watch') {
+        await removeWatch(currentPersonId(), device.identifier);
+        await scheduleHourly().catch(() => {});
+      }
       await load();
     } catch {
       setMessage(tAct(ACT_I18N.saveFailed));

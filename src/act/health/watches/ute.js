@@ -12,14 +12,37 @@ export const UTE = Object.freeze({
   dataNotify: uuid16('34f2'),
 });
 
-const VERSION = 'a1';
-const BATTERY = 'a2';
 const TIME = 'a3';
-// Nothing else ever leaves the phone: the same family has reset and firmware commands.
-const ALLOWED = [VERSION, BATTERY, TIME];
+const OXYGEN_EVERY_MIN = 30;
+
+export const versionFrame = () => 'a1';
+export const batteryFrame = () => 'a2';
+/** Kilometres and a 24-hour clock. */
+export const unitsFrame = () => 'a00101';
+export const autoHeartRateFrame = () => 'f701';
+export const autoOxygenFrame = () => `340301${OXYGEN_EVERY_MIN.toString(16).padStart(4, '0')}`;
+
+// Known limits of the family; a goal outside them is not sent rather than changed.
+export const stepsGoalFrame = steps =>
+  Number.isInteger(steps) && steps >= 1000 && steps <= 30000 ? `3f0401${steps.toString(16).padStart(8, '0')}` : null;
+
+export const HISTORY = Object.freeze({steps: 'b2fa', heartRate: 'f7fa', oxygen: '34fa', sleep: '3101'});
+
+// Whole frames, not only first bytes: nothing else ever leaves the phone. The same family has reset
+// (ad), power and firmware commands, and the profile one (a9) would also overwrite screen time,
+// wrist gesture and alerts, which cannot be read back.
+const ALLOWED = [
+  /^a[12]$/,
+  /^a3[0-9a-f]{14}$/,
+  /^a00101$/,
+  /^f701$/,
+  /^34030100[0-9a-f]{2}$/,
+  /^3f04010000[0-9a-f]{4}$/,
+  ...Object.values(HISTORY).map(frame => new RegExp(`^${frame}$`)),
+];
 
 export const assertAllowed = frame => {
-  if (!ALLOWED.includes(String(frame).slice(0, 2).toLowerCase())) throw new Error('Command not allowed');
+  if (!ALLOWED.some(pattern => pattern.test(frame))) throw new Error('Command not allowed');
   return frame;
 };
 
@@ -47,10 +70,13 @@ export const timeFrame = date =>
   date.getFullYear().toString(16).padStart(4, '0') +
   [date.getMonth() + 1, date.getDate(), date.getHours(), date.getMinutes(), date.getSeconds()].map(byte).join('');
 
-export const versionFrame = () => VERSION;
-export const batteryFrame = () => BATTERY;
+// These first bytes serve several commands: the second one tells them apart.
+const SHARED = ['34', '3f', 'f7'];
 
-export const isAnswerTo = (frame, answer) => String(answer).slice(0, 2).toLowerCase() === frame.slice(0, 2);
+export const isAnswerTo = (frame, answer) => {
+  const length = SHARED.includes(frame.slice(0, 2)) ? 4 : 2;
+  return String(answer).slice(0, length).toLowerCase() === frame.slice(0, length);
+};
 
 export const decodeVersion = answer => {
   const bytes = fromHex(answer);
