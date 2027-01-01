@@ -82,8 +82,8 @@ const shown = ({direction, hex}) => {
 };
 
 const day = iso => iso.slice(0, 10);
-const countLine = ([key, {state, packets, count, empty, wrongDate, wrongFrom, wrongTo}]) =>
-  `${key}: ${state}, pacotes ${packets}, gravados ${count}, vazios ${empty}, data errada ${wrongDate}${wrongFrom ? ` (${day(wrongFrom)} a ${day(wrongTo)})` : ''}`;
+const countLine = ([key, {state, packets, count, empty, wrongDate, wrongFrom, wrongTo, short}]) =>
+  `${key}: ${state}, pacotes ${packets}, gravados ${count}, vazios ${empty}, data errada ${wrongDate}${wrongFrom ? ` (${day(wrongFrom)} a ${day(wrongTo)})` : ''}${short ? `, curtos ${short.length}` : ''}`;
 
 /** First and last of every kind, then as many of the others as fit, in the order they came. */
 const sharedFrames = frames => {

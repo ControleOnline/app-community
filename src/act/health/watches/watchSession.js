@@ -21,7 +21,7 @@ export const failureOf = error => {
  * an unknown family is only read and listened to. Never throws: the result says what happened.
  */
 export const visitWatch = async ({
-  radio, address, now = () => new Date(), stepsGoal, applied, keep = async () => {}, listenMs = LISTEN_MS, answerMs, idleMs,
+  radio, address, now = () => new Date(), stepsGoal, applied, nights, keep = async () => {}, listenMs = LISTEN_MS, answerMs, idleMs,
 }) => {
   const report = createReport(address);
   const result = {state: 'connected', recognized: false, at: now().getTime()};
@@ -51,7 +51,7 @@ export const visitWatch = async ({
       await listen({service: UTE.service, characteristic: UTE.notify});
       await listen({service: UTE.dataService, characteristic: UTE.dataNotify});
       const beforeHistory = () => radio.requestMtu(address, MTU).catch(error => report.note(`mtu: ${error?.message}`));
-      Object.assign(result, await syncUte({channel, address, now, stepsGoal, applied, beforeHistory, keep}));
+      Object.assign(result, await syncUte({channel, address, now, stepsGoal, applied, nights, beforeHistory, keep}));
     }
 
     for (const {service, characteristic} of readable(services)) {
