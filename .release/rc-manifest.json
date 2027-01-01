@@ -1,28 +1,32 @@
 {
-  "version": "1.10.363",
+  "version": "1.10.364",
   "rc": 1,
-  "branch": "rc/1.10.363-rc.1",
+  "branch": "rc/1.10.364-rc.1",
   "target": "master",
-  "baseMaster": "262249f1f8a8e3450b14ad52dc95c6edbfe0799f",
-  "baseTag": "v1.10.362",
+  "baseMaster": "fd7038c450f756f13741bcf13365107bd1668e5f",
+  "baseTag": "v1.10.363",
   "tasks": [
-    2504
+    207
   ],
   "coveredIssues": [
-    "ControleOnline/app-community#2504"
+    "ControleOnline/ui-ppc#207"
   ],
-  "taskRepository": "ControleOnline/app-community",
+  "taskRepository": "ControleOnline/ui-ppc",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "262249f1f8a8e3450b14ad52dc95c6edbfe0799f"
+    "ControleOnline/app-community": "fd7038c450f756f13741bcf13365107bd1668e5f"
   },
-  "validation": "master + servico Android so Firebase (sem WebSocket) e eventos ao vivo do inbox entregues ao JS. CI de #2505 verde; build Android de validacao run 53167335304.",
+  "validation": "master 1.10.363 + @controleonline/ui-ppc pin 1.0.148 -> 1.0.149. npm 1.0.149 (gitHead 5b601ef8) = 1.0.148 (gitHead 90ace66c, current prod pin) + only the #207 QA-fix files (useSummaryRefresh split, 500-line guard). 1.0.149 is the build QA reproduced on dev. ui-ppc has no patches/*.json locks. ui-ppc module RC: rc/1.0.150-rc.1 (PR #220).",
   "sources": {
-    "master": "262249f1f8a8e3450b14ad52dc95c6edbfe0799f"
+    "master": "fd7038c450f756f13741bcf13365107bd1668e5f"
   },
-  "composition": {
-    "task-2504": [
-      "8ab2be8081dea8e09355367aed407f2134feaef8"
-    ]
-  }
+  "modules": {
+    "@controleonline/ui-ppc": {
+      "from": "1.0.148",
+      "to": "1.0.149",
+      "gitHead": "5b601ef8",
+      "moduleRc": "rc/1.0.150-rc.1"
+    }
+  },
+  "force_deploy": true
 }
