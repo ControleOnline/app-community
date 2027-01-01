@@ -20,10 +20,15 @@ export const healthConnect = {
   status: () => json(ActHealth.getStatus()),
   requestPermissions: background => json(ActHealth.requestPermissions(Boolean(background))),
   read: since => json(ActHealth.read(since)),
+  requestHistory: () => json(ActHealth.requestHistoryPermission()),
+  readWeighings: () => json(ActHealth.readWeighings()),
   openSettings: () => ActHealth.openSettings(),
   sources: () => json(ActHealth.getSources()),
   setHourlySync: enabled => ActHealth.setHourlySync(Boolean(enabled)),
 };
+
+/** Spreadsheet sent to On Act by the sharing menu of another app; each one is delivered once. */
+export const takeSharedFile = async () => (hasHealthConnect ? json(ActHealth.takeSharedFile()) : null);
 
 export const requestBluetooth = async () => {
   // Same request as the printers; the search permission belongs to the group already accepted there.

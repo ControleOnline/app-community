@@ -24,12 +24,15 @@ test('only On Act gets the health module', () => {
 });
 
 test('manifest changes are complete and repeatable', () => {
-  const manifest = {application: [{}]};
+  const manifest = {application: [{activity: [{$: {'android:name': '.MainActivity'}}]}]};
   applyManifest(manifest);
   const once = JSON.stringify(manifest);
   expect(JSON.stringify(applyManifest(manifest))).toBe(once);
-  expect(once.match(/android\.permission\.health\./g)).toHaveLength(10);
+  expect(once.match(/android\.permission\.health\./g)).toHaveLength(11);
   expect(once).toContain('ACTION_SHOW_PERMISSIONS_RATIONALE');
+  expect(once).toContain('READ_HEALTH_DATA_HISTORY');
+  expect(once.match(/android\.intent\.action\.SEND"/g)).toHaveLength(1);
+  expect(once).toContain('application/vnd.ms-excel');
   expect(once).toContain('neverForLocation');
   expect(once).toContain('android.intent.category.LAUNCHER');
 });

@@ -23,6 +23,8 @@ class ActHealthModule(private val reactContext: ReactApplicationContext) :
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
   private val health = ActHealthConnect(reactContext)
 
+  private val shared = ActSharedFile(reactContext)
+
   override fun getName() = "ActHealth"
 
   override fun invalidate() {
@@ -48,17 +50,30 @@ class ActHealthModule(private val reactContext: ReactApplicationContext) :
     run(promise) { health.read(sinceMillis.toLong()).toString() }
 
   @ReactMethod
+  fun readWeighings(promise: Promise) = run(promise) { health.weighings().toString() }
+
+  @ReactMethod
+  fun takeSharedFile(promise: Promise) = run(promise) { shared.take()?.toString() ?: "null" }
+
+  @ReactMethod
   fun getSources(promise: Promise) = run(promise) { health.sources().toString() }
 
   /** Shows the system permission screen; background access is a separate, later question. */
   @ReactMethod
-  fun requestPermissions(background: Boolean, promise: Promise) {
+  fun requestPermissions(background: Boolean, promise: Promise) =
+    ask(if (background) setOf(ActHealthConnect.BACKGROUND_PERMISSION) else ActHealthConnect.READ_PERMISSIONS, promise)
+
+  /** Data older than 30 days: asked only when the person looks for old weighings. */
+  @ReactMethod
+  fun requestHistoryPermission(promise: Promise) =
+    ask(ActHealthConnect.WEIGHING_PERMISSIONS + ActHealthConnect.HISTORY_PERMISSION, promise)
+
+  private fun ask(wanted: Set<String>, promise: Promise) {
     val activity = reactContext.currentActivity as? ComponentActivity
     if (activity == null) {
       promise.reject("act_health", "No foreground activity")
       return
     }
-    val wanted = if (background) setOf(ActHealthConnect.BACKGROUND_PERMISSION) else ActHealthConnect.READ_PERMISSIONS
     activity.runOnUiThread {
       try {
         var launcher: ActivityResultLauncher<Set<String>>? = null

@@ -33,8 +33,13 @@ class ActHealthConnect(private val context: Context) {
     const val PROVIDER = "com.google.android.apps.healthdata"
     const val AVAILABLE = "available"
     const val BACKGROUND_PERMISSION = HealthPermission.PERMISSION_READ_HEALTH_DATA_IN_BACKGROUND
+    const val HISTORY_PERMISSION = HealthPermission.PERMISSION_READ_HEALTH_DATA_HISTORY
     private const val MAX_DAYS = 30L
     private const val PAGE = 200
+
+    /** What the search for old weighings needs, and nothing else. */
+    val WEIGHING_PERMISSIONS: Set<String> =
+      setOf(WeightRecord::class, BodyFatRecord::class).map { HealthPermission.getReadPermission(it) }.toSet()
 
     val READ_PERMISSIONS: Set<String> = listOf(
       WeightRecord::class,
@@ -65,11 +70,46 @@ class ActHealthConnect(private val context: Context) {
     val backgroundSupported = client.features.getFeatureStatus(
       HealthConnectFeatures.FEATURE_READ_HEALTH_DATA_IN_BACKGROUND,
     ) == HealthConnectFeatures.FEATURE_STATUS_AVAILABLE
+    val historySupported = client.features.getFeatureStatus(
+      HealthConnectFeatures.FEATURE_READ_HEALTH_DATA_HISTORY,
+    ) == HealthConnectFeatures.FEATURE_STATUS_AVAILABLE
     return result
+      .put("historySupported", historySupported)
+      .put("historyGranted", HISTORY_PERMISSION in granted && HealthPermission.getReadPermission(WeightRecord::class) in granted)
       .put("granted", READ_PERMISSIONS.count { it in granted })
       .put("requested", READ_PERMISSIONS.size)
       .put("backgroundSupported", backgroundSupported)
       .put("backgroundGranted", BACKGROUND_PERMISSION in granted)
+  }
+
+  /** Every weight and body fat kept in Health Connect, of any date, with the app that wrote each one. */
+  suspend fun weighings(): JSONObject {
+    val client = client()
+    val granted = client.permissionController.getGrantedPermissions()
+    val out = JSONArray()
+    val labels = HashMap<String, String?>()
+
+    suspend fun <T : Record> readAll(type: KClass<T>, name: String, time: (T) -> Instant, value: (T) -> Double) {
+      if (HealthPermission.getReadPermission(type) !in granted) return
+      var page: String? = null
+      do {
+        val response = client.readRecords(
+          ReadRecordsRequest(type, TimeRangeFilter.before(Instant.now()), ascendingOrder = false, pageSize = 1000, pageToken = page),
+        )
+        response.records.forEach { record ->
+          val origin = record.metadata.dataOrigin.packageName
+          out.put(
+            JSONObject().put("type", name).put("id", record.metadata.id).put("start", time(record).toEpochMilli())
+              .put("value", value(record)).put("origin", origin).put("app", labels.getOrPut(origin) { appLabel(origin) }),
+          )
+        }
+        page = response.pageToken
+      } while (!page.isNullOrEmpty())
+    }
+
+    readAll(WeightRecord::class, "weight", { it.time }, { it.weight.inKilograms })
+    readAll(BodyFatRecord::class, "body_fat", { it.time }, { it.percentage.value })
+    return JSONObject().put("records", out)
   }
 
   private suspend fun <T : Record> records(

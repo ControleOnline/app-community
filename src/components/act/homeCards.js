@@ -23,7 +23,7 @@ const compositionCard = composition => {
   return {value: parts[0], detail: parts.slice(1).join(' · ')};
 };
 
-/** Cards of the home from the real summary. Without a value the card says how to get one. */
+/** Cards of the home from the real summary. Without a value the card says how to get one. `chart` is the measure it opens. */
 export const homeCards = summary => {
   const today = summary?.today || {};
   const steps = valueOf(today.steps);
@@ -37,11 +37,11 @@ export const homeCards = summary => {
 
   return [
     {
-      id: 'steps', icon: 'shoe-print', label: ACT_I18N.steps,
+      id: 'steps', chart: 'steps', icon: 'shoe-print', label: ACT_I18N.steps,
       ...(known(steps) ? {value: formatNumber(steps), ...withGoal(steps, summary?.goals?.steps)} : watch),
     },
     {
-      id: 'calories', icon: 'fire', label: ACT_I18N.calories,
+      id: 'calories', chart: known(calories) && onlyActive ? 'active_calories' : 'total_calories', icon: 'fire', label: ACT_I18N.calories,
       ...(!known(calories) ? watch
         : onlyActive ? {value: formatNumber(calories), detail: tAct(ACT_I18N.activeCalories)}
         : {
@@ -51,13 +51,13 @@ export const homeCards = summary => {
           }),
     },
     {
-      id: 'sleep', icon: 'sleep', label: ACT_I18N.sleep, feature: 'sleepInsights',
+      id: 'sleep', chart: 'sleep_duration', icon: 'sleep', label: ACT_I18N.sleep, feature: 'sleepInsights',
       ...(known(sleep) ? {value: formatSleep(sleep), detail: tAct(ACT_I18N.lastNight)} : watch),
     },
     {
-      id: 'heart', icon: 'heart-pulse', label: known(resting) || !known(heart) ? ACT_I18N.heartRate : ACT_I18N.heartRateNow,
+      id: 'heart', chart: known(resting) ? 'resting_heart_rate' : 'heart_rate', icon: 'heart-pulse', label: known(resting) || !known(heart) ? ACT_I18N.heartRate : ACT_I18N.heartRateNow,
       ...(known(heart) ? {value: `${formatNumber(heart)} ${tAct(ACT_I18N.bpm)}`} : watch),
     },
-    {id: 'composition', icon: 'human', label: ACT_I18N.bodyComposition, feature: 'bodyComposition', ...compositionCard(summary?.composition)},
+    {id: 'composition', chart: 'body_fat', icon: 'human', label: ACT_I18N.bodyComposition, feature: 'bodyComposition', ...compositionCard(summary?.composition)},
   ];
 };

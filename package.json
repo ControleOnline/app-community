@@ -76,6 +76,7 @@
     "@controleonline/ui-tests": "1.0.24",
     "@controleonline/ui-translate": "1.1.69",
     "@controleonline/ui-users": "1.0.50",
+    "@e965/xlsx": "0.20.3",
     "@expo/vector-icons": "^15.0.3",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-community/datetimepicker": "8.4.4",

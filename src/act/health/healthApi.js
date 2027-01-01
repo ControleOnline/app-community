@@ -20,18 +20,23 @@ const members = response => response?.member || response?.['hydra:member'] || (A
 
 const PAGE = 500;
 
-/** Every measurement of one type since `after` (ISO, UTC), or the whole history. Newest first. */
-export const fetchMetrics = async ({type, after}) => {
+/**
+ * Measurements since `after` (ISO, UTC), or the whole history. Newest first. `type` and `device` (id)
+ * are optional filters; from `limit` rows on, the older ones are left out.
+ */
+export const fetchMetrics = async ({type, after, device, limit = Infinity}) => {
   const rows = [];
   let size = 0;
   for (let page = 1; ; page++) {
-    const params = {type, itemsPerPage: PAGE, page, 'order[measuredAt]': 'desc'};
+    const params = {itemsPerPage: PAGE, page, 'order[measuredAt]': 'desc'};
+    if (type) params.type = type;
+    if (device) params.healthDevice = device;
     if (after) params['measuredAt[after]'] = after;
     const batch = members(await api.fetch('health_metrics', {params}));
     rows.push(...batch);
     // The server may cap the page below what was asked: a page shorter than the first one is the last.
     size = size || batch.length;
-    if (!batch.length || batch.length < size) return rows;
+    if (!batch.length || batch.length < size || rows.length >= limit) return rows;
   }
 };
 
@@ -46,5 +51,7 @@ export const fetchPerson = async () => {
   ]);
   return {person, phones, emails};
 };
+
+export const deleteMetric = id => api.fetch(`health_metrics/${id}`, {method: 'DELETE'});
 
 export const fetchDevices = () => api.fetch('health_devices').then(members);

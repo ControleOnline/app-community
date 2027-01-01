@@ -11,6 +11,7 @@ const TEMPLATES = [
   'ActHealthConnect.kt',
   'ActHealthSyncWorker.kt',
   'ActHealthRationaleActivity.kt',
+  'ActSharedFile.kt',
   'ActScaleModule.kt',
   'ActWatchLink.kt',
   'ActWatchModule.kt',
@@ -33,14 +34,37 @@ const HEALTH_PERMISSIONS = [
   'READ_RESTING_HEART_RATE',
   'READ_OXYGEN_SATURATION',
   'READ_HEALTH_DATA_IN_BACKGROUND',
+  // Weighings older than 30 days, asked only when the person looks for them.
+  'READ_HEALTH_DATA_HISTORY',
 ].map(name => `android.permission.health.${name}`);
 
 const RATIONALE_ACTIVITY = '.acthealth.ActHealthRationaleActivity';
 const RATIONALE =
   'O On Act lê peso, gordura corporal, passos, calorias, sono, batimentos e oxigenação do Health Connect ' +
-  'para mostrar a sua saúde na tela inicial. Os dados ficam na sua conta e só você os vê. ' +
+  'para mostrar a sua saúde. Pesagens com mais de 30 dias só são lidas quando você pede. Os dados ficam na sua conta e só você os vê. ' +
   'Você pode tirar a permissão quando quiser, nas configurações do Health Connect.';
 const PRIVACY_LABEL = 'Ver a política de privacidade';
+
+// Spreadsheets another app may send to On Act (app-community#2497).
+const SHARED_TYPES = [
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'text/csv',
+  'text/comma-separated-values',
+];
+
+const acceptSharedFiles = application => {
+  const main = (application.activity || []).find(item => item?.$?.['android:name'] === '.MainActivity');
+  if (!main) return;
+  const send = 'android.intent.action.SEND';
+  main['intent-filter'] = main['intent-filter'] || [];
+  if (main['intent-filter'].some(filter => filter.action?.some(action => action?.$?.['android:name'] === send))) return;
+  main['intent-filter'].push({
+    action: [{$: {'android:name': send}}],
+    category: [{$: {'android:name': 'android.intent.category.DEFAULT'}}],
+    data: SHARED_TYPES.map(type => ({$: {'android:mimeType': type}})),
+  });
+};
 
 const addPermission = (manifest, attributes) => {
   const list = (manifest['uses-permission'] = manifest['uses-permission'] || []);
@@ -82,6 +106,7 @@ const applyManifest = manifest => {
 
   const application = manifest.application[0];
   application.activity = application.activity || [];
+  acceptSharedFiles(application);
   if (!application.activity.some(item => item?.$?.['android:name'] === RATIONALE_ACTIVITY)) {
     application.activity.push({
       $: {'android:name': RATIONALE_ACTIVITY, 'android:exported': 'true'},

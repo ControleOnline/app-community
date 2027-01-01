@@ -1,0 +1,69 @@
+package __PACKAGE__.acthealth
+
+import android.content.ContentResolver
+import android.content.Intent
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.core.content.IntentCompat
+import com.facebook.react.bridge.BaseActivityEventListener
+import com.facebook.react.bridge.ReactApplicationContext
+import java.io.File
+import org.json.JSONObject
+
+/**
+ * A spreadsheet sent by the sharing menu of another app. It is only copied to the cache, with a size
+ * limit: JavaScript checks it and nothing is saved before the person confirms. Any app can send
+ * here, so only content:// is accepted; a file:// address could point to On Act's own files.
+ */
+class ActSharedFile(private val context: ReactApplicationContext) {
+  companion object {
+    private const val MAX_BYTES = 5 * 1024 * 1024
+  }
+
+  private var arrived: Intent? = null
+
+  init {
+    context.addActivityEventListener(object : BaseActivityEventListener() {
+      override fun onNewIntent(intent: Intent) {
+        if (intent.action == Intent.ACTION_SEND) arrived = intent
+      }
+    })
+  }
+
+  /** Delivers a file once; null when there is none or it cannot be read. */
+  fun take(): JSONObject? {
+    val intent = arrived ?: context.currentActivity?.intent ?: return null
+    arrived = null
+    if (intent.action != Intent.ACTION_SEND) return null
+    val uri = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+    intent.removeExtra(Intent.EXTRA_STREAM)
+    if (uri == null || uri.scheme != ContentResolver.SCHEME_CONTENT) return null
+    return try {
+      copy(uri)
+    } catch (_: Exception) {
+      null
+    }
+  }
+
+  private fun copy(uri: Uri): JSONObject? {
+    val target = File(context.cacheDir, "act-shared-${System.nanoTime()}")
+    var size = 0
+    context.contentResolver.openInputStream(uri)?.use { input ->
+      target.outputStream().use { output ->
+        val buffer = ByteArray(64 * 1024)
+        while (size <= MAX_BYTES) {
+          val read = input.read(buffer)
+          if (read < 0) break
+          output.write(buffer, 0, read)
+          size += read
+        }
+      }
+    } ?: return null
+    return JSONObject().put("uri", Uri.fromFile(target).toString()).put("size", size).put("name", nameOf(uri))
+  }
+
+  private fun nameOf(uri: Uri): String? = runCatching {
+    context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+      ?.use { if (it.moveToFirst()) it.getString(0) else null }
+  }.getOrNull()
+}
