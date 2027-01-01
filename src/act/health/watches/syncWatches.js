@@ -85,7 +85,8 @@ let running = null;
  * did not answer get one more chance alone, since simultaneous connections may fail on some phones.
  */
 export const syncWatches = ({radio = watchRadio, onChange = () => {}, only, timing} = {}) => {
-  if (running) return running;
+  // A watch just registered still gets its own visit after the one in progress.
+  if (running) return only ? running.catch(() => {}).then(() => syncWatches({radio, onChange, only, timing})) : running;
   const personId = currentPersonId();
   const run = async () => {
     const watches = (await listWatches(personId)).filter(({address}) => !only || only === address);

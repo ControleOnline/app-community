@@ -190,6 +190,15 @@ describe('visiting all', () => {
     expect(radio.log.slice(0, 2)).toEqual([['connect', A], ['connect', B]]);
     expect(syncMetrics.mock.calls.map(([body]) => [body.device.identifier, body.device.handler, body.metrics.length])).toEqual([[A, 'ute', 0], [B, 'ute', 0]]);
   });
+  test('a watch registered during a visit gets its own right after', async () => {
+    await addWatch('7', {address: A});
+    const radio = fakeRadio({[A]: UTE_SERVICES, [B]: UTE_SERVICES});
+    const first = sync({radio});
+    await addWatch('7', {address: B});
+    const second = await sync({radio, only: B});
+    expect((await first).results.map(({address}) => address)).toEqual([A]);
+    expect(second.results.map(({address}) => address)).toEqual([B]);
+  });
   test('an absent watch is tried again alone and keeps what was known', async () => {
     await register();
     await updateWatch('7', B, {battery: 80, contactAt: 1});
