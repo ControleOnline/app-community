@@ -1,5 +1,6 @@
 import {round} from '../scales/bytes';
 import {toIsoLocal} from '../time';
+import {clock, dateOf, heading, isDay, number, text} from './cells';
 
 // File exported by OKOK: some lines about the person with the period ("2023-08-15 ~ 2025-03-10(573Dia)"),
 // a heading in Portuguese and one weighing per line, newest first. Its dates have no year.
@@ -32,59 +33,6 @@ const LIMITS = {
 const UNITS = {weight: 'kg', muscle_mass: 'kg', body_water_mass: 'kg', bone_mass: 'kg', lean_body_mass: 'kg', body_fat: '%', basal_metabolic_rate: 'kcal'};
 const HEADING_LINES = 20;
 const PERIOD = /(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})\s*[~～]\s*(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/;
-
-const text = cell => (cell === null || cell === undefined ? '' : String(cell).trim());
-const plain = cell =>
-  text(cell)
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase();
-
-/** "Peso(Kg)" -> {name: 'peso', unit: 'kg'} */
-const heading = cell => {
-  const [, name, unit = ''] = plain(cell).match(/^([^(（]*)(?:[(（]([^)）]*)[)）])?/) || [];
-  return {name: (name || '').replace(/\s+/g, ' ').trim(), unit: unit.trim()};
-};
-
-const number = cell => {
-  if (typeof cell === 'number') return cell;
-  const value = text(cell).replace(/\s*(kg|%|kcal)$/i, '').replace(',', '.');
-  return /^[+-]?\d+(\.\d+)?$/.test(value) ? Number(value) : NaN;
-};
-
-const fromSerial = serial => {
-  const date = new Date(Math.round((serial - 25569) * 86400) * 1000);
-  return {
-    year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate(),
-    ...(serial % 1 ? {hour: date.getUTCHours(), minute: date.getUTCMinutes()} : {}),
-  };
-};
-
-const clock = cell => {
-  if (typeof cell === 'number' && cell >= 0 && cell < 1) {
-    const minutes = Math.round(cell * 1440);
-    return {hour: Math.floor(minutes / 60), minute: minutes % 60};
-  }
-  const [, hour, minute] = text(cell).match(/(?:^|\s)(\d{1,2}):(\d{2})(?::\d{2})?$/) || [];
-  return hour !== undefined && hour < 24 && minute < 60 ? {hour: Number(hour), minute: Number(minute)} : null;
-};
-
-/** With the year when the file has it; without it, `year` stays undefined and is asked (see years.js). */
-const dateOf = cell => {
-  if (typeof cell === 'number') return cell > 20000 && cell < 100000 ? fromSerial(cell) : null;
-  const value = text(cell);
-  let match = value.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:\D|$)/);
-  if (match) return {year: Number(match[1]), month: Number(match[2]), day: Number(match[3])};
-  match = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\D|$)/);
-  if (match) return {year: Number(match[3]), month: Number(match[2]), day: Number(match[1])};
-  match = value.match(/^(\d{1,2})-(\d{1,2})$/);
-  return match ? {month: Number(match[1]), day: Number(match[2])} : null;
-};
-
-const isDay = ({year = 2024, month, day}) => {
-  const date = new Date(Date.UTC(year, month - 1, day));
-  return date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
-};
 
 const periodOf = rows => {
   for (const row of rows) {

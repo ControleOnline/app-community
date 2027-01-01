@@ -8,9 +8,12 @@ export const progressOf = (value, goal) => (goal > 0 ? Math.max(0, Math.min(1, v
 export const formatSleep = minutes =>
   `${Math.floor(minutes / 60)}${tAct(ACT_I18N.hoursShort)} ${minutes % 60}${tAct(ACT_I18N.minutesShort)}`;
 
-export const formatDateTime = iso =>
-  new Date(iso).toLocaleString('pt-BR', {weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'});
-
+/** The year only shows when it is not the current one. */
+export const formatDateTime = iso => {
+  const date = new Date(iso);
+  const year = date.getFullYear() === new Date().getFullYear() ? {} : {year: 'numeric'};
+  return date.toLocaleString('pt-BR', {weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', ...year});
+};
 
 /** Day of an instant on this phone. */
 export const formatDay = at => new Date(at).toLocaleDateString('pt-BR');

@@ -6,6 +6,11 @@ import ActWatchPage from './ActWatchPage';
 import ActGoalsPage from './ActGoalsPage';
 import ActDevicesPage from './ActDevicesPage';
 import ActHistoryPage from './ActHistoryPage';
+import ActAgendaImportPage from './ActAgendaImportPage';
+import ActAgendaPage from './ActAgendaPage';
+import ActEvaluationPage from './ActEvaluationPage';
+import ActEvaluationsPage from './ActEvaluationsPage';
+import ActPlanPage from './ActPlanPage';
 import ActImportPage from './ActImportPage';
 import {ACT_I18N, tAct} from '../../components/act/i18n';
 
@@ -25,4 +30,9 @@ export const actRoutes = [
   page('ActDevicesPage', ActDevicesPage, ACT_I18N.myDevices, true),
   page('ActHistoryPage', ActHistoryPage, ACT_I18N.myCharts, true),
   page('ActImportPage', ActImportPage, ACT_I18N.importTitle, true),
+  page('ActEvaluationsPage', ActEvaluationsPage, ACT_I18N.evaluationsTitle, true),
+  page('ActEvaluationPage', ActEvaluationPage, ACT_I18N.evaluationTitle, true),
+  page('ActAgendaPage', ActAgendaPage, ACT_I18N.agendaTitle, true),
+  page('ActAgendaImportPage', ActAgendaImportPage, ACT_I18N.agendaImport, true),
+  page('ActPlanPage', ActPlanPage, ACT_I18N.plansTitle, true),
 ];

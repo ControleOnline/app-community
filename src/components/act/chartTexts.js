@@ -71,6 +71,7 @@ const SCALE_ONLY = new Set(['bone_mass', 'visceral_fat', 'impedance']);
 /** What is missing for a measure without data, and the screen that solves it. */
 export const emptyHint = (measure, hasProfile) => {
   if (measure.kind === 'watch') return {text: tAct(ACT_I18N.emptyWatch), action: ACT_I18N.connectWatch, icon: 'watch-variant', route: 'ActWatchPage'};
+  if (measure.kind === 'tape') return {text: tAct(ACT_I18N.emptyTape), action: ACT_I18N.agendaOpen, icon: 'calendar-month', route: 'ActAgendaPage'};
   const scale = {action: ACT_I18N.openScale, icon: 'scale-bathroom', route: 'ActScalePage'};
   if (measure.type === 'weight') return {...scale, text: tAct(ACT_I18N.emptyWeight)};
   if (SCALE_ONLY.has(measure.type)) return {...scale, text: tAct(ACT_I18N.emptyScaleOnly)};

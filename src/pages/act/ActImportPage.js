@@ -1,9 +1,10 @@
 import React, {useEffect} from 'react';
-import {ActivityIndicator, ScrollView, Text, View} from 'react-native';
+import {ScrollView, Text, View} from 'react-native';
 import ActButton from '../../components/act/ActButton';
 import ActImportList from '../../components/act/ActImportList';
 import ActImportPreview from '../../components/act/ActImportPreview';
 import ActImportYears, {ActImportYear} from '../../components/act/ActImportYears';
+import ActProgress from '../../components/act/ActProgress';
 import {useActTheme} from '../../components/act/actStyles';
 import {weighings} from '../../components/act/actFormat';
 import {ACT_I18N, tAct, tActWith} from '../../components/act/i18n';
@@ -24,16 +25,6 @@ const ERRORS = {
   history_empty: ACT_I18N.importHistoryEmpty,
   history_failed: ACT_I18N.importHistoryFailed,
 };
-
-function Progress({text}) {
-  const {colors, styles} = useActTheme();
-  return (
-    <View style={[styles.card, styles.wide, styles.cardHeader]}>
-      <ActivityIndicator color={colors.primary} />
-      <Text style={[styles.listTitle, {flex: 1}]}>{text}</Text>
-    </View>
-  );
-}
 
 function Sources({onFile, onHistory}) {
   const {styles} = useActTheme();
@@ -69,9 +60,9 @@ export default function ActImportPage({route, navigation}) {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       {error ? <Text style={styles.listTitle}>{tAct(ERRORS[error])}</Text> : null}
-      {step === 'reading' ? <Progress text={tAct(ACT_I18N.importReading)} /> : null}
-      {step === 'checking' ? <Progress text={tAct(ACT_I18N.importChecking)} /> : null}
-      {step === 'sending' ? <Progress text={tActWith(ACT_I18N.importSending, {percent: Math.floor(view.progress * 100)})} /> : null}
+      {step === 'reading' ? <ActProgress text={tAct(ACT_I18N.importReading)} /> : null}
+      {step === 'checking' ? <ActProgress text={tAct(ACT_I18N.importChecking)} /> : null}
+      {step === 'sending' ? <ActProgress text={tActWith(ACT_I18N.importSending, {percent: Math.floor(view.progress * 100)})} /> : null}
       {step === 'year' ? <ActImportYear parsed={view.parsed} onYear={setNewestYear} onCancel={cancel} /> : null}
       {step === 'years' ? (
         <ActImportYears parsed={view.parsed} blocks={view.blocks} onYear={setYear} onConfirm={confirmYears} onCancel={cancel} />

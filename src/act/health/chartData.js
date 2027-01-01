@@ -6,7 +6,7 @@ import {PERIODS, averageByDay, byOrigin, periodStart, toSeries} from './history'
 export const MAX_ROWS = 20000;
 
 // Calculated by each maker in its own way: values of two origins are never compared.
-const CALCULATED = new Set([
+export const CALCULATED = new Set([
   'body_fat', 'muscle_mass', 'body_water_mass', 'lean_body_mass', 'bone_mass', 'visceral_fat', 'basal_metabolic_rate',
 ]);
 
