@@ -1,32 +1,36 @@
 {
-  "version": "1.10.364",
+  "version": "1.10.365",
   "rc": 1,
-  "branch": "rc/1.10.364-rc.1",
+  "branch": "rc/1.10.365-rc.1",
   "target": "master",
-  "baseMaster": "fd7038c450f756f13741bcf13365107bd1668e5f",
-  "baseTag": "v1.10.363",
+  "baseMaster": "054c729cc2744cf71ec5e5c8e27ae2f267d6b3ed",
+  "baseStaging": "824eb13514cc9c7e695dd39784d9f4fc16a3e991",
+  "baseTag": "v1.10.364",
   "tasks": [
-    207
+    402
   ],
   "coveredIssues": [
-    "ControleOnline/ui-ppc#207"
+    "ControleOnline/ui-common#402"
   ],
-  "taskRepository": "ControleOnline/ui-ppc",
+  "taskRepository": "ControleOnline/ui-common",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "fd7038c450f756f13741bcf13365107bd1668e5f"
+    "ControleOnline/app-community": "824eb13514cc9c7e695dd39784d9f4fc16a3e991"
   },
-  "validation": "master 1.10.363 + @controleonline/ui-ppc pin 1.0.148 -> 1.0.149. npm 1.0.149 (gitHead 5b601ef8) = 1.0.148 (gitHead 90ace66c, current prod pin) + only the #207 QA-fix files (useSummaryRefresh split, 500-line guard). 1.0.149 is the build QA reproduced on dev. ui-ppc has no patches/*.json locks. ui-ppc module RC: rc/1.0.150-rc.1 (PR #220).",
+  "validation": "staging 1.10.364 (= master, RC 1.10.364-rc.1 ui-ppc#207 preservada) + @controleonline/ui-common pin 1.2.221 -> 1.2.227. npm 1.2.227 (tag v1.2.227, rc/1.2.227-rc.1) = 1.2.221 (pin atual de prod) + so os commits de correcao da #402 (fdac1c3, 68adc61, 8f51d7c), arquivos blob-identicos ao head aceito 8f51d7c; = 1.2.225 (build do QA em dev) menos ui-common#406 (sem gates). Locks patches/*.json: so troca de versao, nenhum overlay toca arquivo alterado. Backend: api-community rc/1.10.418-rc.1 (integration 1.0.162-rc.1, migrations configs/print_server).",
   "sources": {
-    "master": "fd7038c450f756f13741bcf13365107bd1668e5f"
+    "staging": "824eb13514cc9c7e695dd39784d9f4fc16a3e991"
   },
   "modules": {
-    "@controleonline/ui-ppc": {
-      "from": "1.0.148",
-      "to": "1.0.149",
-      "gitHead": "5b601ef8",
-      "moduleRc": "rc/1.0.150-rc.1"
+    "@controleonline/ui-common": {
+      "from": "1.2.221",
+      "to": "1.2.227",
+      "moduleRc": "rc/1.2.226-rc.1",
+      "pinBuild": "rc/1.2.227-rc.1"
     }
   },
-  "force_deploy": true
+  "force_deploy": true,
+  "preservedTasks": [
+    207
+  ]
 }
