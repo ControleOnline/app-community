@@ -7,7 +7,7 @@ import com.facebook.react.uimanager.ViewManager
 
 class ActHealthPackage : ReactPackage {
   override fun createNativeModules(reactContext: ReactApplicationContext): List<NativeModule> =
-    listOf(ActHealthModule(reactContext), ActScaleModule(reactContext))
+    listOf(ActHealthModule(reactContext), ActScaleModule(reactContext), ActWatchModule(reactContext))
 
   override fun createViewManagers(reactContext: ReactApplicationContext): List<ViewManager<*, *>> = emptyList()
 }
