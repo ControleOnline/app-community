@@ -7,6 +7,7 @@ import {useActTheme} from '../../components/act/actStyles';
 import {ACT_I18N, tAct} from '../../components/act/i18n';
 import {formatDateTime} from '../../components/act/actFormat';
 import {currentPersonId, fetchDevices, removeDevice} from '../../act/health/healthApi';
+import {isImport} from '../../act/health/import/imports';
 import {scheduleHourly, setHourly} from '../../act/health/hourlySync';
 import {hasHealthConnect} from '../../act/health/native';
 import {removeWatch} from '../../act/health/watches/registry';
@@ -21,7 +22,8 @@ export default function ActDevicesPage({navigation}) {
 
   const load = useCallback(async () => {
     try {
-      setDevices(await fetchDevices());
+      // Imports have their own list, where they can be undone; removing them here would leave their data behind.
+      setDevices((await fetchDevices()).filter(device => !isImport(device)));
       setMessage('');
     } catch {
       setMessage(tAct(ACT_I18N.devicesFailed));
@@ -60,6 +62,7 @@ export default function ActDevicesPage({navigation}) {
         <ActButton icon="scale-bathroom" label={tAct(ACT_I18N.connectScale)} onPress={() => navigation.navigate('ActScalePage')} />
         <ActButton icon="watch-variant" label={tAct(ACT_I18N.connectWatch)} onPress={() => navigation.navigate('ActWatchPage')} />
       </View>
+      <ActButton quiet icon="history" label={tAct(ACT_I18N.importOpen)} onPress={() => navigation.navigate('ActImportPage')} />
       {message ? <Text style={styles.listTitle}>{message}</Text> : null}
       {!devices && !message ? <ActivityIndicator color={colors.primary} /> : null}
       {devices?.length === 0 ? <Text style={styles.cardDetail}>{tAct(ACT_I18N.noDevices)}</Text> : null}

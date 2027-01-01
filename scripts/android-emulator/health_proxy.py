@@ -29,11 +29,24 @@ class Health:
         self.metrics, self.devices, self.requests = {}, {}, []
         self.goals = {'weight': 70, 'steps': 10000, 'calories': 2200}
         self.lock = threading.Lock()
+        self.last_id = 0
+
+    def next_id(self):
+        self.last_id += 1
+        return self.last_id
+
+    def rows(self, kind, device, after):
+        found = [(name, m) for name, m in self.metrics.items() if (not kind or name[0] == kind)
+                 and (not device or str(m['device']['id']) == device)
+                 and (not after or m['at'] >= datetime.fromisoformat(after.replace('Z', '+00:00')))]
+        return [{'id': m['id'], 'type': name[0], 'value': m['value'], 'measuredAt': m['measuredAt'], 'endAt': m.get('endAt'),
+                 'externalId': name[1], 'source': m['device']['provider'], 'healthDevice': f"/health_devices/{m['device']['id']}"}
+                for name, m in sorted(found, key=lambda item: item[1]['at'], reverse=True)]
 
     def sync(self, body):
         source, now = body['device'], datetime.now(timezone.utc).isoformat()
         key = (source['provider'], source['identifier'])
-        device = self.devices.setdefault(key, {'id': len(self.devices) + 1, **source, 'active': True})
+        device = self.devices.setdefault(key, {'id': len(self.devices) + 1, **source, 'active': True, 'creationDate': now})
         device['lastSyncAt'] = now
         created = updated = 0
         errors = []
@@ -44,13 +57,23 @@ class Health:
                 continue
             name = (metric['type'], metric['externalId'])
             updated, created = (updated + 1, created) if name in self.metrics else (updated, created + 1)
-            self.metrics[name] = {**metric, 'at': stamp, 'device': device}
+            self.metrics[name] = {**metric, 'id': self.metrics[name]['id'] if name in self.metrics else self.next_id(), 'at': stamp, 'device': device}
         self.requests.append({'device': key, 'types': sorted({m['type'] for m in body['metrics']}), 'count': len(body['metrics']),
                               'created': created, 'updated': updated})
         return {'created': created, 'updated': updated, 'errors': errors, 'device': device}
 
     def of(self, kind):
         return sorted((m for (name, _), m in self.metrics.items() if name == kind), key=lambda m: m['at'], reverse=True)
+
+    def daily_totals(self, kind, start, end):
+        """The highest of each day is enough here: the test app is the only one writing."""
+        zone, best = timezone(timedelta(hours=-3)), {}
+        for metric in self.of(kind):
+            day = (metric['at'].astimezone(zone) + timedelta(hours=6 if kind == 'sleep_duration' else 0)).date()
+            best[day] = max(best.get(day, 0), metric['value'])
+        first, last = (datetime.strptime(text, '%Y-%m-%d').date() for text in (start, end))
+        days = [first + timedelta(days=index) for index in range((last - first).days + 1)]
+        return {'type': kind, 'days': [{'date': day.isoformat(), 'value': best.get(day)} for day in days]}
 
     def reading(self, metric):
         return metric and {'value': metric['value'], 'measuredAt': metric['measuredAt'],
@@ -87,10 +110,14 @@ class Health:
             if path == 'health_metrics/sync':
                 return self.sync(body)
             if method == 'GET' and path == 'health_metrics':
-                kind = query.get('type', [''])[0]
                 page = int(query.get('page', ['1'])[0])
-                rows = [{'type': kind, 'value': m['value'], 'measuredAt': m['measuredAt']} for m in self.of(kind)]
-                return {'member': rows if page == 1 else [], 'totalItems': len(rows)}
+                rows = self.rows(*(query.get(name, [''])[0] for name in ('type', 'healthDevice', 'measuredAt[after]')))
+                return {'member': rows[(page - 1) * 500:page * 500], 'totalItems': len(rows)}
+            if method == 'DELETE' and path.startswith('health_metrics/'):
+                self.metrics = {k: m for k, m in self.metrics.items() if str(m['id']) != path.split('/')[1]}
+                return {}
+            if path == 'health_daily_totals':
+                return self.daily_totals(*(query[name][0] for name in ('type', 'from', 'to')))
             if path == 'health_summary':
                 return self.summary()
             if path == 'health_goals':

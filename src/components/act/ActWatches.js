@@ -1,9 +1,9 @@
-import React from 'react';
+import React, {useState} from 'react';
 import {Linking, Text, TouchableOpacity, View} from 'react-native';
-import {MaterialCommunityIcons} from '@expo/vector-icons';
 import {useWatches} from '../../act/health/watches/useWatches';
 import ActButton from './ActButton';
 import ActWatchCard from './ActWatchCard';
+import ActWatchFound from './ActWatchFound';
 import {useActTheme} from './actStyles';
 import {ACT_I18N, tAct} from './i18n';
 
@@ -16,11 +16,13 @@ const PROBLEMS = {
 
 /** Watches connected straight to the phone by Bluetooth, each one with its own card. */
 export default function ActWatches() {
-  const {colors, styles} = useActTheme();
+  const {styles} = useActTheme();
   const {watches, search, reading, problem, read, find, cancel, add, rename, remove} = useWatches();
+  const [showOthers, setShowOthers] = useState(false);
   const searching = search.phase === 'searching';
   const registered = new Set((watches || []).map(({address}) => address));
-  const found = search.found.filter(({address}) => !registered.has(address));
+  const recognized = search.found.filter(({address, likely}) => likely || registered.has(address));
+  const others = search.found.filter(({address, likely}) => !likely && !registered.has(address));
   const warning = problem || (PROBLEMS[search.phase] ? search.phase : '');
   const showFound = searching || search.phase === 'done';
 
@@ -45,7 +47,11 @@ export default function ActWatches() {
             quiet={Boolean(watches?.length)}
             icon={searching ? 'close' : 'magnify'}
             label={tAct(searching ? ACT_I18N.watchSearchStop : ACT_I18N.watchSearch)}
-            onPress={searching ? cancel : find}
+            onPress={() => {
+              setShowOthers(false);
+              if (searching) cancel();
+              else find();
+            }}
           />
         )}
       </View>
@@ -53,23 +59,25 @@ export default function ActWatches() {
 
       {showFound && !reading ? (
         <View style={[styles.card, styles.wide]}>
-          <Text style={styles.listTitle}>{tAct(searching ? ACT_I18N.watchSearching : found.length ? ACT_I18N.watchChoose : ACT_I18N.watchNoneFound)}</Text>
-          {found.map(device => (
-            <TouchableOpacity key={device.address} style={styles.listItem} onPress={() => add(device)} accessibilityRole="button">
-              <MaterialCommunityIcons name={device.likely ? 'watch-variant' : 'bluetooth'} size={20} color={device.likely ? colors.primary : colors.textMuted} />
-              <View style={{flex: 1}}>
-                <Text style={styles.listTitle}>{device.name}</Text>
-                <Text style={styles.listMeta}>
-                  {[
-                    `…${device.address.slice(-5)}`,
-                    tAct(device.likely ? ACT_I18N.watchLikely : ACT_I18N.watchUnlikely),
-                    device.connected ? tAct(ACT_I18N.watchAlreadyConnected) : '',
-                  ].filter(Boolean).join(' · ')}
-                </Text>
-              </View>
-              <MaterialCommunityIcons name="plus" size={22} color={colors.primary} />
-            </TouchableOpacity>
+          <Text style={styles.listTitle}>
+            {tAct(recognized.length ? ACT_I18N.watchChoose : searching ? ACT_I18N.watchSearching : ACT_I18N.watchNoneFound)}
+          </Text>
+          {recognized.map(device => (
+            <ActWatchFound key={device.address} device={device} registered={registered.has(device.address)} onAdd={add} />
           ))}
+          {others.length ? (
+            <TouchableOpacity onPress={() => setShowOthers(!showOthers)} accessibilityRole="button" hitSlop={8}>
+              <Text style={styles.link}>{`${tAct(showOthers ? ACT_I18N.watchHideOthers : ACT_I18N.watchShowOthers)} (${others.length})`}</Text>
+            </TouchableOpacity>
+          ) : null}
+          {showOthers && others.length ? (
+            <>
+              <Text style={styles.cardDetail}>{tAct(ACT_I18N.watchOthersHint)}</Text>
+              {others.map(device => (
+                <ActWatchFound key={device.address} device={device} onAdd={add} />
+              ))}
+            </>
+          ) : null}
         </View>
       ) : null}
     </View>

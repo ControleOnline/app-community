@@ -7,6 +7,8 @@ import {hasScales} from '../act/health/native';
 import {isSearching} from '../act/health/scaleSync';
 import {useScaleSync} from '../act/health/useScaleSync';
 import {useWatchSync} from '../act/health/watches/useWatchSync';
+import {useSharedFile} from '../act/health/import/useSharedFile';
+import ActButton from '../components/act/ActButton';
 import ActWeightHero from '../components/act/ActWeightHero';
 import ActMetricCard from '../components/act/ActMetricCard';
 import ActDeviceActions from '../components/act/ActDeviceActions';
@@ -20,12 +22,14 @@ export default function OnActHome({navigation}) {
   const {user} = useStore('auth')?.getters || {};
   const {summary, loading, failed, reload} = useHealthSummary();
   const scale = useScaleSync({onSaved: reload});
+  useSharedFile(navigation);
   const watches = useWatchSync({onRead: reload});
   // The search runs right here; phones without the module get the screen that explains it.
   const syncScale = () => {
     if (!hasScales) return navigation.navigate('ActScalePage');
     return isSearching(scale.view.phase) ? scale.stop() : scale.start();
   };
+  const openChart = type => navigation.navigate('ActHistoryPage', {type});
   const firstName = (user ? getAvatarDisplayName(user) : '').split(' ')[0];
 
   return (
@@ -45,8 +49,9 @@ export default function OnActHome({navigation}) {
         weight={summary?.weight}
         goal={summary?.goals?.weight}
         onConnect={syncScale}
-        onPress={() => navigation.navigate('ActHistoryPage', {type: 'weight'})}
+        onPress={() => openChart('weight')}
       />
+      <ActButton quiet icon="chart-line" label={tAct(ACT_I18N.myCharts)} onPress={() => openChart('weight')} />
       <ActDeviceActions
         navigation={navigation}
         lastWatchSync={summary?.lastWatchSync}
@@ -63,10 +68,11 @@ export default function OnActHome({navigation}) {
         </TouchableOpacity>
       </View>
       <View style={styles.row}>
-        {homeCards(summary).map(({id, feature, label, empty, ...card}) => (
+        {homeCards(summary).map(({id, chart, feature, label, empty, ...card}) => (
           <ActMetricCard
             key={id}
             {...card}
+            onPress={() => openChart(chart)}
             label={tAct(label)}
             empty={empty ? tAct(empty) : ''}
             locked={Boolean(feature) && !isFeatureEnabled(feature)}

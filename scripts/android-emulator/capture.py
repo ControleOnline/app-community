@@ -897,6 +897,89 @@ def prove_hourly_sync(health):
     sleep(6)
 
 
+def prove_charts_and_import(health):
+    """From the weight chart (app-community#2497): other measures, then the .xls of OKOK in, twice, and out again."""
+    for name, slug in (('Passos', 'passos'), ('Água', 'agua-sem-dados')):
+        tap_text(name)
+        sleep(4)
+        screenshot(f'07b-grafico-{slug}', f'Gráfico: {name}')
+    fixture = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures', 'okok-exemplo.xls')
+    adb('push', fixture, '/sdcard/Download/okok-exemplo.xls')
+    before = len(health.metrics)
+
+    def choose_file(shot=False):
+        tap_text(r'escolher arquivo')
+        sleep(4)
+        nodes, _ = dump()
+        if not find_text(nodes, r'okok-exemplo'):  # the system picker may open on another folder
+            tap(find(nodes, lambda node: 'show roots' in label(node).lower()) or find_text(nodes, r'downloads'))
+            sleep(2)
+            tap_text(r'downloads')
+        tap_text(r'okok-exemplo', exact=False)
+        if not wait_for(lambda n: find_text(n, r'confira os anos'), timeout=60)[0]:
+            raise RuntimeError('the years were not shown')
+        if shot:
+            screenshot('07d-importar-anos', 'Anos do arquivo, para conferir')
+        scroll_end()
+        tap_text(r'os anos estão certos', timeout=60)
+
+    scroll_end()
+    tap_text(r'trazer pesagens antigas')
+    screenshot('07d-importar', 'Importar pesagens antigas')
+    choose_file(shot=True)
+    wait_for(lambda n: find_text(n, r'o que vai entrar'), timeout=60)
+    screenshot('07e-importar-previa', 'Prévia da importação')
+    scroll_end()
+    screenshot('07e-importar-previa-fim', 'Prévia da importação, fim')
+    if len(health.metrics) != before:
+        raise RuntimeError('the import saved something before the confirmation')
+    tap_text(r'importar 35 pesagens')
+    if not wait_for(lambda n: find_text(n, r'pronto: 35 pesagens'), timeout=90)[0]:
+        raise RuntimeError('the import did not finish')
+    imported = len(health.metrics)
+    tap_text(r'ver o gráfico')
+    sleep(5)
+    screenshot('07f-grafico-importado', 'Peso com o histórico do OKOK, todo o período')
+    tap_text('Gordura')
+    sleep(5)
+    screenshot('07f-grafico-gordura', 'Gordura: origem OKOK e outra origem')
+    scroll_end()
+    tap_text(r'trazer pesagens antigas')
+    choose_file()
+    if not wait_for(lambda n: find_text(n, r'nada novo para importar'), timeout=60)[0]:
+        raise RuntimeError('the same file was offered again')
+    screenshot('07g-importar-de-novo', 'O mesmo arquivo de novo: nada entra')
+    scroll_end()
+    tap_text(r'cancelar')
+    scroll_end()
+    tap_text(r'desfazer')
+    wait_for(lambda n: find_text(n, r'apagar 35 pesagens'), timeout=30)
+    scroll_end()
+    screenshot('07h-desfazer', 'Pergunta antes de desfazer')
+    tap_text(r'apagar')
+    if not wait_for(lambda n: find_text(n, r'desfeito.*35 pesagens'), timeout=90)[0] or len(health.metrics) != before:
+        raise RuntimeError(f'the undo left {len(health.metrics) - before} readings of the import')
+    screenshot('07i-desfeito', 'Importação desfeita')
+    state['notes'].append(f'OKOK file: {imported - before} readings in, none repeated on the second time, all out with the undo')
+
+    width, height = screen_size()
+    shell(f'input swipe {width // 2} {int(height * 0.3)} {width // 2} {int(height * 0.9)} 200')
+    sleep(2)
+    tap_text(r'buscar pesagens antigas')
+    answers = r'o que vai entrar|nada novo para importar|ainda não entrega|não foi possível|só entrega'
+    found, _ = wait_for(lambda n: find_text(n, answers) or find_text(n, r'allow', exact=True), timeout=60)
+    if found and label(found).lower() == 'allow':
+        screenshot('07j-permissao-historico', 'Permissão de dados antigos')
+        tap(found)
+        found, _ = wait_for(lambda n: find_text(n, answers), timeout=60)
+    screenshot('07j-historico-health-connect', f'Pesagens antigas do Health Connect: {label(found) if found else "sem resposta"}')
+    if not found or 'não foi possível' in label(found).lower():
+        raise RuntimeError(f'the old weighings of Health Connect ended with: {label(found) if found else "nothing"}')
+    state['notes'].append(f'Old weighings of Health Connect: {label(found)}')
+    app_back()
+    app_back()
+
+
 def scenario_health():
     from health_proxy import start
     health = start(os.environ['PROXY_API'], 'https://api.controleonline.com', 'act.controleonline.com')
@@ -925,7 +1008,7 @@ def scenario_health():
     tap_text(r'conectar relógio')
     screenshot('03-relogio', 'Tela do relógio, sem permissão')
     tap_text(r'procurar relógio')
-    found, _ = wait_for(lambda n: find_text(n, r'nenhum aparelho apareceu|toque no seu relógio|não conseguiu iniciar|bluetooth está desligado'), timeout=40)
+    found, _ = wait_for(lambda n: find_text(n, r'nenhum relógio reconhecido|toque no seu relógio|não conseguiu iniciar|bluetooth está desligado'), timeout=40)
     screenshot('03b-relogio-busca', f'Busca do relógio: {label(found) if found else "sem resposta"}')
     if not found:
         raise RuntimeError('the watch search did not end')
@@ -962,7 +1045,7 @@ def scenario_health():
     wait_for(lambda n: find_text(n, r'30 dias'), timeout=30)
     sleep(4)
     screenshot('07b-historico-peso', 'Histórico do peso, 30 dias')
-    app_back()
+    prove_charts_and_import(health)
     tap_text(r'conectar relógio')
     wait_for(lambda n: find_text(n, r'quem gravou estes dados'), timeout=60)
     scroll_end()

@@ -1,14 +1,14 @@
 import React from 'react';
-import {Text, View} from 'react-native';
+import {Text, TouchableOpacity, View} from 'react-native';
 import {MaterialCommunityIcons} from '@expo/vector-icons';
 import {useActTheme} from './actStyles';
 import {ACT_I18N, tAct} from './i18n';
 
-export default function ActMetricCard({icon, label, value, detail, extra, progress, empty = '', locked = false}) {
+export default function ActMetricCard({icon, label, value, detail, extra, progress, empty = '', locked = false, onPress}) {
   const {colors, styles} = useActTheme();
 
   return (
-    <View style={styles.card}>
+    <TouchableOpacity style={styles.card} onPress={onPress} disabled={locked || !onPress} accessibilityRole={onPress ? 'button' : undefined}>
       <View style={styles.cardHeader}>
         <View style={styles.iconBubble}>
           <MaterialCommunityIcons name={icon} size={18} color={colors.primary} />
@@ -28,6 +28,6 @@ export default function ActMetricCard({icon, label, value, detail, extra, progre
           <View style={[styles.fill, {width: `${Math.round(progress * 100)}%`}]} />
         </View>
       ) : null}
-    </View>
+    </TouchableOpacity>
   );
 }

@@ -6,6 +6,7 @@ import ActWatchPage from './ActWatchPage';
 import ActGoalsPage from './ActGoalsPage';
 import ActDevicesPage from './ActDevicesPage';
 import ActHistoryPage from './ActHistoryPage';
+import ActImportPage from './ActImportPage';
 import {ACT_I18N, tAct} from '../../components/act/i18n';
 
 const page = (name, component, title, headerBackVisible) => ({
@@ -22,5 +23,6 @@ export const actRoutes = [
   page('ActWatchPage', ActWatchPage, ACT_I18N.watchTitle, true),
   page('ActGoalsPage', ActGoalsPage, ACT_I18N.goalsTitle, true),
   page('ActDevicesPage', ActDevicesPage, ACT_I18N.myDevices, true),
-  page('ActHistoryPage', ActHistoryPage, ACT_I18N.historyTitle, true),
+  page('ActHistoryPage', ActHistoryPage, ACT_I18N.myCharts, true),
+  page('ActImportPage', ActImportPage, ACT_I18N.importTitle, true),
 ];

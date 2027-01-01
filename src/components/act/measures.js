@@ -1,9 +1,9 @@
 import {ACT_I18N, tAct} from './i18n';
-import {formatNumber} from './actFormat';
+import {formatNumber, formatSleep} from './actFormat';
 
 // One entry per measurement type of the API: label, unit, decimals and the field of a scale reading.
 export const MEASURES = [
-  {type: 'weight', label: ACT_I18N.measureWeight, unit: 'kg', digits: 1, field: 'weightKg'},
+  {type: 'weight', label: ACT_I18N.measureWeight, unit: 'kg', digits: 1, field: 'weightKg', goal: 'weight'},
   {type: 'bmi', label: ACT_I18N.measureBmi, unit: '', digits: 1, field: 'bmi'},
   {type: 'body_fat', label: ACT_I18N.measureBodyFat, unit: '%', digits: 1, field: 'bodyFatPercent'},
   {type: 'muscle_mass', label: ACT_I18N.measureMuscle, unit: 'kg', digits: 1, field: 'muscleKg'},
@@ -15,8 +15,25 @@ export const MEASURES = [
   {type: 'impedance', label: ACT_I18N.measureImpedance, unit: 'Ω', digits: 0, field: 'impedance'},
 ];
 
-export const formatMeasure = ({unit, digits}, value) =>
-  `${formatNumber(value, digits)}${unit === '%' || !unit ? unit : ` ${unit}`}`;
+// What a watch or the phone counts all day: the chart has one point per day, the total or the average.
+const ACTIVITY = [
+  {type: 'steps', label: ACT_I18N.steps, unit: '', digits: 0, perDay: 'total', goal: 'steps'},
+  {type: 'total_calories', label: ACT_I18N.calories, unit: 'kcal', digits: 0, perDay: 'total', goal: 'calories'},
+  {type: 'active_calories', label: ACT_I18N.measureActiveCalories, unit: 'kcal', digits: 0, perDay: 'total'},
+  {type: 'heart_rate', label: ACT_I18N.heartRateNow, unit: 'bpm', digits: 0, perDay: 'average'},
+  {type: 'resting_heart_rate', label: ACT_I18N.heartRate, unit: 'bpm', digits: 0, perDay: 'average'},
+  {type: 'sleep_duration', label: ACT_I18N.sleep, perDay: 'total', format: minutes => formatSleep(Math.round(minutes))},
+  {type: 'oxygen_saturation', label: ACT_I18N.oxygen, unit: '%', digits: 0, perDay: 'average'},
+];
+const MAIN = ['weight', 'body_fat', 'muscle_mass', 'body_water_mass', 'steps', 'total_calories', 'heart_rate', 'sleep_duration'];
+const ALL = [...MEASURES, ...ACTIVITY].map(measure => ({...measure, kind: measure.perDay ? 'watch' : 'scale'}));
+
+export const chartMeasure = type => ALL.find(measure => measure.type === type) || ALL[0];
+export const MAIN_MEASURES = MAIN.map(chartMeasure);
+export const OTHER_MEASURES = ALL.filter(({type}) => !MAIN.includes(type));
+
+export const formatMeasure = ({unit, digits, format}, value) =>
+  format ? format(value) : `${formatNumber(value, digits)}${unit === '%' || !unit ? unit : ` ${unit}`}`;
 
 /** "Água 45,2 kg" for each value of a reading besides the weight. */
 export const readingLines = reading =>
