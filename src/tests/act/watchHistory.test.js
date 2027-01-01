@@ -317,3 +317,64 @@ test('a visit saved by the previous version does not claim that the watch had no
   const report = {result: {state: 'connected', recognized: true, history: {steps: old}}, services: [], notes: [], frames: [{direction: 'in', characteristic: '33f2', hex: 'a238'}]};
   expect(reportText({name: 'X', report, appVersion: '1'})).not.toMatch(/undefined/);
 });
+
+describe('sleep that is stored', () => {
+  const {sleepMetrics} = require('../../act/health/watches/uteSleep');
+  // Each stage: hour, minute, stage (1 deep, 2 light, 3 awake, 4 REM) and minutes.
+  const delivery = (day, ...stages) => [
+    `3101${day}${byte(stages.length)}`,
+    `32${stages.map(([hour, minute, stage, minutes]) => `${byte(hour)}${byte(minute)}${byte(stage)}01${minutes.toString(16).padStart(4, '0')}`).join('')}`,
+  ];
+  const DAY = '07eb0101';
+  const read = (frames, when, nights) => {
+    const reader = history.createSleepReader();
+    frames.forEach(reader.take);
+    return sleepMetrics(reader.sessions(), {address: A, now: when.getTime(), nights});
+  };
+  const ids = ({kept}) => kept.map(({metric}) => [metric.externalId.split(':sleep:')[1], metric.value]);
+  const morning = new Date(2027, 0, 1, 8);
+  const evening = new Date(2027, 0, 1, 20);
+  const NIGHT = [[1, 0, 2, 200], [4, 20, 1, 100]];
+  const NAP = [14, 0, 2, 45];
+
+  test('three minutes still with the phone are not a night', () => {
+    const result = read(delivery(DAY, [0, 23, 2, 3]), new Date(2027, 0, 1, 1));
+    expect(result.kept).toEqual([]);
+    expect(result.short).toEqual([3]);
+  });
+  test('the limit counts after joining the pieces and only the time asleep', () => {
+    expect(ids(read(delivery(DAY, [1, 0, 2, 15], [1, 30, 2, 15]), morning))).toEqual([['2027-01-01:1', 30]]);
+    expect(read(delivery(DAY, [1, 0, 2, 29], [1, 29, 3, 60]), morning).kept).toEqual([]);
+  });
+  test('the first real sleep takes number 1, the one of the false record', () => {
+    expect(ids(read(delivery(DAY, [0, 23, 2, 3], [2, 0, 2, 240]), morning))).toEqual([['2027-01-01:1', 240]]);
+  });
+  test('a night read before midnight and again in the morning is the same one', () => {
+    const before = read(delivery(DAY, [22, 50, 2, 60]), new Date(2026, 11, 31, 23, 55));
+    const after = read(delivery(DAY, [22, 50, 2, 60], [23, 50, 1, 400]), morning, before.nights);
+    expect([ids(before), ids(after)]).toEqual([[['2027-01-01:1', 60]], [['2027-01-01:1', 460]]]);
+  });
+  test('a nap never takes the place of the night, delivered together, later or alone', () => {
+    const first = read(delivery(DAY, ...NIGHT), morning);
+    expect(ids(first)).toEqual([['2027-01-01:1', 300]]);
+    expect(ids(read(delivery(DAY, ...NIGHT, NAP), evening, first.nights))).toEqual([['2027-01-01:1', 300], ['2027-01-01:1400', 45]]);
+    const alone = ['3101' + DAY + '02', `32${'09000300' + '0001'}${'0e000201002d'}`];
+    expect(ids(read(alone, evening, first.nights))).toEqual([['2027-01-01:1400', 45]]);
+    expect(ids(read(alone, evening))).toEqual([['2027-01-01:1400', 45]]);
+  });
+  test('the second half of a broken night keeps its own id when the first is no longer delivered', () => {
+    const whole = read(delivery(DAY, [1, 0, 2, 100], [5, 0, 2, 90]), morning);
+    expect(ids(whole)).toEqual([['2027-01-01:1', 100], ['2027-01-01:0500', 90]]);
+    expect(ids(read(delivery(DAY, [5, 0, 2, 90]), evening, whole.nights))).toEqual([['2027-01-01:0500', 90]]);
+  });
+  test('the card shows the short one and the nights are remembered', async () => {
+    await addWatch('7', {address: A});
+    const short = await visitOnce({...WHOLE, 3101: [`3101${date(12, 31)}01`, `32${'0017020100' + '03'}`, '3102']});
+    expect(sent().some(({type}) => type === 'sleep_duration')).toBe(false);
+    expect(historyTexts(short)).toContain('Sono: 3 min. Não gravado: muito curto.');
+    expect(historyTexts(short).join()).not.toContain('Ainda sem medidas');
+    const watch = await visitOnce(WHOLE);
+    expect(Object.keys(watch.nights)).toEqual(['2026-12-31']);
+    expect(sent().find(({type}) => type === 'sleep_duration')).toMatchObject({value: 370, externalId: 'ble:020000AABB01:sleep:2026-12-31:1'});
+  });
+});

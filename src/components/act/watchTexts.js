@@ -59,7 +59,7 @@ export const historyTexts = ({history, recognized}) => {
   const phases = history.sleep?.phases;
   const wrong = entries.filter(([, {wrongDate}]) => wrongDate > 0).map(([key, item]) => `${tAct(HISTORIES[key])}: ${wrongDateText(item)}`);
   // A visit saved by 1.10.360 has no packet count: nothing can be said about why it came empty.
-  const unread = entries.filter(([, {state, packets, count, wrongDate}]) => state === 'read' && packets !== undefined && !count && !wrongDate);
+  const unread = entries.filter(([, {state, packets, count, wrongDate, short}]) => state === 'read' && packets !== undefined && !count && !wrongDate && !short);
   const nameOf = ([key]) => tAct(HISTORIES[key]);
   return [
     ...read,
@@ -69,6 +69,7 @@ export const historyTexts = ({history, recognized}) => {
           .map(([label, minutes]) => `${tAct(label)} ${formatSleep(minutes)}`)
           .join(', ')})`
       : '',
+    history.sleep?.short ? `${tAct(ACT_I18N.sleep)}: ${history.sleep.short.map(minutes => `${minutes} ${tAct(ACT_I18N.minutesShort)}`).join(', ')}. ${tAct(ACT_I18N.sleepTooShort)}` : '',
     ...wrong,
     sentence(ACT_I18N.watchNothingKept, unread.filter(([, {packets}]) => !packets).map(nameOf)),
     sentence(ACT_I18N.watchNoMeasures, unread.filter(([, {packets}]) => packets).map(nameOf)),

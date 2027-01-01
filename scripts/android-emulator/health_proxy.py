@@ -152,6 +152,7 @@ def is_down(api):
 def start(api, theme_api, theme_domain):
     health = Health()
     health.offline = is_down(api)
+    health.logins = []  # status only, never the content
     request = urllib.request.Request(f'{theme_api}/themes-colors.css', headers={'App-Domain': theme_domain, 'User-Agent': 'emulator-screens'})
     for attempt in range(4):
         try:
@@ -194,6 +195,16 @@ def start(api, theme_api, theme_domain):
             except urllib.error.HTTPError as error:
                 response = error
             except OSError:
+                response = None
+            status = response.status if response is not None else 502
+            if path == 'token':
+                health.logins.append(status)
+                if status >= 500:
+                    # It answered when the run began and broke afterwards: go on with the simulated account.
+                    health.offline = True
+                    answer = account_answer(self.command, path)
+                    return self.answer(200, json.dumps(answer).encode())
+            if response is None:
                 return self.answer(502, b'{}')
             body, kind = response.read(), response.headers.get('Content-Type', '')
             if 'json' in kind:

@@ -142,7 +142,7 @@ export const sleepPhases = ({stages}) => {
 };
 
 // The address keeps two equal watches apart; the time of the reading makes it the same every time.
-const idOf = (address, type, suffix) => `ble:${String(address).replace(/[^0-9a-f]/gi, '').toUpperCase()}:${type}:${suffix}`;
+export const idOf = (address, type, suffix) => `ble:${String(address).replace(/[^0-9a-f]/gi, '').toUpperCase()}:${type}:${suffix}`;
 const unique = metrics => [...new Map(metrics.map(metric => [metric.externalId, metric])).values()];
 
 /** Steps of each hour; the current hour grows, and reading it again updates it. */
@@ -165,24 +165,3 @@ export const pointMetrics = (type, readings, {address, now}) =>
       .filter(({at, value}) => value !== null && isPlausible(at, now))
       .map(({at, value}) => ({type, value, measuredAt: toIsoLocal(at), externalId: idOf(address, type, Math.floor(at / 1000))})),
   );
-
-/** The API keeps the time asleep; the phases go along for the screen only. */
-export const sleepMetrics = (sessions, {address, now}) => {
-  const perDay = {};
-  return sessions
-    .filter(session => isPlausible(session.start, now) && isPlausible(session.end, now) && sleepPhases(session).asleep > 0)
-    .map(session => {
-      const day = toIsoLocal(session.end).slice(0, 10);
-      perDay[day] = (perDay[day] || 0) + 1;
-      return {
-        session,
-        metric: {
-          type: 'sleep_duration',
-          value: sleepPhases(session).asleep,
-          measuredAt: toIsoLocal(session.start),
-          endAt: toIsoLocal(session.end),
-          externalId: idOf(address, 'sleep', `${day}:${perDay[day]}`),
-        },
-      };
-    });
-};

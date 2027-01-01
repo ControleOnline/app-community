@@ -225,6 +225,7 @@ export const ACT_I18N = {
   watchShowOthers: {type: 'action', key: 'act_watch_show_others', fallback: 'Mostrar outros aparelhos'},
   watchHideOthers: {type: 'action', key: 'act_watch_hide_others', fallback: 'Esconder outros aparelhos'},
   watchOthersHint: {type: 'message', key: 'act_watch_others_hint', fallback: 'Aparelhos Bluetooth que não parecem ser um relógio conhecido. Escolha um só se for o seu relógio.'},
+  sleepTooShort: {type: 'message', key: 'act_sleep_too_short', fallback: 'Não gravado: muito curto.'},
 };
 
 const plain = text => String(text || '').toLowerCase().replace(/[_\s-]+/g, ' ').trim();
