@@ -14,6 +14,7 @@ export const healthConnect = {
   requestPermissions: background => json(ActHealth.requestPermissions(Boolean(background))),
   read: since => json(ActHealth.read(since)),
   openSettings: () => ActHealth.openSettings(),
+  sources: () => json(ActHealth.getSources()),
   setHourlySync: enabled => ActHealth.setHourlySync(Boolean(enabled)),
 };
 

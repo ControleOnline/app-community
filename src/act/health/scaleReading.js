@@ -1,3 +1,6 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {withComposition} from './bia';
+import {readBodyProfile} from './bodyProfile';
 import {currentPersonId, syncMetrics} from './healthApi';
 import {fromScale} from './metrics';
 import {enqueue, flush} from './outbox';
@@ -11,12 +14,50 @@ export const scaleDevice = ({address, name, protocol}) => ({
   handler: protocol.id,
 });
 
-/** Stores first, sends after: a weighing is never lost for lack of signal. */
-export const saveScaleReading = async (scale, reading, at = Date.now()) => {
+// A scale repeats the same weighing for a while: reading it again updates it instead of adding one.
+const SAME_WEIGHING_MS = 120000;
+const lastKey = personId => `act-health-last-weighing:${personId}`;
+
+const readLast = async personId => {
+  try {
+    return JSON.parse((await AsyncStorage.getItem(lastKey(personId))) || 'null');
+  } catch {
+    return null;
+  }
+};
+
+const store = async (personId, scale, reading, at) => {
+  const complete = withComposition(reading, await readBodyProfile(personId), at);
+  await enqueue(personId, scaleDevice(scale), fromScale(complete, {address: scale.address, at}));
+  const {protocol, address, name} = scale;
+  const kept = {address, name, protocol: {id: protocol.id, brand: protocol.brand}};
+  await AsyncStorage.setItem(lastKey(personId), JSON.stringify({scale: kept, reading, at}));
+  return {...(await flush(personId, syncMetrics)), reading: complete};
+};
+
+const loggedPerson = () => {
   const personId = currentPersonId();
   if (!personId) throw new Error('logged_out');
-  await enqueue(personId, scaleDevice(scale), fromScale(reading, {address: scale.address, at}));
-  return flush(personId, syncMetrics);
+  return personId;
+};
+
+/** Stores first, sends after: a weighing is never lost for lack of signal. */
+export const saveScaleReading = async (scale, reading, at = Date.now()) => {
+  const personId = loggedPerson();
+  const last = await readLast(personId);
+  const again =
+    last &&
+    last.scale.address === scale.address &&
+    last.reading.weightKg === reading.weightKg &&
+    at - last.at < SAME_WEIGHING_MS;
+  return store(personId, scale, again ? {...last.reading, ...reading} : reading, again ? last.at : at);
+};
+
+/** After height and sex are informed: completes the last weighing, under the same identifiers. */
+export const completeLastWeighing = async () => {
+  const personId = loggedPerson();
+  const last = await readLast(personId);
+  return last ? store(personId, last.scale, last.reading, last.at) : null;
 };
 
 /** Text for support. Bluetooth addresses are cut and names dropped: nothing identifies the person. */

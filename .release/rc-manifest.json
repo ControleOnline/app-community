@@ -1,28 +1,29 @@
 {
-  "version": "1.10.358",
+  "version": "1.10.359",
   "rc": 1,
-  "branch": "rc/1.10.358-rc.1",
+  "branch": "rc/1.10.359-rc.1",
   "target": "master",
-  "baseMaster": "863746130bbcad03332b30490ff8f76fad0edba5",
-  "baseTag": "v1.10.355",
+  "baseMaster": "68e44e71e44dcd3d129c10836104684dc7a8fb77",
+  "baseTag": "v1.10.358",
   "tasks": [
-    106
+    2442
   ],
   "coveredIssues": [
-    "ControleOnline/ui-orders#106"
+    "ControleOnline/app-community#2442"
   ],
-  "taskRepository": "ControleOnline/ui-orders",
+  "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "863746130bbcad03332b30490ff8f76fad0edba5"
+    "ControleOnline/app-community": "dc3de7efdf76351f27492765fcd7ffcfb85cc09f"
   },
-  "validation": "master + ui-orders 1.3.70 (lista de vendas em tempo real). O remendo de OrderHistoryPage.js recebeu a mesma mudanca; os demais sao identicos. Producao autorizada pelo solicitante.",
+  "validation": "master 1.10.358 + On Act (balança sem confirmação, gráfico de histórico, lista de relógios, composição corporal). Dono pediu a versão agora, sem esperar Design/UX (01/01 00:28). Conflito de package.json resolvido com a versão maior (ui-ppc 1.0.148).",
   "sources": {
-    "master": "863746130bbcad03332b30490ff8f76fad0edba5"
+    "master": "68e44e71e44dcd3d129c10836104684dc7a8fb77",
+    "dev": "dc3de7efdf76351f27492765fcd7ffcfb85cc09f"
   },
   "composition": {
-    "task-106": [
-      "7a74a4a8ec8b3b6940a32bd36f220e0b25c1da54"
+    "task-2442": [
+      "dc3de7efdf76351f27492765fcd7ffcfb85cc09f"
     ]
   }
 }

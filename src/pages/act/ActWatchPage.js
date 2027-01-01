@@ -4,6 +4,8 @@ import {MaterialCommunityIcons} from '@expo/vector-icons';
 import ActButton from '../../components/act/ActButton';
 import {useActTheme} from '../../components/act/actStyles';
 import {ACT_I18N, tAct} from '../../components/act/i18n';
+import {formatDateTime} from '../../components/act/actFormat';
+import {toSourceList} from '../../act/health/sources';
 import {hasHealthConnect, healthConnect} from '../../act/health/native';
 import {readHourly, setHourly} from '../../act/health/hourlySync';
 import {syncWatch} from '../../act/health/watchSync';
@@ -16,17 +18,30 @@ const RESULTS = {
   permission: ACT_I18N.watchPermissionHint,
 };
 
+const SOURCE_ICONS = {watch: 'watch-variant', band: 'watch-variant', ring: 'ring', phone: 'cellphone', scale: 'scale-bathroom'};
+const SOURCE_KINDS = {
+  watch: ACT_I18N.kindWatch,
+  band: ACT_I18N.kindBand,
+  ring: ACT_I18N.kindRing,
+  phone: ACT_I18N.kindPhone,
+  scale: ACT_I18N.kindScale,
+  other: ACT_I18N.kindOther,
+};
+
 export default function ActWatchPage() {
   const {colors, styles} = useActTheme();
   const [status, setStatus] = useState(null);
   const [hourly, setHourlyState] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState('');
+  const [sources, setSources] = useState(null);
 
   const refresh = useCallback(async () => {
     try {
-      setStatus(await healthConnect.status());
+      const next = await healthConnect.status();
+      setStatus(next);
       setHourlyState(await readHourly());
+      if (next.sdk === 'available' && next.granted) setSources(toSourceList((await healthConnect.sources()).sources));
     } catch {
       setResult('failed');
     }
@@ -45,6 +60,7 @@ export default function ActWatchPage() {
     setResult('');
     try {
       setResult((await syncWatch()).state);
+      await refresh();
     } catch {
       setResult('failed');
     } finally {
@@ -105,6 +121,27 @@ export default function ActWatchPage() {
         <View style={[styles.card, styles.wide]}>
           <Text style={styles.listTitle}>{tAct(busy ? ACT_I18N.watchSyncing : RESULTS[result])}</Text>
           {!busy && result === 'empty' ? <Text style={styles.cardDetail}>{tAct(ACT_I18N.watchGuide)}</Text> : null}
+        </View>
+      ) : null}
+
+      {granted && sources ? (
+        <View style={[styles.card, styles.wide]}>
+          <Text style={styles.sectionTitle}>{tAct(ACT_I18N.watchSources)}</Text>
+          {sources.length === 0 ? <Text style={styles.cardDetail}>{tAct(ACT_I18N.watchSourcesEmpty)}</Text> : null}
+          {sources.map(source => (
+            <View key={source.key} style={styles.listItem}>
+              <MaterialCommunityIcons name={SOURCE_ICONS[source.kind] || 'application-outline'} size={20} color={colors.primary} />
+              <View style={{flex: 1}}>
+                <Text style={styles.listTitle}>{source.name}</Text>
+                <Text style={styles.listMeta}>
+                  {[tAct(SOURCE_KINDS[source.kind]), source.app, `${tAct(ACT_I18N.lastData)}: ${formatDateTime(source.lastAt)}`]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </Text>
+              </View>
+            </View>
+          ))}
+          <Text style={styles.cardDetail}>{tAct(ACT_I18N.watchSourcesHint)}</Text>
         </View>
       ) : null}
 

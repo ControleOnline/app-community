@@ -16,6 +16,23 @@ export const removeDevice = id => api.fetch(`health_devices/${id}`, {method: 'DE
 
 const members = response => response?.member || response?.['hydra:member'] || (Array.isArray(response) ? response : []);
 
+const PAGE = 500;
+
+/** Every measurement of one type since `after` (ISO, UTC), or the whole history. Newest first. */
+export const fetchMetrics = async ({type, after}) => {
+  const rows = [];
+  let size = 0;
+  for (let page = 1; ; page++) {
+    const params = {type, itemsPerPage: PAGE, page, 'order[measuredAt]': 'desc'};
+    if (after) params['measuredAt[after]'] = after;
+    const batch = members(await api.fetch('health_metrics', {params}));
+    rows.push(...batch);
+    // The server may cap the page below what was asked: a page shorter than the first one is the last.
+    size = size || batch.length;
+    if (!batch.length || batch.length < size) return rows;
+  }
+};
+
 /** The logged person's own record: name, contact and birth date, exactly as registered. */
 export const fetchPerson = async () => {
   const personId = currentPersonId();

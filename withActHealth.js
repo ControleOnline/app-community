@@ -68,6 +68,16 @@ const applyManifest = manifest => {
     queries.package.push({$: {'android:name': 'com.google.android.apps.healthdata'}});
   }
 
+  // Names of the apps that wrote the watch data; without this Android hides them.
+  queries.intent = queries.intent || [];
+  const launcher = 'android.intent.action.MAIN';
+  if (!queries.intent.some(item => item?.action?.some(action => action?.$?.['android:name'] === launcher))) {
+    queries.intent.push({
+      action: [{$: {'android:name': launcher}}],
+      category: [{$: {'android:name': 'android.intent.category.LAUNCHER'}}],
+    });
+  }
+
   const application = manifest.application[0];
   application.activity = application.activity || [];
   if (!application.activity.some(item => item?.$?.['android:name'] === RATIONALE_ACTIVITY)) {

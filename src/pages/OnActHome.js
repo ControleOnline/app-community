@@ -3,6 +3,9 @@ import {RefreshControl, ScrollView, Text, TouchableOpacity, View} from 'react-na
 import {useStore} from '@store';
 import {getAvatarDisplayName} from '@controleonline/ui-common/src/react/utils/userAvatar';
 import {useHealthSummary} from '../act/health/useHealthSummary';
+import {hasScales} from '../act/health/native';
+import {isSearching} from '../act/health/scaleSync';
+import {useScaleSync} from '../act/health/useScaleSync';
 import ActWeightHero from '../components/act/ActWeightHero';
 import ActMetricCard from '../components/act/ActMetricCard';
 import ActDeviceActions from '../components/act/ActDeviceActions';
@@ -15,6 +18,12 @@ export default function OnActHome({navigation}) {
   const {colors, styles} = useActTheme();
   const {user} = useStore('auth')?.getters || {};
   const {summary, loading, failed, reload} = useHealthSummary();
+  const scale = useScaleSync({onSaved: reload});
+  // The search runs right here; phones without the module get the screen that explains it.
+  const syncScale = () => {
+    if (!hasScales) return navigation.navigate('ActScalePage');
+    return isSearching(scale.view.phase) ? scale.stop() : scale.start();
+  };
   const firstName = (user ? getAvatarDisplayName(user) : '').split(' ')[0];
 
   return (
@@ -30,12 +39,18 @@ export default function OnActHome({navigation}) {
         <Text style={styles.cardDetail}>{tAct(summary ? ACT_I18N.summaryFailed : ACT_I18N.summaryFailedEmpty)}</Text>
       ) : null}
 
-      <ActWeightHero weight={summary?.weight} goal={summary?.goals?.weight} onConnect={() => navigation.navigate('ActScalePage')} />
+      <ActWeightHero
+        weight={summary?.weight}
+        goal={summary?.goals?.weight}
+        onConnect={syncScale}
+        onPress={() => navigation.navigate('ActHistoryPage', {type: 'weight'})}
+      />
       <ActDeviceActions
         navigation={navigation}
         lastWatchSync={summary?.lastWatchSync}
         hasScale={Boolean(summary?.lastScaleReading)}
         lastWeighing={summary?.weight?.measuredAt}
+        scale={{view: scale.view, onPress: syncScale, retry: scale.retry}}
       />
 
       <View style={[styles.cardHeader, {justifyContent: 'space-between'}]}>
