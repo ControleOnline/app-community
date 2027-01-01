@@ -100,6 +100,58 @@ class ActHealthConnect(private val context: Context) {
     return bySource.values.maxOrNull()
   }
 
+  /**
+   * Which apps and devices wrote into Health Connect in the last days, with the time of their newest
+   * record. Newest first and a limited number of pages: every source that is active shows up.
+   */
+  suspend fun sources(): JSONObject {
+    val client = client()
+    val granted = client.permissionController.getGrantedPermissions()
+    val since = Instant.now().minusSeconds(MAX_DAYS * 24 * 60 * 60)
+    val found = LinkedHashMap<String, JSONObject>()
+
+    suspend fun <T : Record> scan(type: KClass<T>, time: (T) -> Instant) {
+      if (HealthPermission.getReadPermission(type) !in granted) return
+      var page: String? = null
+      var pages = 0
+      do {
+        val response = client.readRecords(
+          ReadRecordsRequest(type, TimeRangeFilter.after(since), ascendingOrder = false, pageSize = 1000, pageToken = page),
+        )
+        response.records.forEach { record ->
+          val origin = record.metadata.dataOrigin.packageName
+          val device = record.metadata.device
+          val at = time(record).toEpochMilli()
+          val source = found.getOrPut("$origin|${device?.manufacturer}|${device?.model}") {
+            JSONObject().put("origin", origin).put("app", appLabel(origin))
+              .put("manufacturer", device?.manufacturer).put("model", device?.model).put("lastAt", 0L)
+          }
+          if (device != null && device.type != 0) source.put("type", device.type)
+          if (at > source.getLong("lastAt")) source.put("lastAt", at)
+        }
+        page = response.pageToken
+        pages++
+      } while (!page.isNullOrEmpty() && pages < 5)
+    }
+
+    scan(HeartRateRecord::class) { it.endTime }
+    scan(StepsRecord::class) { it.endTime }
+    scan(SleepSessionRecord::class) { it.endTime }
+    scan(ActiveCaloriesBurnedRecord::class) { it.endTime }
+    scan(TotalCaloriesBurnedRecord::class) { it.endTime }
+    scan(RestingHeartRateRecord::class) { it.time }
+    scan(OxygenSaturationRecord::class) { it.time }
+    scan(WeightRecord::class) { it.time }
+    scan(BodyFatRecord::class) { it.time }
+
+    return JSONObject().put("sources", JSONArray(found.values.toList()))
+  }
+
+  private fun appLabel(packageName: String): String? = runCatching {
+    val manager = context.packageManager
+    manager.getApplicationLabel(manager.getApplicationInfo(packageName, 0)).toString()
+  }.getOrNull()
+
   suspend fun read(sinceMillis: Long): JSONObject {
     val client = client()
     val granted = client.permissionController.getGrantedPermissions()

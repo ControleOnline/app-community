@@ -827,8 +827,15 @@ def seed_health():
     apk = os.path.join(os.environ.get('RUNNER_TEMP', OUT), 'health-seed.apk')
     subprocess.run([os.path.join(os.path.dirname(os.path.abspath(__file__)), 'health-seed', 'make-apk.sh'), apk], check=True)
     adb('install', '-r', apk)
-    shell('am start -W -n com.controleonline.healthseed/.SeedActivity', check=False)
-    accept_health_permissions()
+    for attempt in range(3):
+        shell('am start -S -W -n com.controleonline.healthseed/.SeedActivity', check=False)
+        try:
+            accept_health_permissions()
+            break
+        except RuntimeError:  # Health Connect still booting refuses at once, without its screen
+            if attempt == 2:
+                raise
+            sleep(20)
     found, nodes = wait_for(lambda n: find_text(n, r'^(inserted|error) '), timeout=60)
     if not found or not label(found).startswith('inserted'):
         raise RuntimeError(f'Health Connect did not take the readings: {label(found) if found else "no answer"}')
@@ -942,6 +949,17 @@ def scenario_health():
     if missing:
         raise RuntimeError(f'values written to Health Connect missing on the home: {missing}')
     state['notes'].append('Every value written to Health Connect was found on the home')
+
+    launch_app()
+    tap_text(r'ver histórico', exact=False)
+    wait_for(lambda n: find_text(n, r'30 dias'), timeout=30)
+    sleep(4)
+    screenshot('07b-historico-peso', 'Histórico do peso, 30 dias')
+    app_back()
+    tap_text(r'sincronizar relógio')
+    wait_for(lambda n: find_text(n, r'relógios e aparelhos encontrados'), timeout=60)
+    screenshot('07c-relogios', 'Quem gravou no Health Connect')
+    app_back()
 
     for index, (tab, slug) in enumerate((('Pesquisar serviços', 'servicos'), ('Minhas informações', 'informacoes'), ('Perfil', 'perfil'))):
         tap_text(re.escape(tab))
