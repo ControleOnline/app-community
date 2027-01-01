@@ -369,6 +369,34 @@ def save_app_logs(name='login-logcat.txt'):
         log(f'app logs failed: {error}')
 
 
+def dismiss_update_notice(nodes):
+    """The notice of a newer published version may come at any time and pushes the whole page down."""
+    later = find_text(nodes, r'depois|later', exact=True) if find_text(nodes, r'nova vers[aã]o|new version') else None
+    if not later:
+        return False
+    tap(later)
+    log('dismissed the notice of a newer version')
+    sleep(2)
+    return True
+
+
+def settled_node(pattern, tries=6):
+    """The node once it is in the same place in two reads in a row, with the update notice gone."""
+    box = None
+    node = None
+    for _ in range(tries):
+        nodes, _ = dump()
+        if dismiss_update_notice(nodes):
+            box = None
+            continue
+        node = find_text(nodes, pattern, exact=True)
+        if node and node['box'] == box:
+            return node
+        box = node['box'] if node else None
+        sleep(1)
+    return node
+
+
 def login():
     launch_app()
     ready, nodes = wait_for(lambda n: password_field(n) or app_ready(n), timeout=180)
@@ -397,6 +425,7 @@ def login():
     if not username:
         raise RuntimeError('login form has no username field')
     state['sensitive'] = True
+    dismiss_update_notice(nodes)
     how = [fill_field(fields.index(username), username, USER), fill_field(fields.index(password), password, PASSWORD)]
     sleep(1)
     nodes, _ = dump()
@@ -423,8 +452,9 @@ def login():
         if not password_field(nodes) and app_ready(nodes):
             gone = True
             break
-        button = find_text(nodes, r'entrar|login|sign in', exact=True)
+        button = settled_node(r'entrar|login|sign in')
         if button:
+            log(f'login attempt {attempt}: tapping the button at {center(button)}')
             tap(button)
         else:
             shell('input keyevent KEYCODE_ENTER', check=False)
@@ -901,8 +931,6 @@ def scenario_health():
     from health_proxy import start
     health = start(os.environ['PROXY_API'], 'https://api.controleonline.com', 'act.controleonline.com')
     state['notes'].append('Health endpoints simulated on the runner by the published contract')
-    state['notes'].append('Test API down: login and account simulated too' if health.offline
-                          else 'Login and the other data come from the test API')
     shell('cmd time_zone_detector set_auto_detection_enabled false', check=False)
     shell('cmd alarm set-timezone America/Sao_Paulo', check=False)
     shell('settings put system time_12_24 24', check=False)
@@ -910,11 +938,13 @@ def scenario_health():
     # `install -g` may have granted them: the person's path starts without any.
     for name in re.findall(r'android\.permission\.health\.READ_\w+', shell(f'dumpsys package {state["package"]}', check=False)):
         shell(f'pm revoke {state["package"]} {name}', check=False)
-    login()
-    nodes, _ = dump()
-    later = find_text(nodes, r'depois|later', exact=True)
-    if later:
-        tap(later)
+    try:
+        login()
+    finally:
+        state['notes'].append(f'Login answers of the test API (HTTP): {health.logins or "none"}')
+        state['notes'].append('Test API down: login and account simulated too' if health.offline
+                              else 'Login and the other data come from the test API')
+    dismiss_update_notice(dump()[0])
     if not wait_for(lambda n: find_text(n, r'nenhuma pesagem ainda'), timeout=60)[0]:
         raise RuntimeError('the home without data did not show its empty state')
     screenshot('01-home-sem-dados', 'Home antes de conectar')
