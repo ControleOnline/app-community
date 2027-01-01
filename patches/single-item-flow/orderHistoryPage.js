@@ -53,6 +53,7 @@ import { PurchaseHistoryNoticeContext, usePurchaseHistoryNotice } from './Purcha
 import { translatePurchaseLabel } from '../../utils/purchaseLabels';
 import useOrderCancellation from './useOrderCancellation';
 import useOrderHistoryFilters from './useOrderHistoryFilters';
+import useOrderHistoryRealtime from './useOrderHistoryRealtime';
 
 export { buildHistoryRequestParams };
 
@@ -257,6 +258,7 @@ export default function OrderHistoryPage({ navigation, route, operationalCompany
     }
   }, [configuredOrderColumns, orderColumnsReady]);
 
+  const [historyDay, setHistoryDay] = useState('');
   const historyRequestParams = useMemo(
     () =>
       ({...buildHistoryRequestParams({
@@ -275,12 +277,18 @@ export default function OrderHistoryPage({ navigation, route, operationalCompany
       isSingleItemHistory,
       canViewCompanyOrders,
       currentCompany?.id,
+      historyDay,
       historyFilters,
       orderTypeFilter,
       showAdvancedFilters,
       storagedDevice?.id,
     ],
   );
+  useOrderHistoryRealtime({
+    enabled: orderTypeFilter === 'sale' && !isSingleItemHistory,
+    isFocused, companyId: currentCompany?.id, ordersGetters, orderActions,
+    requestParams: historyRequestParams, onDayChange: setHistoryDay,
+  });
   const {
     cancelModalOrder, cancelDetailsOrder, setCancelDetailsOrder, cancelReasons,
     selectedCancelReasonId, setSelectedCancelReasonId, cancelReasonText, setCancelReasonText,

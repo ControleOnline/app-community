@@ -8,6 +8,8 @@ import {Pressable, StyleSheet} from 'react-native'
 import CRMHomePage from '@controleonline/ui-crm/src/react/pages/home/index'
 import MarketingHomePage from '@controleonline/ui-crm/src/react/pages/marketing/MarketingHomePage'
 import ManagerHomePage from '../pages/OnGestorHome'
+import ActHomePage from '../pages/OnActHome'
+import {actRoutes} from '../pages/act/routes'
 import {homepageAppearanceForApp} from '../pages/homeAppearance'
 import SingleItemOrdersPage from '../components/single-item/SingleItemOrdersPage'
 import POSHomePage from '../components/single-item/SingleItemHome'
@@ -31,6 +33,7 @@ import DashboardWidgetConfigPage from '../components/dashboard-widget/DashboardW
 import {widgetText} from '../components/dashboard-widget/dashboardWidgetTexts'
 import {managerPreviewEnabled} from '../components/manager-preview/model'
 
+import accountingRoutes from '@controleonline/ui-accounting/src/react/router/routes'
 import commonRoutes from '@controleonline/ui-common/src/react/router/routes'
 import contractsRoutes from '@controleonline/ui-contracts/src/react/router/routes'
 import crmRoutes from '@controleonline/ui-crm/src/react/router/routes'
@@ -142,6 +145,7 @@ const resolveRouteOptions = (screenOptions, args = {}) => {
 }
 
 export const allRoutes = [
+  ...accountingRoutes,
   ...commonRoutes,
   ...contractsRoutes,
   ...crmRoutes,
@@ -179,6 +183,7 @@ export const allRoutes = [
 ]
 
 const homeByType = {
+  ACT: ActHomePage,
 //  CHECKOUT: CheckoutHomePage,
   CRM: CRMHomePage,
   DELIVERY: DeliveryHomePage,
@@ -207,6 +212,11 @@ if (homeByType[normalizedAppType]) {
       homepageAppearance: homepageAppearanceForApp(normalizedAppType),
     },
   })
+}
+
+// First name wins: On Act replaces the shared profile page with its own.
+if (normalizedAppType === 'ACT') {
+  allRoutes.unshift(...actRoutes)
 }
 
 const routeDefinitions = (() => {

@@ -4,10 +4,10 @@
 // src/tests/workflows/cloudflarePagesBuild.test.js runs the real configure step
 // and fails when the two drift, so change both together.
 const TARGETS = {
-  dev: {api: 'https://d.controleonline.com', socket: 'wss://wss.d.controleonline.com', zoom: '100'},
-  staging: {api: 'https://s.controleonline.com', socket: 'wss://wss.s.controleonline.com', zoom: '100'},
+  dev: {api: 'https://d.controleonline.com', zoom: '100'},
+  staging: {api: 'https://s.controleonline.com', zoom: '100'},
   // Empty zoom: env.local.sample decides, as in the GitHub master build.
-  master: {api: 'https://api.controleonline.com', socket: 'wss://api.controleonline.com', zoom: ''},
+  master: {api: 'https://api.controleonline.com', zoom: ''},
 };
 
 function resolveWebTarget(env = process.env) {
@@ -20,9 +20,8 @@ function resolveWebTarget(env = process.env) {
   return {
     env: name,
     domain,
-    // GitHub reads vars.APP_API_ENTRYPOINT / vars.APP_SOCKET only on master.
+    // GitHub reads vars.APP_API_ENTRYPOINT only on master.
     api: (master && String(env.APP_API_ENTRYPOINT || '').trim()) || base.api,
-    socket: (master && String(env.APP_SOCKET || '').trim()) || base.socket,
     zoom: base.zoom,
     // deploy.yml web job: master → vars.MANAGER_LAYOUT || 'legacy'; dev/staging → 'modern'.
     managerLayout: master ? (String(env.MANAGER_LAYOUT || '').trim() || 'legacy') : 'modern',
