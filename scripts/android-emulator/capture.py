@@ -924,14 +924,21 @@ def scenario_health():
 
     tap_text(r'conectar relógio')
     screenshot('03-relogio', 'Tela do relógio, sem permissão')
+    tap_text(r'procurar relógio')
+    found, _ = wait_for(lambda n: find_text(n, r'nenhum aparelho apareceu|toque no seu relógio|não conseguiu iniciar|bluetooth está desligado'), timeout=40)
+    screenshot('03b-relogio-busca', f'Busca do relógio: {label(found) if found else "sem resposta"}')
+    if not found:
+        raise RuntimeError('the watch search did not end')
+    scroll_end()
     tap_text(r'permitir leitura')
     accept_health_permissions('04-permissao')
-    done, _ = wait_for(lambda n: find_text(n, r'relógio sincronizado|não foi possível|ainda não tem dados|guardados no celular'), timeout=90)
-    screenshot('05-relogio-sincronizado', f'Resultado: {label(done) if done else "sem resposta"}')
-    if not done or 'sincronizado' not in label(done).lower():
+    done, _ = wait_for(lambda n: find_text(n, r'dados do fit e do celular atualizados|não foi possível|ainda não tem dados|guardados no celular'), timeout=90)
+    screenshot('05-fit-atualizado', f'Resultado: {label(done) if done else "sem resposta"}')
+    if not done or 'atualizados' not in label(done).lower():
         raise RuntimeError(f'watch sync ended with: {label(done) if done else "nothing"}')
-    tap_text(r'sincronizar relógio')
-    wait_for(lambda n: find_text(n, r'relógio sincronizado'), timeout=60)
+    tap_text(r'atualizar dados do fit e do celular')
+    wait_for(lambda n: find_text(n, r'dados do fit e do celular atualizados'), timeout=60)
+    scroll_end()
     prove_hourly_sync(health)
     nodes, _ = dump()
     if find_text(nodes, r'abrir o health connect'):
@@ -957,7 +964,8 @@ def scenario_health():
     screenshot('07b-historico-peso', 'Histórico do peso, 30 dias')
     app_back()
     tap_text(r'sincronizar relógio')
-    wait_for(lambda n: find_text(n, r'relógios e aparelhos encontrados'), timeout=60)
+    wait_for(lambda n: find_text(n, r'quem gravou estes dados'), timeout=60)
+    scroll_end()
     screenshot('07c-relogios', 'Quem gravou no Health Connect')
     app_back()
 
