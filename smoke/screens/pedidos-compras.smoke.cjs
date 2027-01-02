@@ -1,6 +1,7 @@
 // fluxo: compras | tela: OrderHistoryPage, aba Compras (ui-orders#98)
 // On a purchase the company is the client: the list must filter client=/people/<company>, never provider.
 // QA rejection (ui-orders#98): pt-BR texts only, the period chip in words, one empty message, "Nova compra".
+// Design/UX rejection (ui-orders#98): warning texts reach WCAG AA (4.5:1) and the search placeholder is never cut.
 const {screenSmoke} = require('../support/screen.cjs');
 
 const ROUTE = '/order-history-page?orderTypeFilter=purchase';
@@ -13,6 +14,22 @@ const expectNoRawKeys = async (page, expect) => {
   await expect(page.getByText(RAW_KEYS)).toHaveCount(0);
   await expect(page.getByText(/:\s*90d\b/)).toHaveCount(0);
 };
+
+// WCAG contrast of the text color against the first opaque background up the tree (card white by default).
+const textContrast = locator => locator.evaluate(el => {
+  const rgb = value => (value.match(/[\d.]+/g) || []).map(Number);
+  const lum = ([r, g, b]) => {
+    const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  };
+  let bg = [255, 255, 255];
+  for (let node = el; node; node = node.parentElement) {
+    const c = rgb(getComputedStyle(node).backgroundColor);
+    if (c.length >= 3 && (c.length < 4 || c[3] === 1)) { bg = c.slice(0, 3); break; }
+  }
+  const [a, b] = [lum(rgb(getComputedStyle(el).color).slice(0, 3)), lum(bg)].sort((x, y) => y - x);
+  return (a + 0.05) / (b + 0.05);
+});
 
 // Rows for the card probe: Recantos4 has no purchases on dev, so the card state is shown with routed rows
 // (one estimated purchase, one with supplier, one whose supplier is still to be defined). GET only; nothing is saved.
@@ -92,7 +109,32 @@ screenSmoke({
         await expect(page.getByText('Fornecedor a definir').first()).toBeVisible();
         await expect(page.getByText('Compra estimada').first()).toBeVisible();
         await expect(page.getByText(/Nenhuma compra/)).toHaveCount(0);
+        // Warning is only a signal (dot, border, tint); the texts themselves must reach AA on the card.
+        for (const label of ['Fornecedor a definir', 'Compra estimada']) {
+          expect(await textContrast(page.getByText(label).first()), `${label} contrast >= 4.5:1`).toBeGreaterThanOrEqual(4.5);
+        }
         await expectNoRawKeys(page, expect);
+        return true;
+      },
+    },
+    {
+      name: 'busca-360px',
+      title: 'Busca inteira no celular (360 px)',
+      run: async (page, expect) => {
+        await page.setViewportSize({width: 360, height: 780});
+        await page.waitForTimeout(500);
+        const search = page.locator('input[placeholder]').filter({visible: true}).first();
+        if (!(await search.count())) return 'no search field on this layout';
+        await expect(search).toHaveAttribute('placeholder', 'Buscar');
+        // The placeholder text must fit the field's inner width, so it is never cut mid-letter.
+        const fit = await search.evaluate(el => {
+          const style = getComputedStyle(el);
+          const ctx = document.createElement('canvas').getContext('2d');
+          ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+          const inner = el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+          return {text: ctx.measureText(el.placeholder).width, inner};
+        });
+        expect(fit.text, `placeholder fits (${JSON.stringify(fit)})`).toBeLessThanOrEqual(fit.inner);
         return true;
       },
     },
