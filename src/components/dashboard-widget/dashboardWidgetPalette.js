@@ -13,7 +13,9 @@ const ROLES = {
   border: ['cardBorder', 'containerBorder', 'inputBorder'],
   control: ['inputBorder', 'cardBorder'],
   accent: ['primary', 'buttonBackground'],
-  onAccent: ['buttonText', 'navigationActiveText'],
+  // Text over an accent fill (selected chip, badge, primary button): the card color, like ui-ppc,
+  // because some tenants set buttonText to the accent itself (teal on teal, app-community#2253).
+  onAccent: ['cardBackground', 'cardBg', 'surface'],
   selected: ['selectOptionSelectedBackground', 'navigationActiveBackground', 'cardBackground'],
   danger: ['error', 'negative', 'danger'],
 };
