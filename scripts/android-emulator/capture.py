@@ -720,25 +720,70 @@ def configure_open_page(index):
             theme = 'escuro' if dark else 'claro'
             screenshot(f'03-widget-configuracao-{theme}', f'Configuration page (launcher "configure") · tema {theme}')
     set_night(False)
+    # The night-mode switch can recreate the activity: wait for the options again before tapping.
+    page, nodes = wait_for(ready, timeout=45)
+    if not page:
+        raise RuntimeError('configuration page lost its options after the theme switch')
+    checked = pick_widget_cards(nodes)
+    if checked < MIN_WIDGET_CARDS:
+        save_app_logs('widget-config-logcat.txt')
+        screenshot(f'03-widget-selecao-falhou-{index + 1}', f'Only {checked} card(s) selected before saving')
+        raise RuntimeError(f'only {checked} card(s) stayed selected on the configuration page (need {MIN_WIDGET_CARDS})')
+    screenshot(f'03-widget-selecao-{index + 1}', f'{checked} cards selected before "Salvar widget"')
     nodes, _ = dump()
-    boxes = [node for node in nodes if is_card_checkbox(node)] or \
-        [node for node in nodes if node.get('checkable') == 'true']
-    for box in boxes[:4]:
-        if box.get('checked') != 'true':
-            tap(box)
-            sleep(1)
-    nodes, _ = dump()
-    save = find_text(nodes, r'salvar widget|salvar|save')
+    save = find_text(nodes, r'^salvar widget$|^salvar$')
     if not save:
         width, height = screen_size()
         shell(f'input swipe {width // 2} {int(height * 0.8)} {width // 2} {int(height * 0.2)} 400')
         sleep(2)
         nodes, _ = dump()
-        save = find_text(nodes, r'salvar widget|salvar|save')
+        save = find_text(nodes, r'^salvar widget$|^salvar$')
     if not save:
         raise RuntimeError('save button not found on the configuration page')
     tap(save)
-    sleep(5)
+    # Saving closes the page; if it stays open the app shows why (save_error / pick_company / widget_gone).
+    left, nodes = wait_for(lambda n: not on_config_page(n), timeout=20)
+    if not left:
+        save_app_logs('widget-config-logcat.txt')
+        screenshot(f'03-widget-salvar-falhou-{index + 1}', 'Configuration page still open after "Salvar widget"')
+        errors = [label(node) for node in nodes if re.search(r'n[aã]o foi poss[ií]vel|escolha', label(node), re.I)]
+        raise RuntimeError(f'configuration page did not close after saving: {errors or "no error text"}')
+    log(f'widget {index + 1} saved with {checked} card(s)')
+
+
+MIN_WIDGET_CARDS = 2
+
+
+def checked_cards(nodes):
+    return [node for node in nodes if is_card_checkbox(node) and node.get('checked') == 'true']
+
+
+def pick_widget_cards(nodes, wanted=4):
+    """Tap card options until `wanted` (or all) are checked, re-reading the tree after each tap.
+
+    Options are CheckBox nodes (accessibilityRole="checkbox"); the page may need a scroll to show them all.
+    Returns how many cards ended up checked, read back from the UI rather than assumed.
+    """
+    seen = set()
+    for _ in range(3):
+        for box in [node for node in nodes if is_card_checkbox(node)]:
+            if len(checked_cards(nodes)) >= wanted:
+                return len(checked_cards(nodes))
+            name = label(box) or str(box['box'])
+            if name in seen or box.get('checked') == 'true':
+                seen.add(name)
+                continue
+            seen.add(name)
+            tap(box)
+            sleep(1.5)
+            nodes, _ = dump()
+        if len(checked_cards(nodes)) >= wanted:
+            break
+        width, height = screen_size()
+        shell(f'input swipe {width // 2} {int(height * 0.7)} {width // 2} {int(height * 0.45)} 400')
+        sleep(2)
+        nodes, _ = dump()
+    return len(checked_cards(nodes))
 
 
 def scenario_widget():
@@ -768,8 +813,14 @@ def scenario_widget():
     if not configured:
         raise RuntimeError('no widget reached the configuration page')
     home()
-    sleep(15)  # first fetch of the batch summary
+    # First fetch of the batch summary; the widget leaves "Toque para configurar" once it has a config.
+    _, nodes = wait_for(lambda n: not find_text(n, r'toque para configurar|escolha o que este widget mostra'), timeout=45)
+    sleep(5)
     capture_home('04-widget-com-dados', f'Configured widgets ({configured}) with data')
+    nodes, _ = dump()
+    if find_text(nodes, r'toque para configurar|escolha o que este widget mostra'):
+        save_app_logs('widget-data-logcat.txt')
+        raise RuntimeError('a configured widget still shows "Toque para configurar" on the home screen')
     if state['missing_widgets']:
         raise RuntimeError(f'{state["missing_widgets"]} widget(s) did not reach the home screen')
 
