@@ -29,7 +29,7 @@ import time
 
 from device import OUT, SCENARIO, WIDGET_SIZES, state, log, redact, adb, shell, sleep, dump, screenshot, set_night, \
     wait_boot, write_text, label, find, find_text, tap, wait_for, home, screen_size
-from app import install, launch_app, login
+from app import install, launch_app, login, dismiss_update_notice
 from widget import scenario_widget
 
 
@@ -190,8 +190,6 @@ def scenario_health():
     from health_proxy import start
     health = start(os.environ['PROXY_API'], 'https://api.controleonline.com', 'act.controleonline.com')
     state['notes'].append('Health endpoints simulated on the runner by the published contract')
-    state['notes'].append('Test API down: login and account simulated too' if health.offline
-                          else 'Login and the other data come from the test API')
     shell('cmd time_zone_detector set_auto_detection_enabled false', check=False)
     shell('cmd alarm set-timezone America/Sao_Paulo', check=False)
     shell('settings put system time_12_24 24', check=False)
@@ -199,11 +197,13 @@ def scenario_health():
     # `install -g` may have granted them: the person's path starts without any.
     for name in re.findall(r'android\.permission\.health\.READ_\w+', shell(f'dumpsys package {state["package"]}', check=False)):
         shell(f'pm revoke {state["package"]} {name}', check=False)
-    login()
-    nodes, _ = dump()
-    later = find_text(nodes, r'depois|later', exact=True)
-    if later:
-        tap(later)
+    try:
+        login()
+    finally:
+        state['notes'].append(f'Login answers of the test API (HTTP): {health.logins or "none"}')
+        state['notes'].append('Test API down: login and account simulated too' if health.offline
+                              else 'Login and the other data come from the test API')
+    dismiss_update_notice(dump()[0])
     if not wait_for(lambda n: find_text(n, r'nenhuma pesagem ainda'), timeout=60)[0]:
         raise RuntimeError('the home without data did not show its empty state')
     screenshot('01-home-sem-dados', 'Home antes de conectar')
