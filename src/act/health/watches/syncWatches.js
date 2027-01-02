@@ -46,7 +46,6 @@ const store = async (personId, watch, {report, ...result}) => {
     if (result.version) patch.version = result.version;
     if (result.info?.model) patch.model = result.info.model;
     if (result.settings) patch.settings = result.settings;
-    if (result.nights) patch.nights = result.nights;
     if (result.history) {
       patch.history = result.history;
       // A history cut in the middle is read whole again in the next visit.
@@ -96,7 +95,7 @@ export const syncWatches = ({radio = watchRadio, onChange = () => {}, only, timi
     const stepsGoal = await goalOf(personId);
     const visit = async watch => {
       const result = await visitWatch({
-        radio, address: watch.address, stepsGoal, applied: watch.settings, nights: watch.nights, keep: keepFor(personId, watch), ...timing,
+        radio, address: watch.address, stepsGoal, applied: watch.settings, keep: keepFor(personId, watch), ...timing,
       });
       await store(personId, watch, result);
       onChange();

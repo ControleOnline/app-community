@@ -23,57 +23,31 @@ const localDate = (year, month, day, hour = 0, minute = 0) => {
  */
 export const isPlausible = (at, now) => Number.isFinite(at) && at <= now + AHEAD_MS && at >= now - OLDEST_MS;
 
-/**
- * b2 yyyy mm dd hh + steps of that hour; the running and walking details are not used. An hour 24
- * closes the day it names, so it never moves to the next date.
- */
+/** b2 yyyy mm dd hh + steps of that hour; the running and walking details are not used. */
 export const decodeSteps = hex => {
   const bytes = fromHex(hex);
   if (bytes[0] !== 0xb2 || bytes.length !== 18) return null;
-  const closing = bytes[5] === 24;
-  const at = localDate(u16be(bytes, 1), bytes[3], bytes[4], closing ? 23 : bytes[5]);
-  return [{at, value: u16be(bytes, 6) || null, closing}];
+  return [{at: localDate(u16be(bytes, 1), bytes[3], bytes[4], bytes[5]), value: u16be(bytes, 6)}];
 };
 
-// Twelve values, ten minutes apart, the last one at the time of the frame. ff, 00 and what no body
-// gives mean "not measured": the value is null, and it is only counted.
-const series = (values, last, min, max) =>
-  values.map((value, index) => ({
-    at: last === null ? null : last - (values.length - 1 - index) * STEP_MS,
-    value: value >= min && value <= max ? value : null,
-  }));
-
-/**
- * What a history brought: accepted readings, empty ones and those stamped with an impossible date,
- * which are never stored nor corrected, only counted with the dates they claim.
- */
-export const sortReadings = (readings, now) => {
-  const measured = readings.filter(({value}) => value !== null);
-  const wrong = measured.filter(({at}) => !isPlausible(at, now));
-  const dates = wrong.map(({at}) => at).filter(Number.isFinite).sort((a, b) => a - b);
-  return {
-    accepted: measured.filter(({at}) => isPlausible(at, now)),
-    counts: {
-      values: measured.length,
-      empty: readings.length - measured.length,
-      wrongDate: wrong.length,
-      ...(dates.length ? {wrongFrom: toIsoLocal(dates[0]), wrongTo: toIsoLocal(dates[dates.length - 1])} : {}),
-    },
-  };
-};
+// Twelve values, ten minutes apart, the last one at the time of the frame. ff and 00: not measured.
+const series = (values, last) =>
+  values
+    .map((value, index) => ({at: last === null ? null : last - (values.length - 1 - index) * STEP_MS, value}))
+    .filter(({value}) => value !== 0xff && value !== 0);
 
 /** f7 yyyy mm dd hh + 12 values in beats per minute. */
 export const decodeHeartRate = hex => {
   const bytes = fromHex(hex);
   if (bytes[0] !== 0xf7 || bytes.length !== 18) return null;
-  return series(bytes.slice(6), localDate(u16be(bytes, 1), bytes[3], bytes[4], bytes[5]), 25, 250);
+  return series(bytes.slice(6), localDate(u16be(bytes, 1), bytes[3], bytes[4], bytes[5])).filter(({value}) => value >= 25 && value <= 250);
 };
 
 /** 34 fa yyyy mm dd hh min + 12 values in percent. */
 export const decodeOxygen = hex => {
   const bytes = fromHex(hex);
   if (bytes[0] !== 0x34 || bytes[1] !== 0xfa || bytes.length !== 20) return null;
-  return series(bytes.slice(8), localDate(u16be(bytes, 2), bytes[4], bytes[5], bytes[6], bytes[7]), 50, 100);
+  return series(bytes.slice(8), localDate(u16be(bytes, 2), bytes[4], bytes[5], bytes[6], bytes[7])).filter(({value}) => value >= 50 && value <= 100);
 };
 
 /**
@@ -84,8 +58,6 @@ export const createSleepReader = () => {
   const segments = [];
   let day = null;
   let afterMidnight = false;
-  let empty = 0;
-  let impossible = 0;
   return {
     /** True when the frame belongs to the sleep history. */
     take(hex) {
@@ -104,18 +76,12 @@ export const createSleepReader = () => {
         if (date && !afterMidnight) date.setDate(date.getDate() - 1);
         const start = date ? localDate(date.getFullYear(), date.getMonth() + 1, date.getDate(), hour, minute) : null;
         const minutes = u16be(bytes, at + 4);
-        if (!STAGES[stage] || minutes < 1 || minutes > 1440) empty++;
-        else if (start === null) impossible++;
-        else segments.push({start, end: start + minutes * MINUTE, stage: STAGES[stage]});
+        if (start !== null && STAGES[stage] && minutes > 0 && minutes <= 1440) {
+          segments.push({start, end: start + minutes * MINUTE, stage: STAGES[stage]});
+        }
       }
       return true;
     },
-    /** Every stage as a reading, to be counted like the other histories. */
-    readings: () => [
-      ...segments.map(({start, stage}) => ({at: start, value: stage})),
-      ...Array.from({length: impossible}, () => ({at: null, value: 'unknown'})),
-      ...Array.from({length: empty}, () => ({at: null, value: null})),
-    ],
     /** One session per night or nap. Repeated segments count once. */
     sessions() {
       const unique = [...new Map(segments.map(segment => [segment.start, segment])).values()].sort((a, b) => a.start - b.start);
@@ -142,26 +108,47 @@ export const sleepPhases = ({stages}) => {
 };
 
 // The address keeps two equal watches apart; the time of the reading makes it the same every time.
-export const idOf = (address, type, suffix) => `ble:${String(address).replace(/[^0-9a-f]/gi, '').toUpperCase()}:${type}:${suffix}`;
+const idOf = (address, type, suffix) => `ble:${String(address).replace(/[^0-9a-f]/gi, '').toUpperCase()}:${type}:${suffix}`;
 const unique = metrics => [...new Map(metrics.map(metric => [metric.externalId, metric])).values()];
 
 /** Steps of each hour; the current hour grows, and reading it again updates it. */
 export const stepMetrics = (readings, {address, now}) =>
   unique(
     readings
-      .filter(({at, value}) => value !== null && isPlausible(at, now))
-      .map(({at, value, closing}) => ({
+      .filter(({at, value}) => value > 0 && isPlausible(at, now))
+      .map(({at, value}) => ({
         type: 'steps',
         value,
         measuredAt: toIsoLocal(at),
         endAt: toIsoLocal(Math.max(at + MINUTE, Math.min(at + HOUR, now))),
-        externalId: idOf(address, 'steps', closing ? `${toIsoLocal(at).slice(0, 10)}T24` : toIsoLocal(at).slice(0, 13)),
+        externalId: idOf(address, 'steps', toIsoLocal(at).slice(0, 13)),
       })),
   );
 
 export const pointMetrics = (type, readings, {address, now}) =>
   unique(
     readings
-      .filter(({at, value}) => value !== null && isPlausible(at, now))
+      .filter(({at}) => isPlausible(at, now))
       .map(({at, value}) => ({type, value, measuredAt: toIsoLocal(at), externalId: idOf(address, type, Math.floor(at / 1000))})),
   );
+
+/** The API keeps the time asleep; the phases go along for the screen only. */
+export const sleepMetrics = (sessions, {address, now}) => {
+  const perDay = {};
+  return sessions
+    .filter(session => isPlausible(session.start, now) && isPlausible(session.end, now) && sleepPhases(session).asleep > 0)
+    .map(session => {
+      const day = toIsoLocal(session.end).slice(0, 10);
+      perDay[day] = (perDay[day] || 0) + 1;
+      return {
+        session,
+        metric: {
+          type: 'sleep_duration',
+          value: sleepPhases(session).asleep,
+          measuredAt: toIsoLocal(session.start),
+          endAt: toIsoLocal(session.end),
+          externalId: idOf(address, 'sleep', `${day}:${perDay[day]}`),
+        },
+      };
+    });
+};
