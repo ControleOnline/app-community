@@ -1,36 +1,35 @@
 {
-  "version": "1.10.368",
+  "version": "1.10.369",
   "rc": 1,
-  "branch": "rc/1.10.368-rc.1",
+  "branch": "rc/1.10.369-rc.1",
   "target": "master",
-  "baseMaster": "7384db155ddc5af3a9d8fb02691d67d5c06cfa92",
-  "baseStaging": "e8e601c9ac93d97e7d2b9b8f5fb550b18fa8d0d4",
-  "baseTag": "v1.10.367",
+  "baseMaster": "c4dd5127891779c1099fb7dc3371307e94c12497",
+  "baseStaging": "6be30ba86e20ccc5934c68a9b4d640eaafc4b58d",
+  "baseTag": "v1.10.368",
   "tasks": [
-    98
+    2347
   ],
   "coveredIssues": [
-    "ControleOnline/ui-orders#98",
-    "ControleOnline/app-community#2523",
-    "ControleOnline/ui-default#103",
-    "ControleOnline/api-platform-integration#626"
+    "ControleOnline/app-community#2347"
   ],
-  "taskRepository": "ControleOnline/ui-orders",
+  "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "7152603daae832feb1426e996f9ab44743c31935",
-    "ControleOnline/ui-orders": "f8141926e1636469fc68acda60c19e1805d23d2d"
+    "ControleOnline/app-community": "0063f644902774eff1fe63e21ff8bc2a1b8cd8ae"
   },
-  "validation": "Gates complete on ui-orders#98 (agent:developer:done, agent:qa:accepted, agent:security:accepted, agent:design-ux:accepted). master 1.10.367 + only the app-community#2523 delta (PR #2524, dev merge 7152603d): @controleonline/ui-orders pin 1.3.70 -> 1.3.71, ui-orders overlay locks (OrderHistoryCard identity overlay, OrderHistoryPage single-item-flow payload, version gates) and the pedidos-compras smoke extension. git diff v1.3.70 v1.3.71 (ui-orders) = only #98 commits 5e6bcc4c, c50367b6, dba324e1 (OrderHistoryCard.js, OrderHistoryPage.js, purchaseLabels.js, tests, package.json). Lock hashes verified against the npm 1.3.71 tarball. Earlier #98 parts (ui-orders 1.3.65-1.3.67, ui-default#103 in 1.0.308) are ancestors of the current prod pins 1.3.70 / 1.0.311; integration#626 migration Version20261229040000 is already on integration master and staging, so this RC carries no migration.",
+  "commits": {
+    "2347": [
+      "cce11ba8",
+      "8965da2c",
+      "12b7a282",
+      "0063f644 (capture.py/widget.py resolution)"
+    ]
+  },
+  "conflictResolution": "cce11ba8 conflicted on capture.py (master carries #2492 69b7c055). The task-2347 dev merges (98f7c996/0063f644) had dropped 69b7c055's emulator hunks (dismiss_update_notice, settled_node, health.logins notes, health_proxy.py logins). Restored byte-identically in app.py/capture.py; health_proxy.py kept as on master.",
+  "validation": "Gates complete on app-community#2347 (agent:developer:done, agent:qa:accepted, agent:security:accepted, agent:design-ux:accepted). master 1.10.368 + only the #2347 delta: Android emulator capture scripts split into device.py/app.py/widget.py/capture.py (<=500 lines each), androidEmulatorScreens.test.js in pull-request-checks baseline-checks, widget setup taps card rows. CI tooling only (workflow_dispatch); no app runtime, module pin or migration change. #2253 (also gate-complete) is not in this RC: its backend pin ships through CON-1567.",
   "sources": {
-    "staging": "e8e601c9ac93d97e7d2b9b8f5fb550b18fa8d0d4",
-    "dev": "7152603daae832feb1426e996f9ab44743c31935"
-  },
-  "modules": {
-    "@controleonline/ui-orders": {
-      "from": "1.3.70",
-      "to": "1.3.71",
-      "pinBuild": "v1.3.71"
-    }
+    "staging": "6be30ba86e20ccc5934c68a9b4d640eaafc4b58d",
+    "dev": "089a987db50df7c22b50a7cbbecf90eca7ea6ae4",
+    "task": "0063f644902774eff1fe63e21ff8bc2a1b8cd8ae"
   }
 }
