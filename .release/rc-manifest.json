@@ -1,35 +1,35 @@
 {
-  "version": "1.10.369",
+  "version": "1.10.370",
   "rc": 1,
-  "branch": "rc/1.10.369-rc.1",
+  "branch": "rc/1.10.370-rc.1",
   "target": "master",
   "baseMaster": "c4dd5127891779c1099fb7dc3371307e94c12497",
-  "baseStaging": "6be30ba86e20ccc5934c68a9b4d640eaafc4b58d",
+  "baseStaging": "99167a46d4db266ef73888fc2fcfb35e3b07c24f",
   "baseTag": "v1.10.368",
   "tasks": [
-    2347
+    2253
   ],
   "coveredIssues": [
-    "ControleOnline/app-community#2347"
+    "ControleOnline/app-community#2253"
   ],
   "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "0063f644902774eff1fe63e21ff8bc2a1b8cd8ae"
+    "ControleOnline/app-community": "004b36239ae6f7b09885398d5ba6370ca1d1346d",
+    "ControleOnline/api-community": "d5378ff961528a81a701f6d1a41085729dddbff0",
+    "ControleOnline/api-platform-report": "82a1628ead1269db9ff5f5295bc69bc95f9206ba"
   },
   "commits": {
-    "2347": [
-      "cce11ba8",
-      "8965da2c",
-      "12b7a282",
-      "0063f644 (capture.py/widget.py resolution)"
+    "2253": [
+      "e52e51df (capture.py hunk dropped: superseded by the #2347 split already on staging, a27af42b carries the #2253 save/theme checks into widget.py)"
     ]
   },
-  "conflictResolution": "cce11ba8 conflicted on capture.py (master carries #2492 69b7c055). The task-2347 dev merges (98f7c996/0063f644) had dropped 69b7c055's emulator hunks (dismiss_update_notice, settled_node, health.logins notes, health_proxy.py logins). Restored byte-identically in app.py/capture.py; health_proxy.py kept as on master.",
-  "validation": "Gates complete on app-community#2347 (agent:developer:done, agent:qa:accepted, agent:security:accepted, agent:design-ux:accepted). master 1.10.368 + only the #2347 delta: Android emulator capture scripts split into device.py/app.py/widget.py/capture.py (<=500 lines each), androidEmulatorScreens.test.js in pull-request-checks baseline-checks, widget setup taps card rows. CI tooling only (workflow_dispatch); no app runtime, module pin or migration change. #2253 (also gate-complete) is not in this RC: its backend pin ships through CON-1567.",
+  "preservedTasks": [
+    2347
+  ],
+  "validation": "Gates complete on app-community#2253 (agent:developer:done, agent:qa:accepted, agent:security:accepted, agent:design-ux:accepted). staging (rc/1.10.369-rc.1, #2347 gate-complete, preserved) + the only #2253 commit not yet on master (e52e51df: pt-BR catalog fallback, readable selected chip). Earlier #2253 commits (aa4f928d..e5618b40) already on master. src/components/dashboard-widget, plugins/dashboard-widget and scripts/dashboard-widget.test.cjs byte-identical to dev 089a987d (QA/Design-UX evidence run 53255856850 on 361874fe, no widget change since). No module pin or patches change. Backend: api-community rc/1.10.423-rc.1 pins controleonline/report 1.0.5-rc.2 (series/compare/error codes, + api-platform-report#21); integration migration 816493b already in the staging integration pin 1.0.165-rc.2.",
   "sources": {
-    "staging": "6be30ba86e20ccc5934c68a9b4d640eaafc4b58d",
-    "dev": "089a987db50df7c22b50a7cbbecf90eca7ea6ae4",
-    "task": "0063f644902774eff1fe63e21ff8bc2a1b8cd8ae"
+    "staging": "99167a46d4db266ef73888fc2fcfb35e3b07c24f",
+    "task": "a27fe9ab"
   }
 }
