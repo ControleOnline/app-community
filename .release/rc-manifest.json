@@ -1,39 +1,28 @@
 {
-  "version": "1.10.367",
+  "version": "1.10.359",
   "rc": 1,
-  "branch": "rc/1.10.367-rc.1",
+  "branch": "rc/1.10.359-rc.1",
   "target": "master",
-  "baseMaster": "c70a7fe89ace764d4a599a3d873383654f884509",
-  "baseStaging": "075856cd4de76c1d61b5eab72ec0c5f274254321",
-  "baseTag": "v1.10.366",
+  "baseMaster": "c456d6c8773f7397081f14d2c092fb0bc14b1f08",
+  "baseTag": "v1.10.358",
   "tasks": [
-    2504
+    108
   ],
   "coveredIssues": [
-    "ControleOnline/app-community#2504",
-    "ControleOnline/ui-common#420"
+    "ControleOnline/ui-default#108"
   ],
-  "taskRepository": "ControleOnline/app-community",
+  "taskRepository": "ControleOnline/ui-default",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "075856cd4de76c1d61b5eab72ec0c5f274254321",
-    "ControleOnline/ui-common": "cfca156a259e45d54beed94d44c0581cd76b5748"
+    "ControleOnline/app-community": "c456d6c8773f7397081f14d2c092fb0bc14b1f08"
   },
-  "validation": "Owner direct order (Luiz, CON-1906 split from CON-1814, 2027-01-01): no approval gates. master 1.10.366 + only app-community#2514 (6cf5d611, reopen dedicated screens after a Play self-update: kiosk boot receiver + MY_PACKAGE_REPLACED) + @controleonline/ui-common pin 1.2.227 -> 1.2.228. npm 1.2.228 (tag v1.2.228, branch rc/1.2.228-rc.1) = 1.2.227 (current prod pin) + only ui-common#420 (5abbb1a, cherry-pick of 6e3819c: PPC tablet honors android-kiosk/launcher flags). git diff v1.2.227 v1.2.228 = deviceConfigBootstrap.js, deviceConfigBootstrap.test.js, package.json. No patches/*.json lock targets deviceConfigBootstrap.js, so locks only change version.",
+  "validation": "master + ui-default 1.0.311 (so DefaultTable.dataUtils.js, sem remendo). Producao autorizada pelo solicitante.",
   "sources": {
-    "staging": "075856cd4de76c1d61b5eab72ec0c5f274254321"
+    "master": "c456d6c8773f7397081f14d2c092fb0bc14b1f08"
   },
-  "modules": {
-    "@controleonline/ui-common": {
-      "from": "1.2.227",
-      "to": "1.2.228",
-      "moduleRc": "rc/1.2.228-rc.1",
-      "pinBuild": "v1.2.228"
-    }
-  },
-  "preservedTasks": [
-    402,
-    207,
-    170
-  ]
+  "composition": {
+    "task-108": [
+      "dcaac3106c23245ffba11376c4e1490ac225f7e5"
+    ]
+  }
 }

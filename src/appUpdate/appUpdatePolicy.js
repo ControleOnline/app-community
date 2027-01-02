@@ -4,10 +4,14 @@
  * to the network, the storage and the native Play module. Covered by
  * src/tests/appUpdate/appUpdatePolicy.test.cjs (node --test).
  *
- * Source of truth: the health.json published by every web deploy (scripts/write-health-json.cjs)
- * carries `version` (the release just published) and `min_version` (config/app-version-policy.json).
- * Every variant (ControleOnline apps, Jagunços PCP/Gestor, web) is built from the same release, so
- * one manifest serves all of them.
+ * Sources of truth (requirement changed on 2026-12-30, app-community#2258):
+ * - Web/PWA: the health.json published by every web deploy (scripts/write-health-json.cjs), with
+ *   `version` (the release just published) and `min_version` (config/app-version-policy.json).
+ * - Native Android: Google Play In-App Updates only. The app never announces a version Play does not
+ *   deliver to this device/account/track: no Play answer (sideload, not a tester of the track, Play
+ *   unreachable) means no notice and no block. health.json only contributes `min_version`, and the
+ *   block needs Play to offer the update too; otherwise the device would be locked with nothing to
+ *   install. The version shown never comes from health.json on native (Play only gives a versionCode).
  */
 const CHECK_INTERVAL_MS = 30 * 60 * 1000;
 const SNOOZE_MS = 24 * 60 * 60 * 1000;
@@ -16,6 +20,9 @@ const FETCH_TIMEOUT_MS = 8000;
 const DEFAULT_MANIFEST_URL = 'https://app.controleonline.com/health.json';
 // Display/PCP terminals stay on screen all day: "Depois" must not hide the notice for 24 h there.
 const ALWAYS_REMIND_APP_TYPES = ['PPC'];
+// Play in-app update priority (0-5, set per release in the Play Developer API): from 4 up the notice
+// starts the immediate (full screen) flow instead of the flexible background download.
+const HIGH_PRIORITY = 4;
 
 /** "1.10.294" -> [1, 10, 294]; null for anything that is not a dotted numeric version. */
 const parseVersion = value => {
@@ -46,24 +53,45 @@ const parseManifest = data => {
   return {version, minVersion};
 };
 
+const belowMinimum = (currentVersion, manifest) =>
+  !!manifest?.minVersion && compareVersions(currentVersion, manifest.minVersion) === -1;
+
+/** Web/PWA: health.json alone decides. */
+const decideWebState = ({currentVersion, manifest}) => {
+  const availableVersion = manifest?.version || null;
+  if (belowMinimum(currentVersion, manifest)) {
+    return {state: 'blocked', availableVersion: availableVersion || manifest.minVersion, immediate: false};
+  }
+  if (availableVersion && compareVersions(currentVersion, availableVersion) === -1) {
+    return {state: 'notice', availableVersion, immediate: false};
+  }
+  return {state: 'upToDate', availableVersion: null, immediate: false};
+};
+
+/**
+ * Native: only Play's `appUpdateInfo` (`store`, from appUpdateNative.checkStoreUpdate) can raise the
+ * notice or the block. `store` is null without Play (sideload, unknown installer, check failed).
+ */
+const decideNativeState = ({currentVersion, manifest, store}) => {
+  if (!store?.available) return {state: 'upToDate', availableVersion: null, immediate: false};
+  const highPriority = Number(store.priority) >= HIGH_PRIORITY && store.immediateAllowed !== false;
+  if (belowMinimum(currentVersion, manifest)) {
+    return {state: 'blocked', availableVersion: null, immediate: true};
+  }
+  return {state: 'notice', availableVersion: null, immediate: highPriority};
+};
+
 /**
  * What the gate shows for one check:
- * - 'blocked': the running version is below the minimum required;
- * - 'notice': a newer version exists (manifest, or the Play store says an update is available);
+ * - 'blocked': the running version is below the minimum required (native: and Play has the update);
+ * - 'notice': a newer version exists (web: health.json; native: Play says UPDATE_AVAILABLE);
  * - 'upToDate': nothing on the work screen.
+ * `immediate` tells "Atualizar" to use the immediate Play flow instead of the flexible one.
  */
-const decideUpdateState = ({currentVersion, manifest, storeUpdateAvailable = false} = {}) => {
-  const minVersion = manifest?.minVersion || null;
-  const availableVersion = manifest?.version || null;
-  if (minVersion && compareVersions(currentVersion, minVersion) === -1) {
-    return {state: 'blocked', availableVersion: availableVersion || minVersion};
-  }
-  const newerInManifest = availableVersion && compareVersions(currentVersion, availableVersion) === -1;
-  if (storeUpdateAvailable || newerInManifest) {
-    return {state: 'notice', availableVersion: newerInManifest ? availableVersion : null};
-  }
-  return {state: 'upToDate', availableVersion: null};
-};
+const decideUpdateState = ({platform, currentVersion, manifest, store = null} = {}) =>
+  platform === 'web'
+    ? decideWebState({currentVersion, manifest})
+    : decideNativeState({currentVersion, manifest, store});
 
 /** "Depois" hides the notice for 24 h, except on display/PCP devices (only until the next open). */
 const isSnoozed = ({snoozedAt, appType, now = Date.now(), sessionSnoozed = false} = {}) => {
@@ -103,6 +131,7 @@ module.exports = {
   CHECK_INTERVAL_MS,
   DEFAULT_MANIFEST_URL,
   FETCH_TIMEOUT_MS,
+  HIGH_PRIORITY,
   SNOOZE_MS,
   SUCCESS_NOTICE_MS,
   compareVersions,

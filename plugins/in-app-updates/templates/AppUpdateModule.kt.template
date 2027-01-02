@@ -110,6 +110,7 @@ class AppUpdateModule(
             availability == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS,
         )
         result.putInt("availableVersionCode", info.availableVersionCode())
+        result.putInt("priority", info.updatePriority())
         result.putBoolean("flexibleAllowed", info.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE))
         result.putBoolean("immediateAllowed", info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE))
         result.putBoolean("downloaded", info.installStatus() == InstallStatus.DOWNLOADED)

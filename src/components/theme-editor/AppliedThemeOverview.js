@@ -114,7 +114,7 @@ export default function AppliedThemeOverview({ companyThemes = [], onResolved, o
     {moduleIcons?.key && <View style={[actions, {justifyContent: 'space-between'}]}>
      <View style={{flex: 1, gap: 4}}>
       <Text style={{color: c.modalText, fontWeight: '600'}}>{t("Mostrar módulos como ícones")}</Text>
-      <Text style={text}>{t("Alterna entre lista e grade em Explorar módulos, na Home.")}</Text>
+      <Text style={text}>{t("Alterna entre lista e grade em Explorar módulos, na tela Início.")}</Text>
      </View>
      <Switch accessibilityLabel={t("Mostrar módulos como ícones")} value={moduleIcons.value}
        disabled={!moduleIcons.ready} onValueChange={moduleIcons.setValue}

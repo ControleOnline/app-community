@@ -2,6 +2,7 @@ import OperationalStoreContext from '@controleonline/../../src/store/Operational
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useIsFocused } from '@react-navigation/native';
@@ -50,7 +51,7 @@ import OrderHistoryMarkAsPaidModal from './OrderHistoryMarkAsPaidModal';
 import OrderHistoryCard from './OrderHistoryCard';
 import usePurchaseSupplierLabels from './usePurchaseSupplierLabels';
 import { PurchaseHistoryNoticeContext, usePurchaseHistoryNotice } from './PurchaseHistoryNotice';
-import { translatePurchaseLabel } from '../../utils/purchaseLabels';
+import { resolveSearchPlaceholderKey, translatePurchaseLabel } from '../../utils/purchaseLabels';
 import useOrderCancellation from './useOrderCancellation';
 import useOrderHistoryFilters from './useOrderHistoryFilters';
 import useOrderHistoryRealtime from './useOrderHistoryRealtime';
@@ -58,6 +59,7 @@ import useOrderHistoryRealtime from './useOrderHistoryRealtime';
 export { buildHistoryRequestParams };
 
 export default function OrderHistoryPage({ navigation, route, operationalCompanyOrders, renderOperationalHeader, renderOperationalCard }) {
+  const { width: windowWidth } = useWindowDimensions();
   const ordersStore = useStore('orders');
   const peopleStore = useStore('people');
   const statusStore = useStore('status');
@@ -462,7 +464,7 @@ export default function OrderHistoryPage({ navigation, route, operationalCompany
             requestParams={historyRequestParams}
             renderCard={renderCard}
             showSearch={isSingleItemHistory || showAdvancedFilters}
-            searchPlaceholder={translatePurchaseLabel(isPurchaseTab ? 'searchPurchasesPlaceholder' : 'searchOrdersPlaceholder')}
+            searchPlaceholder={translatePurchaseLabel(resolveSearchPlaceholderKey(isPurchaseTab, windowWidth))}
             getOptionsForColumn={getExternalFilterOptions}
             showRowActions={showOrderHistoryRowActions}
             showToolbar={showHistoryToolbar && !(isSingleItemHistory && renderOperationalHeader)}

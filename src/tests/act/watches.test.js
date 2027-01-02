@@ -267,7 +267,7 @@ describe('texts', () => {
     expect(visitText({state: 'connected', time: 'set', timeAt: clock.getTime()})).toBe('Conectado. Hora acertada às 22:05.');
     expect(visitText({state: 'connected', time: 'unconfirmed'})).toContain('não confirmou');
     expect(visitText({state: 'connected'})).toContain('nada foi alterado');
-    expect(visitText({state: 'failed', reason: 'unreachable'})).toContain('outro aplicativo ou celular');
+    expect(visitText({state: 'failed', reason: 'unreachable'})).toContain('GloryFit');
     expect(visitText({state: 'failed', reason: 'bluetooth_off'})).toContain('desligado');
     expect(watchDetails({battery: 56, charging: true})).toEqual(['Bateria: 56% (carregando)']);
   });

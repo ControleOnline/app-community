@@ -42,35 +42,72 @@ test('parseManifest keeps only valid version and min_version', () => {
   assert.equal(parseManifest(null), null);
 });
 
-test('below the minimum blocks, showing the available version', () => {
-  const manifest = {version: '1.10.310', minVersion: '1.10.300'};
-  assert.deepEqual(decideUpdateState({currentVersion: '1.10.294', manifest}), {
+const web = (currentVersion, manifest) => decideUpdateState({platform: 'web', currentVersion, manifest});
+const android = (currentVersion, manifest, store) =>
+  decideUpdateState({platform: 'android', currentVersion, manifest, store});
+const PLAY_UPDATE = {available: true, flexibleAllowed: true, immediateAllowed: true, priority: 0};
+
+test('web: below the minimum blocks, showing the available version', () => {
+  assert.deepEqual(web('1.10.294', {version: '1.10.310', minVersion: '1.10.300'}), {
     state: 'blocked',
     availableVersion: '1.10.310',
+    immediate: false,
   });
 });
 
-test('newer than the device but at or above the minimum shows the notice', () => {
-  const manifest = {version: '1.10.310', minVersion: '1.10.294'};
-  assert.deepEqual(decideUpdateState({currentVersion: '1.10.294', manifest}), {
+test('web: newer health.json version at or above the minimum shows the notice', () => {
+  assert.deepEqual(web('1.10.294', {version: '1.10.310', minVersion: '1.10.294'}), {
     state: 'notice',
     availableVersion: '1.10.310',
+    immediate: false,
   });
 });
 
-test('Play saying an update exists shows the notice even when the manifest lags', () => {
-  const manifest = {version: '1.10.300', minVersion: null};
-  assert.deepEqual(decideUpdateState({currentVersion: '1.10.310', manifest, storeUpdateAvailable: true}), {
+test('web: up to date, or no manifest at all (offline/API down), shows nothing', () => {
+  assert.equal(web('1.10.310', {version: '1.10.310'}).state, 'upToDate');
+  assert.equal(web('1.10.320', {version: '1.10.310'}).state, 'upToDate');
+  assert.equal(web('1.10.294', null).state, 'upToDate');
+  assert.equal(web('unknown', {version: '1.10.310', minVersion: '1.10.300'}).state, 'upToDate');
+});
+
+// Jagunços tablet, 2026-12-30: 1.10.344 installed, health.json at 1.10.346, Play offering nothing.
+test('android: newer health.json without a Play update shows nothing', () => {
+  const manifest = {version: '1.10.346', minVersion: null};
+  assert.deepEqual(android('1.10.344', manifest, {available: false}), {
+    state: 'upToDate',
+    availableVersion: null,
+    immediate: false,
+  });
+  assert.equal(android('1.10.344', manifest, null).state, 'upToDate');
+  assert.equal(android('1.10.344', manifest, undefined).state, 'upToDate');
+});
+
+test('android: Play UPDATE_AVAILABLE shows the flexible notice, never a health.json version', () => {
+  assert.deepEqual(android('1.10.344', {version: '1.10.346'}, PLAY_UPDATE), {
     state: 'notice',
     availableVersion: null,
+    immediate: false,
   });
+  assert.equal(android('1.10.344', null, PLAY_UPDATE).state, 'notice');
+  assert.equal(android('1.10.350', {version: '1.10.346'}, PLAY_UPDATE).state, 'notice');
 });
 
-test('up to date, or no manifest at all (offline/API down), shows nothing', () => {
-  assert.equal(decideUpdateState({currentVersion: '1.10.310', manifest: {version: '1.10.310'}}).state, 'upToDate');
-  assert.equal(decideUpdateState({currentVersion: '1.10.320', manifest: {version: '1.10.310'}}).state, 'upToDate');
-  assert.equal(decideUpdateState({currentVersion: '1.10.294', manifest: null}).state, 'upToDate');
-  assert.equal(decideUpdateState({currentVersion: 'unknown', manifest: {version: '1.10.310', minVersion: '1.10.300'}}).state, 'upToDate');
+test('android: high Play priority asks for the immediate flow when Play allows it', () => {
+  assert.equal(android('1.10.344', null, {...PLAY_UPDATE, priority: 4}).immediate, true);
+  assert.equal(android('1.10.344', null, {...PLAY_UPDATE, priority: 5}).immediate, true);
+  assert.equal(android('1.10.344', null, {...PLAY_UPDATE, priority: 3}).immediate, false);
+  assert.equal(android('1.10.344', null, {...PLAY_UPDATE, priority: 5, immediateAllowed: false}).immediate, false);
+});
+
+test('android: min_version blocks only when Play also has the update', () => {
+  const manifest = {version: '1.10.346', minVersion: '1.10.346'};
+  assert.deepEqual(android('1.10.344', manifest, PLAY_UPDATE), {
+    state: 'blocked',
+    availableVersion: null,
+    immediate: true,
+  });
+  assert.equal(android('1.10.344', manifest, {available: false}).state, 'upToDate');
+  assert.equal(android('1.10.344', manifest, null).state, 'upToDate');
 });
 
 test('"Depois" hides for 24 h, but never across opens on display/PCP devices', () => {

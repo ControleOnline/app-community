@@ -4,8 +4,9 @@
  * Phases: 'upToDate' | 'notice' | 'downloading' | 'ready' | 'error' | 'success' | 'blocked'.
  * - Checks on open, when the app comes back to the foreground and every 30 min. Without internet or
  *   with the manifest down nothing is shown and nothing is blocked: the last saved answer is used.
- * - Native: "Atualizar" runs Google Play In-App Updates (flexible in the notice, immediate in the
- *   block) for Play installs; anything else opens the app page in the Play Store.
+ * - Native: the notice and the block come only from Google Play In-App Updates (see
+ *   appUpdatePolicy.js); without a Play answer nothing is shown. "Atualizar" runs the flexible flow,
+ *   or the immediate one for high-priority releases; the block always runs the immediate one.
  * - Web: only the block. The "Nova versão disponível" notice of the web is the existing PWA journey
  *   (ui-common PwaInstallPrompt, app-community#2107), so two notices never show together. The block
  *   activates the new service worker and reloads (window.coPwa from src/web/pwa.js).
@@ -101,7 +102,7 @@ export default function useAppUpdate({appType, env = {}} = {}) {
     channel: Platform.OS === 'web' ? 'web' : 'unknown',
     busy: false,
   });
-  const info = useRef({packageName: null, lastCheckAt: 0, sessionSnoozed: false, ready: false});
+  const info = useRef({packageName: null, lastCheckAt: 0, sessionSnoozed: false, ready: false, immediate: false});
   const statusRef = useRef(status);
   statusRef.current = status;
   // Read through a ref so the checks keep a stable identity (the effects below run once).
@@ -125,11 +126,8 @@ export default function useAppUpdate({appType, env = {}} = {}) {
 
       const {channel, currentVersion} = statusRef.current;
       const store = channel === 'play' ? await checkStoreUpdate() : null;
-      const decision = decideUpdateState({
-        currentVersion,
-        manifest,
-        storeUpdateAvailable: !!store?.available,
-      });
+      const decision = decideUpdateState({platform: Platform.OS, currentVersion, manifest, store});
+      meta.immediate = decision.immediate;
 
       const phase = statusRef.current.phase;
       if (decision.state === 'blocked') {
@@ -244,7 +242,7 @@ export default function useAppUpdate({appType, env = {}} = {}) {
     patch({busy: true});
     try {
       if (statusRef.current.channel === 'play') {
-        const result = await startStoreUpdate({immediate: false});
+        const result = await startStoreUpdate({immediate: info.current.immediate});
         if (result === 'started') {
           patch({phase: 'downloading', percent: 0});
           return true;
