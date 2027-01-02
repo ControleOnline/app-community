@@ -1,39 +1,39 @@
 {
-  "version": "1.10.366",
-  "rc": 2,
-  "branch": "rc/1.10.366-rc.2",
+  "version": "1.10.367",
+  "rc": 1,
+  "branch": "rc/1.10.367-rc.1",
   "target": "master",
-  "baseMaster": "054c729cc2744cf71ec5e5c8e27ae2f267d6b3ed",
-  "baseStaging": "511aef87a1f4517edf2a17b1491f2636619b88e2",
-  "baseTag": "v1.10.364",
+  "baseMaster": "c70a7fe89ace764d4a599a3d873383654f884509",
+  "baseStaging": "075856cd4de76c1d61b5eab72ec0c5f274254321",
+  "baseTag": "v1.10.366",
   "tasks": [
-    170
+    2504
   ],
   "coveredIssues": [
-    "ControleOnline/ui-ppc#170"
+    "ControleOnline/app-community#2504",
+    "ControleOnline/ui-common#420"
   ],
-  "taskRepository": "ControleOnline/ui-ppc",
+  "taskRepository": "ControleOnline/app-community",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "20180096ebf4b9193c103a48a6b1a3a2354d950a"
+    "ControleOnline/app-community": "075856cd4de76c1d61b5eab72ec0c5f274254321",
+    "ControleOnline/ui-common": "cfca156a259e45d54beed94d44c0581cd76b5748"
   },
-  "validation": "staging 1.10.365 (RC 1.10.365-rc.1 ui-common#402 and 1.10.364-rc.1 ui-ppc#207 preserved) + @controleonline/ui-ppc pin 1.0.149 -> 1.0.152. npm 1.0.152 (tag v1.0.152 on dev 4d1b3db) = 1.0.149 (current prod pin) + only the #170 layout fix 84867e0 (git diff v1.0.149 v1.0.152 = PrintQueueList.js, marketplaceShipments.styles.js, printQueueSource.test.js, package.json). Module RC rc/1.0.153-rc.1 carries the same fix for module staging/master. No patches/*.json entry references ui-ppc, so locks are unchanged.",
+  "validation": "Owner direct order (Luiz, CON-1906 split from CON-1814, 2027-01-01): no approval gates. master 1.10.366 + only app-community#2514 (6cf5d611, reopen dedicated screens after a Play self-update: kiosk boot receiver + MY_PACKAGE_REPLACED) + @controleonline/ui-common pin 1.2.227 -> 1.2.228. npm 1.2.228 (tag v1.2.228, branch rc/1.2.228-rc.1) = 1.2.227 (current prod pin) + only ui-common#420 (5abbb1a, cherry-pick of 6e3819c: PPC tablet honors android-kiosk/launcher flags). git diff v1.2.227 v1.2.228 = deviceConfigBootstrap.js, deviceConfigBootstrap.test.js, package.json. No patches/*.json lock targets deviceConfigBootstrap.js, so locks only change version.",
   "sources": {
-    "staging": "20180096ebf4b9193c103a48a6b1a3a2354d950a"
+    "staging": "075856cd4de76c1d61b5eab72ec0c5f274254321"
   },
   "modules": {
-    "@controleonline/ui-ppc": {
-      "from": "1.0.149",
-      "to": "1.0.152",
-      "moduleRc": "rc/1.0.153-rc.1",
-      "pinBuild": "v1.0.152 (reused dev publish)"
+    "@controleonline/ui-common": {
+      "from": "1.2.227",
+      "to": "1.2.228",
+      "moduleRc": "rc/1.2.228-rc.1",
+      "pinBuild": "v1.2.228"
     }
   },
-  "force_deploy": true,
   "preservedTasks": [
     402,
-    207
-  ],
-  "supersedes": "rc/1.10.366-rc.1",
-  "fix": "rc.1 and rc/1.10.365-rc.1 left escaped quotes (\\\"1.2.227\\\") in 8 patches/*.json lock entries, so manager:prepare failed with invalid JSON on staging deploys 53209434001 and 53212141962. rc.2 only unescapes those 19 lines; content, tasks and pins unchanged."
+    207,
+    170
+  ]
 }
