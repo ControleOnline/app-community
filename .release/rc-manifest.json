@@ -1,28 +1,36 @@
 {
-  "version": "1.10.359",
+  "version": "1.10.368",
   "rc": 1,
-  "branch": "rc/1.10.359-rc.1",
+  "branch": "rc/1.10.368-rc.1",
   "target": "master",
-  "baseMaster": "c456d6c8773f7397081f14d2c092fb0bc14b1f08",
-  "baseTag": "v1.10.358",
+  "baseMaster": "7384db155ddc5af3a9d8fb02691d67d5c06cfa92",
+  "baseStaging": "e8e601c9ac93d97e7d2b9b8f5fb550b18fa8d0d4",
+  "baseTag": "v1.10.367",
   "tasks": [
-    108
+    98
   ],
   "coveredIssues": [
-    "ControleOnline/ui-default#108"
+    "ControleOnline/ui-orders#98",
+    "ControleOnline/app-community#2523",
+    "ControleOnline/ui-default#103",
+    "ControleOnline/api-platform-integration#626"
   ],
-  "taskRepository": "ControleOnline/ui-default",
+  "taskRepository": "ControleOnline/ui-orders",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "c456d6c8773f7397081f14d2c092fb0bc14b1f08"
+    "ControleOnline/app-community": "7152603daae832feb1426e996f9ab44743c31935",
+    "ControleOnline/ui-orders": "f8141926e1636469fc68acda60c19e1805d23d2d"
   },
-  "validation": "master + ui-default 1.0.311 (so DefaultTable.dataUtils.js, sem remendo). Producao autorizada pelo solicitante.",
+  "validation": "Gates complete on ui-orders#98 (agent:developer:done, agent:qa:accepted, agent:security:accepted, agent:design-ux:accepted). master 1.10.367 + only the app-community#2523 delta (PR #2524, dev merge 7152603d): @controleonline/ui-orders pin 1.3.70 -> 1.3.71, ui-orders overlay locks (OrderHistoryCard identity overlay, OrderHistoryPage single-item-flow payload, version gates) and the pedidos-compras smoke extension. git diff v1.3.70 v1.3.71 (ui-orders) = only #98 commits 5e6bcc4c, c50367b6, dba324e1 (OrderHistoryCard.js, OrderHistoryPage.js, purchaseLabels.js, tests, package.json). Lock hashes verified against the npm 1.3.71 tarball. Earlier #98 parts (ui-orders 1.3.65-1.3.67, ui-default#103 in 1.0.308) are ancestors of the current prod pins 1.3.70 / 1.0.311; integration#626 migration Version20261229040000 is already on integration master and staging, so this RC carries no migration.",
   "sources": {
-    "master": "c456d6c8773f7397081f14d2c092fb0bc14b1f08"
+    "staging": "e8e601c9ac93d97e7d2b9b8f5fb550b18fa8d0d4",
+    "dev": "7152603daae832feb1426e996f9ab44743c31935"
   },
-  "composition": {
-    "task-108": [
-      "dcaac3106c23245ffba11376c4e1490ac225f7e5"
-    ]
+  "modules": {
+    "@controleonline/ui-orders": {
+      "from": "1.3.70",
+      "to": "1.3.71",
+      "pinBuild": "v1.3.71"
+    }
   }
 }
