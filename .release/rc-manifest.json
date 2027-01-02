@@ -1,39 +1,36 @@
 {
-  "version": "1.10.367",
+  "version": "1.10.368",
   "rc": 1,
-  "branch": "rc/1.10.367-rc.1",
+  "branch": "rc/1.10.368-rc.1",
   "target": "master",
-  "baseMaster": "c70a7fe89ace764d4a599a3d873383654f884509",
-  "baseStaging": "075856cd4de76c1d61b5eab72ec0c5f274254321",
-  "baseTag": "v1.10.366",
+  "baseMaster": "7384db155ddc5af3a9d8fb02691d67d5c06cfa92",
+  "baseStaging": "e8e601c9ac93d97e7d2b9b8f5fb550b18fa8d0d4",
+  "baseTag": "v1.10.367",
   "tasks": [
-    2504
+    98
   ],
   "coveredIssues": [
-    "ControleOnline/app-community#2504",
-    "ControleOnline/ui-common#420"
+    "ControleOnline/ui-orders#98",
+    "ControleOnline/app-community#2523",
+    "ControleOnline/ui-default#103",
+    "ControleOnline/api-platform-integration#626"
   ],
-  "taskRepository": "ControleOnline/app-community",
+  "taskRepository": "ControleOnline/ui-orders",
   "frozen": true,
   "repositories": {
-    "ControleOnline/app-community": "075856cd4de76c1d61b5eab72ec0c5f274254321",
-    "ControleOnline/ui-common": "cfca156a259e45d54beed94d44c0581cd76b5748"
+    "ControleOnline/app-community": "7152603daae832feb1426e996f9ab44743c31935",
+    "ControleOnline/ui-orders": "f8141926e1636469fc68acda60c19e1805d23d2d"
   },
-  "validation": "Owner direct order (Luiz, CON-1906 split from CON-1814, 2027-01-01): no approval gates. master 1.10.366 + only app-community#2514 (6cf5d611, reopen dedicated screens after a Play self-update: kiosk boot receiver + MY_PACKAGE_REPLACED) + @controleonline/ui-common pin 1.2.227 -> 1.2.228. npm 1.2.228 (tag v1.2.228, branch rc/1.2.228-rc.1) = 1.2.227 (current prod pin) + only ui-common#420 (5abbb1a, cherry-pick of 6e3819c: PPC tablet honors android-kiosk/launcher flags). git diff v1.2.227 v1.2.228 = deviceConfigBootstrap.js, deviceConfigBootstrap.test.js, package.json. No patches/*.json lock targets deviceConfigBootstrap.js, so locks only change version.",
+  "validation": "Gates complete on ui-orders#98 (agent:developer:done, agent:qa:accepted, agent:security:accepted, agent:design-ux:accepted). master 1.10.367 + only the app-community#2523 delta (PR #2524, dev merge 7152603d): @controleonline/ui-orders pin 1.3.70 -> 1.3.71, ui-orders overlay locks (OrderHistoryCard identity overlay, OrderHistoryPage single-item-flow payload, version gates) and the pedidos-compras smoke extension. git diff v1.3.70 v1.3.71 (ui-orders) = only #98 commits 5e6bcc4c, c50367b6, dba324e1 (OrderHistoryCard.js, OrderHistoryPage.js, purchaseLabels.js, tests, package.json). Lock hashes verified against the npm 1.3.71 tarball. Earlier #98 parts (ui-orders 1.3.65-1.3.67, ui-default#103 in 1.0.308) are ancestors of the current prod pins 1.3.70 / 1.0.311; integration#626 migration Version20261229040000 is already on integration master and staging, so this RC carries no migration.",
   "sources": {
-    "staging": "075856cd4de76c1d61b5eab72ec0c5f274254321"
+    "staging": "e8e601c9ac93d97e7d2b9b8f5fb550b18fa8d0d4",
+    "dev": "7152603daae832feb1426e996f9ab44743c31935"
   },
   "modules": {
-    "@controleonline/ui-common": {
-      "from": "1.2.227",
-      "to": "1.2.228",
-      "moduleRc": "rc/1.2.228-rc.1",
-      "pinBuild": "v1.2.228"
+    "@controleonline/ui-orders": {
+      "from": "1.3.70",
+      "to": "1.3.71",
+      "pinBuild": "v1.3.71"
     }
-  },
-  "preservedTasks": [
-    402,
-    207,
-    170
-  ]
+  }
 }
