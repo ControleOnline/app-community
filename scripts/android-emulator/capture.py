@@ -23,10 +23,12 @@ scenario); this entry point keeps the screen scenario, the summary and main().
 import os
 import re
 import shlex
+import subprocess
 import sys
+import time
 
-from device import OUT, SCENARIO, WIDGET_SIZES, state, log, redact, shell, sleep, dump, screenshot, set_night, \
-    wait_boot, write_text
+from device import OUT, SCENARIO, WIDGET_SIZES, state, log, redact, adb, shell, sleep, dump, screenshot, set_night, \
+    wait_boot, write_text, label, find, find_text, tap, wait_for, home, screen_size
 from app import install, launch_app, login
 from widget import scenario_widget
 
