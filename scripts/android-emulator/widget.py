@@ -284,6 +284,10 @@ def configure_open_page(index):
             theme = 'escuro' if dark else 'claro'
             screenshot(f'03-widget-configuracao-{theme}', f'Configuration page (launcher "configure") · tema {theme}')
     set_night(False)
+    # The night-mode switch can recreate the activity: wait for the options again before tapping (#2253).
+    page, nodes = wait_for(ready, timeout=45)
+    if not page:
+        raise RuntimeError('configuration page lost its options after the theme switch')
     step = f'widget-config-{index + 1}'
     debug_capture(f'{step}-1-options')
     nodes, _ = dump()
@@ -304,7 +308,7 @@ def configure_open_page(index):
     width, height = screen_size()
     save = None
     for _ in range(4):  # the button sits below the fold; a node outside the screen can still be in the dump
-        save = find_text(nodes, r'salvar widget|salvar|save')
+        save = find_text(nodes, r'^salvar widget$|^salvar$')
         if save and 0 < save['box'][1] and save['box'][3] <= height * 0.92 and save['box'][3] > save['box'][1]:
             break
         save = None
@@ -316,7 +320,14 @@ def configure_open_page(index):
     if save.get('enabled') == 'false':
         raise RuntimeError('save button is disabled: the page has no card selected')
     tap(save)
-    sleep(5)
+    # Saving closes the page; if it stays open the app shows why (save_error / pick_company / widget_gone).
+    left, nodes = wait_for(lambda n: not on_config_page(n), timeout=20)
+    if not left:
+        save_app_logs('widget-config-logcat.txt')
+        screenshot(f'03-widget-salvar-falhou-{index + 1}', 'Configuration page still open after "Salvar widget"')
+        errors = [label(node) for node in nodes if re.search(r'n[aã]o foi poss[ií]vel|escolha', label(node), re.I)]
+        raise RuntimeError(f'configuration page did not close after saving: {errors or "no error text"}')
+    log(f'{step}: saved with {len(picked)} card(s) read as selected')
 
 
 def scenario_widget():
@@ -346,7 +357,9 @@ def scenario_widget():
     if not configured:
         raise RuntimeError('no widget reached the configuration page')
     home()
-    sleep(15)  # first fetch of the batch summary
+    # First fetch of the batch summary: the widget leaves "Toque para configurar" once it has a config.
+    wait_for(lambda n: not find_text(n, r'toque para configurar|tap to configure'), timeout=45)
+    sleep(5)
     capture_home('04-widget-com-dados', f'Configured widgets ({configured}) with data')
     home()
     sleep(3)
