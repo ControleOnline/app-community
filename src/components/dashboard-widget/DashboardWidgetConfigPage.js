@@ -10,17 +10,10 @@ import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 import {useStore} from '@store';
 import {fetchDashboardCards, fetchDashboardValues} from './dashboardCatalogApi';
-import {MAX_WIDGET_CARDS, buildWidgetConfig, formatValue, parseWidgetConfig, widgetCards} from './dashboardWidgetModel';
+import {MAX_WIDGET_CARDS, buildWidgetConfig, catalogText, formatValue, parseWidgetConfig, widgetCards} from './dashboardWidgetModel';
 import {cancelWidgetConfig, dashboardWidgetSupported, getWidgetConfig, saveWidgetConfig} from './dashboardWidgetNative';
 import {widgetText} from './dashboardWidgetTexts';
 import {nativeAccent, widgetPalette} from './dashboardWidgetPalette';
-
-// Catalog texts carry their own translation key ({store, type, key}); the API text is the fallback.
-const catalogText = (t, translationKey, fallback) => {
-  const {store, type, key} = translationKey || {};
-  const value = store && type && key ? t?.(store, type, key) : '';
-  return typeof value === 'string' && value.trim() ? value : fallback || '';
-};
 
 const saveErrorText = error => {
   if (error?.code === 'pick_card' || error?.code === 'pick_company') return widgetText(error.code);
