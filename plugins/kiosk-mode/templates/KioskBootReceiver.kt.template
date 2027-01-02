@@ -1,29 +1,186 @@
 package __PACKAGE__.kiosk
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.admin.DevicePolicyManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.provider.Settings
+import androidx.core.app.NotificationCompat
+import org.json.JSONObject
 
 class KioskBootReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent?) {
-    val action = intent?.action ?: return
+    when (intent?.action) {
+      Intent.ACTION_BOOT_COMPLETED,
+      Intent.ACTION_LOCKED_BOOT_COMPLETED -> launchApp(context)
+      // Self-update (Play): the process dies and nothing reopens the screen (app-community#2504).
+      // Only dedicated screens come back; phone apps (Gestor, PDV...) stay closed.
+      Intent.ACTION_MY_PACKAGE_REPLACED ->
+        if (KioskRelaunch.isDedicatedScreen(context)) {
+          relaunchAfterUpdate(context)
+        }
+    }
+  }
 
-    if (
-      action != Intent.ACTION_BOOT_COMPLETED &&
-        action != Intent.ACTION_LOCKED_BOOT_COMPLETED
-    ) {
-      return
+  private fun launchApp(context: Context): Boolean {
+    return try {
+      val launchIntent = KioskRelaunch.launchIntent(context) ?: return false
+      context.startActivity(launchIntent)
+      true
+    } catch (_: Exception) {
+      false
+    }
+  }
+
+  private fun relaunchAfterUpdate(context: Context) {
+    val started = launchApp(context)
+
+    // Android 10+ silently drops activity starts from the background unless the app is the
+    // default HOME, device owner or may draw overlays. Otherwise leave a tap-to-reopen prompt.
+    if (!started || !KioskRelaunch.canStartFromBackground(context)) {
+      KioskRelaunch.showRelaunchPrompt(context)
+    }
+  }
+}
+
+internal object KioskRelaunch {
+  // Written by KioskModeModule/LauncherModeModule whenever JS turns the modes on or off.
+  const val PREFERENCES_NAME = "controleonline-kiosk-mode"
+  const val KIOSK_ENABLED_KEY = "kioskEnabled"
+  const val LAUNCHER_ENABLED_KEY = "launcherEnabled"
+
+  // Registrations saved by the background runtime (BackgroundRuntimeStore).
+  private const val RUNTIME_PREFERENCES_NAME = "controleonline-background-runtime"
+  private const val RUNTIME_REGISTRATIONS_KEY = "registrations"
+  private const val DISPLAY_DEVICE_TYPE = "DISPLAY"
+
+  private const val CHANNEL_ID = "controleonline-kiosk-relaunch"
+  private const val NOTIFICATION_ID = 0x2504
+  private const val PROMPT_TIMEOUT_MS = 6 * 60 * 60 * 1000L
+
+  fun launchIntent(context: Context): Intent? =
+    context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
+      addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
     }
 
-    try {
-      val launchIntent =
-        context.packageManager.getLaunchIntentForPackage(context.packageName)
-          ?: return
+  fun setModeEnabled(context: Context, key: String, enabled: Boolean) {
+    runCatching {
+      context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+        .edit()
+        .putBoolean(key, enabled)
+        .apply()
+    }
+  }
 
-      launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-      launchIntent.addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
-      context.startActivity(launchIntent)
-    } catch (_: Exception) {
+  // Kiosk or launcher mode turned on by JS (POS), or this app registered as a DISPLAY device
+  // (PCP/display tablets: JS applies the kiosk/launcher flags only for POS).
+  fun isDedicatedScreen(context: Context): Boolean = runCatching {
+    val modes = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+
+    modes.getBoolean(KIOSK_ENABLED_KEY, false) ||
+      modes.getBoolean(LAUNCHER_ENABLED_KEY, false) ||
+      hasDisplayRegistration(context)
+  }.getOrDefault(false)
+
+  private fun hasDisplayRegistration(context: Context): Boolean {
+    val raw = context
+      .getSharedPreferences(RUNTIME_PREFERENCES_NAME, Context.MODE_PRIVATE)
+      .getString(RUNTIME_REGISTRATIONS_KEY, null)
+      ?: return false
+    val registrations = runCatching { JSONObject(raw) }.getOrNull() ?: return false
+    val keys = registrations.keys()
+
+    while (keys.hasNext()) {
+      val registration = registrations.optJSONObject(keys.next()) ?: continue
+      // The leader may keep registrations of other apps of the phone: only ours count.
+      val ownPackage = registration.optString("packageName").trim() == context.packageName
+      val isDisplay = registration.optString("deviceType").trim()
+        .equals(DISPLAY_DEVICE_TYPE, ignoreCase = true)
+
+      if (ownPackage && isDisplay) {
+        return true
+      }
+    }
+
+    return false
+  }
+
+  fun canStartFromBackground(context: Context): Boolean {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+      return true
+    }
+
+    return isDefaultHome(context) ||
+      runCatching { Settings.canDrawOverlays(context) }.getOrDefault(false) ||
+      isDeviceOwner(context)
+  }
+
+  private fun isDefaultHome(context: Context): Boolean = runCatching {
+    val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+    context.packageManager
+      .resolveActivity(homeIntent, PackageManager.MATCH_DEFAULT_ONLY)
+      ?.activityInfo
+      ?.packageName == context.packageName
+  }.getOrDefault(false)
+
+  private fun isDeviceOwner(context: Context): Boolean = runCatching {
+    val policyManager =
+      context.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+    policyManager.isDeviceOwnerApp(context.packageName)
+  }.getOrDefault(false)
+
+  // Heads-up notification: a tap reopens the screen. No full-screen intent on purpose:
+  // USE_FULL_SCREEN_INTENT is restricted by Play to calling/alarm apps (targetSdk 34+) and,
+  // with the screen on and unlocked, it is shown as this same heads-up anyway.
+  fun showRelaunchPrompt(context: Context) {
+    runCatching {
+      val launchIntent = launchIntent(context) ?: return
+      val notificationManager =
+        context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        notificationManager.createNotificationChannel(
+          NotificationChannel(
+            CHANNEL_ID,
+            "Reabrir após atualização",
+            NotificationManager.IMPORTANCE_HIGH,
+          ),
+        )
+      }
+
+      val pendingIntent = PendingIntent.getActivity(
+        context,
+        NOTIFICATION_ID,
+        launchIntent,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+      )
+      val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        .setSmallIcon(android.R.drawable.stat_sys_download_done)
+        .setContentTitle("Aplicativo atualizado")
+        .setContentText("Toque para voltar à tela.")
+        .setPriority(NotificationCompat.PRIORITY_HIGH)
+        .setCategory(NotificationCompat.CATEGORY_REMINDER)
+        .setContentIntent(pendingIntent)
+        .setAutoCancel(true)
+        .setTimeoutAfter(PROMPT_TIMEOUT_MS)
+        .build()
+
+      notificationManager.notify(NOTIFICATION_ID, notification)
+    }
+  }
+
+  // Called when the React runtime starts again: the screen is back, the prompt is stale.
+  fun cancelRelaunchPrompt(context: Context) {
+    runCatching {
+      val notificationManager =
+        context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+      notificationManager.cancel(NOTIFICATION_ID)
     }
   }
 }
