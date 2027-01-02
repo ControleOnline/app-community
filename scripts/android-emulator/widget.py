@@ -212,8 +212,40 @@ def on_config_page(nodes):
     return bool(find_text(nodes, r'widget do painel|escolha o que este widget mostra|salvar widget'))
 
 
-def is_card_checkbox(node):
-    return 'CheckBox' in (node.get('class') or '')
+def contains(outer, inner):
+    return outer['box'][0] <= inner['box'][0] and outer['box'][1] <= inner['box'][1] and \
+        outer['box'][2] >= inner['box'][2] and outer['box'][3] >= inner['box'][3]
+
+
+def card_options(nodes):
+    """Card rows of the "Informações" section (between its header and "Período").
+
+    Each option is a clickable card with a round marker, not a CheckBox (QA on #2347, 2027-01-01): tap the
+    outermost clickable row; without clickable rows, fall back to one title text per row.
+    """
+    header = find_text(nodes, r'informa[cç][oõ]es', exact=True)
+    if not header:
+        return []
+    period = find_text(nodes, r'per[ií]odo', exact=True)
+    top, bottom = header['box'][3], period['box'][1] if period else screen_size()[1]
+    inside = [node for node in nodes
+              if node['box'][3] > node['box'][1] and node['box'][1] >= top and node['box'][3] <= bottom]
+    rows = [node for node in inside if node.get('clickable') == 'true']
+    rows = [row for row in rows if not any(other is not row and contains(other, row) for other in rows)]
+    if rows:
+        return rows
+    titles = []
+    for node in inside:
+        text = label(node)
+        if text and not re.match(r'at[eé] \d', text, re.IGNORECASE) and \
+                all(abs(node['box'][1] - title['box'][1]) > 90 for title in titles):
+            titles.append(node)
+    return titles
+
+
+def is_selected(row, nodes):
+    return any(node.get('checked') == 'true' or node.get('selected') == 'true'
+               for node in nodes if contains(row, node))
 
 
 def config_load_error(nodes):
@@ -223,7 +255,7 @@ def config_load_error(nodes):
 
 def configure_open_page(index):
     """The app is on DashboardWidgetConfigPage: pick the first cards and save."""
-    ready = lambda n: on_config_page(n) and (find(n, is_card_checkbox) or config_load_error(n))
+    ready = lambda n: on_config_page(n) and (card_options(n) or config_load_error(n))
     page, nodes = wait_for(ready, timeout=60)
     for _ in range(2):
         if not (page and config_load_error(nodes)):
@@ -252,23 +284,37 @@ def configure_open_page(index):
             theme = 'escuro' if dark else 'claro'
             screenshot(f'03-widget-configuracao-{theme}', f'Configuration page (launcher "configure") · tema {theme}')
     set_night(False)
+    step = f'widget-config-{index + 1}'
+    debug_capture(f'{step}-1-options')
     nodes, _ = dump()
-    boxes = [node for node in nodes if is_card_checkbox(node)] or \
-        [node for node in nodes if node.get('checkable') == 'true']
-    for box in boxes[:4]:
-        if box.get('checked') != 'true':
-            tap(box)
-            sleep(1)
+    rows = card_options(nodes)
+    if not rows:
+        raise RuntimeError('configuration page shows no card option under "Informações"')
+    for row in rows[:4]:  # the page takes up to 4 cards; tap order = widget order
+        if not is_selected(row, nodes):
+            tap(row)
+            sleep(1.5)
     nodes, _ = dump()
-    save = find_text(nodes, r'salvar widget|salvar|save')
-    if not save:
-        width, height = screen_size()
-        shell(f'input swipe {width // 2} {int(height * 0.8)} {width // 2} {int(height * 0.2)} 400')
+    picked = [label(row) or row.get('resource-id', '') for row in card_options(nodes) if is_selected(row, nodes)]
+    log(f'{step}: tapped {min(len(rows), 4)} of {len(rows)} card option(s); selected state read on {len(picked)}')
+    screenshot(f'03b-widget-selecao-{index + 1}', f'Configuration page after tapping the cards (widget {index + 1})')
+    debug_capture(f'{step}-2-selected')
+    if not picked:  # not fatal by itself: a disabled save and the home check below still catch an unconfigured widget
+        log(f'{step}: WARNING no card option reads as checked after tapping; see debug/{step}-2-selected.xml')
+    width, height = screen_size()
+    save = None
+    for _ in range(4):  # the button sits below the fold; a node outside the screen can still be in the dump
+        save = find_text(nodes, r'salvar widget|salvar|save')
+        if save and 0 < save['box'][1] and save['box'][3] <= height * 0.92 and save['box'][3] > save['box'][1]:
+            break
+        save = None
+        shell(f'input swipe {width // 2} {int(height * 0.8)} {width // 2} {int(height * 0.3)} 400')
         sleep(2)
         nodes, _ = dump()
-        save = find_text(nodes, r'salvar widget|salvar|save')
     if not save:
-        raise RuntimeError('save button not found on the configuration page')
+        raise RuntimeError('save button not visible on the configuration page')
+    if save.get('enabled') == 'false':
+        raise RuntimeError('save button is disabled: the page has no card selected')
     tap(save)
     sleep(5)
 
@@ -302,5 +348,12 @@ def scenario_widget():
     home()
     sleep(15)  # first fetch of the batch summary
     capture_home('04-widget-com-dados', f'Configured widgets ({configured}) with data')
+    home()
+    sleep(3)
+    debug_capture('widget-home-after-save')
+    nodes, _ = dump()
+    if find_text(nodes, r'toque para configurar|tap to configure'):
+        raise RuntimeError('a widget still shows "Toque para configurar" after saving its configuration; '
+                           'see 03b-widget-selecao-* and debug/widget-config-*')
     if state['missing_widgets']:
         raise RuntimeError(f'{state["missing_widgets"]} widget(s) did not reach the home screen')
