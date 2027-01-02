@@ -17,7 +17,7 @@ function quoted(name, value) {
 
 function requiredUrl(name, value) {
   const text = String(value || '').trim();
-  if (!/^(https|wss):\/\/[^\s]+$/.test(text)) throw new Error(`${name} must be an https:// or wss:// URL (got "${text}")`);
+  if (!/^https:\/\/[^\s]+$/.test(text)) throw new Error(`${name} must be an https:// URL (got "${text}")`);
   return text;
 }
 
@@ -33,14 +33,18 @@ function resolveZoom(buildZoom, sample) {
  * heredoc before #2142. APP_TYPE is not written: the runtime reads it from
  * people_domain.app_type (GET /people/company/default).
  */
-function renderEnvLocal({api, socket, domain, zoom, vapidKey, sample}) {
+// Public identifiers of the Realtime Database project (app-community#2393), read by ui-common.
+const MESSAGING_KEYS = ['API_KEY', 'APP_ID', 'PROJECT_ID', 'AUTH_DOMAIN']
+  .map(name => `EXPO_PUBLIC_FIREBASE_MESSAGING_${name}`);
+
+function renderEnvLocal({api, domain, zoom, vapidKey, messaging = {}, sample}) {
   const apiUrl = requiredUrl('API_ENTRYPOINT', api);
-  const socketUrl = requiredUrl('SOCKET', socket);
   const lines = [
     'const env = {',
     `  API_ENTRYPOINT: ${quoted('API_ENTRYPOINT', apiUrl)},`,
     `  API_PLAYWRIGHT: ${quoted('API_PLAYWRIGHT', apiUrl)},`,
-    `  SOCKET: ${quoted('SOCKET', socketUrl)},`,
+    // The WebSocket server is gone (app-community#2460): realtime is Firebase only.
+    "  SOCKET: '',",
   ];
   if (String(domain || '').trim()) lines.push(`  DOMAIN: ${quoted('DOMAIN', requiredUrl('DOMAIN', domain))},`);
   const managerApp = sample.MANAGER_APP ?? '';
@@ -51,6 +55,10 @@ function renderEnvLocal({api, socket, domain, zoom, vapidKey, sample}) {
     '  // APP_TYPE not written — runtime defaultCompany.appType',
     `  ZOOM: ${resolveZoom(zoom, sample)},`,
     `  FIREBASE_WEB_VAPID_KEY: '${vapid}',`,
+    ...MESSAGING_KEYS.flatMap(key => {
+      const value = String(messaging[key] || '').replace(/[^A-Za-z0-9_:.-]/g, '');
+      return value ? [`  ${key}: '${value}',`] : [];
+    }),
     // Read at runtime, as before. Expo only inlines EXPO_PUBLIC_* in web
     // bundles, so on web these stay empty; New Relic is configured per company.
     '  NEW_RELIC: {',
@@ -81,10 +89,10 @@ function writeEnvLocal(options, root = ROOT) {
 if (require.main === module) {
   const file = writeEnvLocal({
     api: process.env.WEB_API_ENTRYPOINT,
-    socket: process.env.WEB_SOCKET,
     domain: process.env.WEB_DOMAIN,
     zoom: process.env.BUILD_ZOOM,
     vapidKey: process.env.FIREBASE_WEB_VAPID_KEY,
+    messaging: process.env,
   });
   console.log('env.local.js written:', file);
 }

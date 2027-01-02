@@ -9,6 +9,11 @@ import android.os.Bundle
  * Invisible trampoline (app-community#2253): records what the widget asked for (configure this
  * appWidgetId, sign in, or open a dashboard route), brings the app forward and closes. The React Native
  * side reads the request through DashboardWidgetModule.consumePendingLaunch.
+ *
+ * ACTION_APPWIDGET_CONFIGURE never opens the app: the launcher only receives the result once this
+ * activity leaves the top of its task, so starting another task first meant pressing Home during setup
+ * dropped the widget. The widget is placed in its unconfigured (tap to configure) state and the choice happens
+ * when the user taps it (action "configure" below).
  */
 class DashboardWidgetLaunchActivity : Activity() {
   companion object {
@@ -23,10 +28,16 @@ class DashboardWidgetLaunchActivity : Activity() {
     val ownWidget = appWidgetId in DashboardWidgetUpdater.allIds(this)
 
     if (intent?.action == AppWidgetManager.ACTION_APPWIDGET_CONFIGURE) {
-      // Place the widget now ("toque para configurar") and finish the choice inside the app.
+      // Hand the result back and close without launching anything (Home must not drop the widget).
       setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
-      if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) DashboardWidgetStore.setPending(this, "configure", appWidgetId, "")
-    } else if (ownWidget) {
+      if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+        DashboardWidgetUpdater.render(this, AppWidgetManager.getInstance(this), appWidgetId)
+      }
+      finish()
+      return
+    }
+
+    if (ownWidget) {
       val action = intent?.getStringExtra(EXTRA_ACTION) ?: "open"
       val route = intent?.getStringExtra(EXTRA_ROUTE) ?: ""
       when (action) {

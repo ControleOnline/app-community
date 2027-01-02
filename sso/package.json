@@ -1,0 +1,16 @@
+{
+  "name": "@controleonline/sso-front",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Front of the single login (sso.controleonline.com): connect, login, choose company and return to the app.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "node --test tests/*.test.js"
+  },
+  "devDependencies": {
+    "vite": "6.0.7"
+  }
+}

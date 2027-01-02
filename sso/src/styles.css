@@ -1,0 +1,131 @@
+/* Tokens of the brand manual (names as in the theme store). Dark theme follows the system setting.
+   The blue panel #00538D with the white logo appears only on the login screen. */
+:root {
+  --appBackground: #f4f6f8;
+  --surface: #ffffff;
+  --cardBorder: #dde3e9;
+  --textPrimary: #14212b;
+  --textSecondary: #52606d;
+  --linkText: #00538d;
+  --buttonBackground: #00538d;
+  --buttonText: #ffffff;
+  --inputFocusBorder: #00538d;
+  --menuActiveBackground: #e6f0f7;
+  --success: #1b7f4b;
+  --warning: #9a6200;
+  --danger: #b3261e;
+  --info: #00538d;
+  --modalOverlay: rgba(10, 20, 30, 0.5);
+  --brandPanel: #00538d;
+  --brandPanelText: #ffffff;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --appBackground: #0f171e;
+    --surface: #17222c;
+    --cardBorder: #2a3845;
+    --textPrimary: #eef2f5;
+    --textSecondary: #a9b6c2;
+    --linkText: #7cc0f0;
+    --buttonBackground: #3d9be0;
+    --buttonText: #0b1219;
+    --inputFocusBorder: #7cc0f0;
+    --menuActiveBackground: #1f3346;
+    --success: #5fcf8f;
+    --warning: #f0b45a;
+    --danger: #ff8a80;
+    --info: #7cc0f0;
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--appBackground);
+  color: var(--textPrimary);
+  font: 400 14px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+#app { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
+
+h1 { font-size: 22px; font-weight: 700; margin: 0 0 8px; }
+.muted { color: var(--textSecondary); font-size: 13px; margin: 0 0 16px; }
+
+.split { display: flex; width: 100%; max-width: 880px; min-height: 520px; border-radius: 16px; overflow: hidden; border: 1px solid var(--cardBorder); background: var(--surface); }
+.split .card { border: 0; border-radius: 0; flex: 1; }
+.brand-panel { flex: 1; background: var(--brandPanel); color: var(--brandPanelText); display: flex; flex-direction: column; justify-content: center; padding: 48px; gap: 16px; }
+.brand-logo { width: 220px; max-width: 100%; }
+.brand-copy { font-size: 16px; margin: 0; }
+
+.card { width: 100%; max-width: 440px; background: var(--surface); border: 1px solid var(--cardBorder); border-radius: 16px; padding: 32px; display: flex; flex-direction: column; gap: 8px; }
+.card-symbol { width: 32px; height: 32px; margin-bottom: 8px; }
+.split .card-symbol { display: none; }
+
+.destination { display: flex; flex-direction: column; background: var(--menuActiveBackground); border-radius: 8px; padding: 12px; font-size: 13px; margin-bottom: 8px; }
+.destination span { color: var(--textSecondary); }
+
+.form { display: flex; flex-direction: column; gap: 16px; margin-top: 8px; }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field-label { font-size: 13px; font-weight: 600; }
+input[type='email'], input[type='password'], input[type='text'], input:not([type]), .search {
+  font: inherit; font-size: 16px; padding: 12px; border-radius: 8px; border: 1px solid var(--cardBorder);
+  background: var(--surface); color: var(--textPrimary); width: 100%;
+}
+input:focus-visible, button:focus-visible, a:focus-visible, .choice:focus-within { outline: 2px solid var(--inputFocusBorder); outline-offset: 2px; }
+input[aria-invalid='true'] { border-color: var(--danger); }
+
+.button-primary, .button-secondary {
+  display: inline-flex; justify-content: center; align-items: center; min-height: 44px; padding: 0 16px;
+  border-radius: 8px; font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; text-decoration: none; margin-top: 8px;
+}
+.button-primary { background: var(--buttonBackground); color: var(--buttonText); border: 0; }
+.button-secondary { background: transparent; color: var(--linkText); border: 1px solid var(--cardBorder); }
+.button-primary:disabled { opacity: 0.6; cursor: progress; }
+
+.links { display: flex; justify-content: center; gap: 16px; margin-top: 8px; }
+.link { background: none; border: 0; color: var(--linkText); font: inherit; font-size: 13px; cursor: pointer; padding: 4px; text-decoration: underline; }
+
+.alert { display: flex; gap: 8px; align-items: flex-start; border-radius: 8px; padding: 8px 12px; font-size: 13px; border: 1px solid currentColor; }
+.alert-danger { color: var(--danger); }
+.alert-warning { color: var(--warning); }
+.alert-info { color: var(--info); }
+.alert-success { color: var(--success); }
+.alert span:last-child { color: var(--textPrimary); }
+
+/* Icons are shapes, so color is never the only signal. */
+.icon { flex: none; width: 16px; height: 16px; margin-top: 2px; border-radius: 50%; border: 2px solid currentColor; position: relative; }
+.icon-danger::after, .icon-warning::after { content: '!'; position: absolute; inset: -3px 0 0; text-align: center; font-size: 11px; font-weight: 700; }
+.icon-info::after { content: 'i'; position: absolute; inset: -3px 0 0; text-align: center; font-size: 11px; font-weight: 700; }
+.icon-success::after { content: '✓'; position: absolute; inset: -3px 0 0; text-align: center; font-size: 10px; font-weight: 700; }
+.icon-warning { border-radius: 2px; }
+
+.choice-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow: auto; }
+.choice { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--cardBorder); background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.choice:has(input:checked) { background: var(--menuActiveBackground); border-color: var(--inputFocusBorder); }
+.choice input[type='radio'] { accent-color: var(--buttonBackground); }
+.choice-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.choice-text .muted { margin: 0; }
+.avatar { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: var(--menuActiveBackground); color: var(--textPrimary); }
+.badge { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--buttonBackground); color: var(--buttonText); }
+.badge-muted { background: transparent; color: var(--textSecondary); border: 1px solid var(--cardBorder); }
+.check { display: flex; gap: 8px; align-items: center; font-size: 13px; }
+.empty { text-align: center; }
+.host { display: block; padding: 8px 12px; border-radius: 8px; background: var(--menuActiveBackground); word-break: break-all; font-size: 13px; }
+
+.spinner { width: 32px; height: 32px; border-radius: 50%; border: 3px solid var(--cardBorder); border-top-color: var(--buttonBackground); animation: spin 0.9s linear infinite; margin-bottom: 8px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+
+@media (max-width: 720px) {
+  #app { padding: 0; align-items: stretch; }
+  .split { flex-direction: column; border-radius: 0; border: 0; min-height: 100vh; }
+  .brand-panel { flex: none; padding: 24px; }
+  .brand-logo { width: 160px; }
+  .brand-copy { display: none; }
+  .card { max-width: none; border-radius: 0; border: 0; padding: 24px; }
+}
