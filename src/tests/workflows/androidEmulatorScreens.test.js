@@ -6,7 +6,10 @@ const root = path.resolve(__dirname, '../../..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const workflow = yaml.parse(read('.github/workflows/android-emulator-screens.yml'));
 const nativeChecks = yaml.parse(read('.github/workflows/native-build-checks.yml'));
-const script = read('scripts/android-emulator/capture.py');
+const scriptDir = 'scripts/android-emulator';
+const modules = fs.readdirSync(path.join(root, scriptDir)).filter(file => file.endsWith('.py')).sort();
+const sources = Object.fromEntries(modules.map(file => [file, read(`${scriptDir}/${file}`)]));
+const script = Object.values(sources).join('\n');
 
 const job = workflow.jobs.screens;
 const step = name => job.steps.find(item => item.name && item.name.startsWith(name));
@@ -36,7 +39,9 @@ describe('Android emulator screens workflow (#2347)', () => {
     expect(step('Enable KVM').run).toContain('/dev/kvm');
     const emulator = step('Emulator captures');
     expect(emulator.uses).toMatch(/^reactivecircus\/android-emulator-runner@/);
-    expect(emulator.with).toMatchObject({'api-level': 34, arch: 'x86_64'});
+    // api-level became an input (default 34) with the health scenario (#2442).
+    expect(String(emulator.with['api-level'])).toMatch(/\b34\b/);
+    expect(emulator.with.arch).toBe('x86_64');
   });
 
   test('test user comes from secrets and the artifact is android-screens-<run_id>', () => {
@@ -52,5 +57,24 @@ describe('Android emulator screens workflow (#2347)', () => {
     expect(script).toContain("screenshot refused while credentials may be on screen");
     expect(script).not.toMatch(/print\([^)]*(USER|PASSWORD)\b/);
     expect(script).toContain("'summary.md'");
+  });
+
+  test('capture script is split into modules of at most 500 lines (shared-quality-code-quality)', () => {
+    expect(modules).toEqual(expect.arrayContaining(['app.py', 'capture.py', 'device.py', 'widget.py']));
+    expect(step('Emulator captures').with.script).toContain(`${scriptDir}/capture.py`);
+    expect(step('Checkout capture script').with['sparse-checkout']).toBe(scriptDir);
+    for (const [file, source] of Object.entries(sources)) {
+      // The file name in the value makes a failure point at the module that grew.
+      expect(`${file}: ${source.split('\n').length <= 500}`).toBe(`${file}: true`);
+    }
+  });
+
+  test('widget scenario taps the card rows and fails while a widget still asks to be configured (QA 2027-01-01)', () => {
+    const widget = sources['widget.py'];
+    expect(widget).toContain('def card_options(');
+    expect(widget).toContain("screenshot(f'03b-widget-selecao-");
+    expect(widget).toContain("debug_capture(f'{step}-2-selected')");
+    expect(widget).toContain("save button is disabled");
+    expect(widget).toMatch(/if find_text\(nodes, r'toque para configurar[^']*'\):\n\s+raise RuntimeError/);
   });
 });

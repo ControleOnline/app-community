@@ -167,6 +167,23 @@ test('the page palette only uses company theme tokens', () => {
   assert.equal(palette.nativeAccent({primary: 'var(--co-theme-primary)'}), '', 'Android needs a hex accent');
 });
 
+test('catalog texts never fall back to the humanized English key (Design/UX #2253)', () => {
+  const key = {store: 'configs', type: 'metric_hint', key: 'closed_sales_by_order_date'};
+  const missing = (store, type, k) => k.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
+  const titleCase = (store, type, k) => k.split('_').map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
+  assert.equal(model.catalogText(missing, key, 'Vendas fechadas pela data do pedido'), 'Vendas fechadas pela data do pedido');
+  assert.equal(model.catalogText(titleCase, key, 'Vendas fechadas pela data do pedido'), 'Vendas fechadas pela data do pedido');
+  assert.equal(model.catalogText(() => 'Fechadas no dia do pedido', key, 'Vendas fechadas'), 'Fechadas no dia do pedido');
+  assert.equal(model.catalogText(undefined, key, 'Vendas fechadas'), 'Vendas fechadas');
+  assert.equal(model.catalogText(missing, {store: 'configs', type: 'period', key: 'today'}, 'Hoje'), 'Hoje');
+});
+
+test('text over the accent fill uses the card color, not buttonText (chip contrast, Design/UX #2253)', () => {
+  const c = palette.widgetPalette({cardBackground: '#FFFFFF', primary: '#1B9C9C', buttonText: '#1B9C9C'});
+  assert.equal(c.onAccent, '#FFFFFF');
+  assert.notEqual(c.onAccent, c.accent);
+});
+
 test('the native widget texts live in strings.xml and come translated from the app, never in Kotlin', () => {
   const strings = readWidget('res/values/co_dashboard_widget.xml');
   const kotlinTexts = readWidget('templates/DashboardWidgetTexts.kt.template');

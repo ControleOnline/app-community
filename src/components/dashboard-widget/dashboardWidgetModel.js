@@ -103,7 +103,19 @@ const parseWidgetConfig = raw => {
   }
 };
 
+// The translator answers a missing row with the humanized key ("closed_sales_by_order_date" ->
+// "Closed sales by order date") and may even persist that text as the row. Either way it is the key,
+// not a translation, so the pt-BR text the catalog sends wins (app-community#2253, Design/UX).
+const normalizeKey = value => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+const catalogText = (t, translationKey, fallback) => {
+  const {store, type, key} = translationKey || {};
+  const value = store && type && key && typeof t === 'function' ? t(store, type, key) : '';
+  const translated = typeof value === 'string' && value.trim() && normalizeKey(value) !== normalizeKey(key);
+  return translated ? value : fallback || (typeof value === 'string' ? value : '') || '';
+};
+
 module.exports = {
+  catalogText,
   PERIODS,
   MAX_WIDGET_CARDS,
   visibleCards,
