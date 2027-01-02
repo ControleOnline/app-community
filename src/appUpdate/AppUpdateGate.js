@@ -160,12 +160,15 @@ const BlockScreen = ({update, styles, palette, onHelp}) => (
             {update.currentVersion}
           </Text>
         </View>
-        <View style={[styles.versionBox, styles.versionBoxAvailable]}>
-          <Text style={styles.versionLabel}>{appUpdateText('blocked_available')}</Text>
-          <Text style={styles.versionValue} testID="app-update-available-version">
-            {update.availableVersion}
-          </Text>
-        </View>
+        {/* Native gets no version name from Play (only a versionCode): show just the current one. */}
+        {!!update.availableVersion && (
+          <View style={[styles.versionBox, styles.versionBoxAvailable]}>
+            <Text style={styles.versionLabel}>{appUpdateText('blocked_available')}</Text>
+            <Text style={styles.versionValue} testID="app-update-available-version">
+              {update.availableVersion}
+            </Text>
+          </View>
+        )}
       </View>
       <PrimaryButton
         styles={styles}
