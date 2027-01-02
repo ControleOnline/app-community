@@ -82,15 +82,15 @@
     },
     {
       "package": "@controleonline/ui-orders",
-      "version": "1.3.70",
+      "version": "1.3.71",
       "file": "src/react/pages/orders/OrderHistoryCard.js",
-      "before": "539afd9b7b2cd1672e12b59defe7a2796390d2d82cd7b38a0a6696d53dc7e5c9",
-      "after": "539afd9b7b2cd1672e12b59defe7a2796390d2d82cd7b38a0a6696d53dc7e5c9",
+      "before": "e3fa9790e7202fdf685e1fbfe17f44d031369b215ac262478bf35eaf81692e85",
+      "after": "e3fa9790e7202fdf685e1fbfe17f44d031369b215ac262478bf35eaf81692e85",
       "payload": "manager-order-history-density.after.js"
     },
     {
       "package": "@controleonline/ui-orders",
-      "version": "1.3.70",
+      "version": "1.3.71",
       "file": "src/react/pages/orders/OrderHistoryCompactFooter.js",
       "before": "1b4e0ece8d2e11ada664a57212ab6e0c9f1b2274e99a4c1a0d8879a67586103f",
       "after": "1b4e0ece8d2e11ada664a57212ab6e0c9f1b2274e99a4c1a0d8879a67586103f",
