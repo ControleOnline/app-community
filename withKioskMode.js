@@ -7,6 +7,13 @@ const TEMPLATE_DIR = path.join(__dirname, 'plugins', 'kiosk-mode', 'templates');
 const RECEIVE_BOOT_COMPLETED_PERMISSION =
   'android.permission.RECEIVE_BOOT_COMPLETED';
 const KIOSK_BOOT_RECEIVER_NAME = '.kiosk.KioskBootReceiver';
+// MY_PACKAGE_REPLACED: reopen dedicated screens after a self-update (app-community#2504).
+// The receiver only relaunches in kiosk/launcher mode or on a DISPLAY device.
+const KIOSK_BOOT_RECEIVER_ACTIONS = [
+  'android.intent.action.BOOT_COMPLETED',
+  'android.intent.action.LOCKED_BOOT_COMPLETED',
+  'android.intent.action.MY_PACKAGE_REPLACED',
+];
 
 const ensureFileContents = (filePath, contents) => {
   fs.mkdirSync(path.dirname(filePath), {recursive: true});
@@ -74,32 +81,39 @@ const ensureKioskHomeIntentFilter = mainActivity => {
 const ensureBootReceiver = application => {
   application.receiver = application.receiver || [];
 
-  const alreadyPresent = application.receiver.some(
+  let receiver = application.receiver.find(
     item => item?.$?.['android:name'] === KIOSK_BOOT_RECEIVER_NAME,
   );
 
-  if (!alreadyPresent) {
-    application.receiver.push({
+  if (!receiver) {
+    receiver = {
       $: {
         'android:name': KIOSK_BOOT_RECEIVER_NAME,
         'android:directBootAware': 'true',
         'android:enabled': 'true',
         'android:exported': 'true',
       },
-      'intent-filter': [
-        {
-          action: [
-            { $: { 'android:name': 'android.intent.action.BOOT_COMPLETED' } },
-            {
-              $: {
-                'android:name': 'android.intent.action.LOCKED_BOOT_COMPLETED',
-              },
-            },
-          ],
-        },
-      ],
-    });
+      'intent-filter': [{action: []}],
+    };
+    application.receiver.push(receiver);
   }
+
+  receiver['intent-filter'] = receiver['intent-filter']?.length
+    ? receiver['intent-filter']
+    : [{action: []}];
+
+  const filter = receiver['intent-filter'][0];
+  filter.action = filter.action || [];
+
+  KIOSK_BOOT_RECEIVER_ACTIONS.forEach(actionName => {
+    const alreadyPresent = filter.action.some(
+      item => item?.$?.['android:name'] === actionName,
+    );
+
+    if (!alreadyPresent) {
+      filter.action.push({$: {'android:name': actionName}});
+    }
+  });
 };
 
 const patchMainApplication = (filePath, packageName) => {
@@ -188,4 +202,9 @@ module.exports = function withKioskMode(config) {
   ]);
 
   return config;
+};
+
+module.exports.__private__ = {
+  ensureBootReceiver,
+  readTemplate,
 };

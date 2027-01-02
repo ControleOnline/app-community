@@ -1,6 +1,7 @@
 package __PACKAGE__.launcher
 
 import android.app.Activity
+import android.content.Context
 import android.view.View
 import android.view.WindowManager
 import com.facebook.react.bridge.Arguments
@@ -19,6 +20,7 @@ class LauncherModeModule(
   @ReactMethod
   fun setLauncherMode(enabled: Boolean, promise: Promise) {
     LauncherModeState.launcherEnabled = enabled
+    persistLauncherMode(enabled)
     updateModeState(enabled, promise)
   }
 
@@ -28,6 +30,19 @@ class LauncherModeModule(
       promise.resolve(buildStatus(null, "ok"))
     } catch (error: Exception) {
       promise.reject("LAUNCHER_MODE_STATUS_FAILED", error)
+    }
+  }
+
+  // Read by KioskBootReceiver (kiosk-mode plugin, KioskRelaunch) to reopen the screen after a
+  // self-update (app-community#2504). Same preferences file and key as KioskRelaunch.
+  private fun persistLauncherMode(enabled: Boolean) {
+    try {
+      reactApplicationContext
+        .getSharedPreferences("controleonline-kiosk-mode", Context.MODE_PRIVATE)
+        .edit()
+        .putBoolean("launcherEnabled", enabled)
+        .apply()
+    } catch (_: Exception) {
     }
   }
 
