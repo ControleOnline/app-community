@@ -28,7 +28,7 @@ on:
 permissions:
   contents: read
 env:
-  # Public identifiers of the Firebase project controleonline-messaging (app-community#2393); empty: websocket only.
+  # Public identifiers of the Firebase project controleonline-messaging (app-community#2393); empty: no realtime.
   EXPO_PUBLIC_FIREBASE_MESSAGING_API_KEY: ${{ vars.EXPO_PUBLIC_FIREBASE_MESSAGING_API_KEY }}
   EXPO_PUBLIC_FIREBASE_MESSAGING_APP_ID: ${{ vars.EXPO_PUBLIC_FIREBASE_MESSAGING_APP_ID }}
   EXPO_PUBLIC_FIREBASE_MESSAGING_PROJECT_ID: ${{ vars.EXPO_PUBLIC_FIREBASE_MESSAGING_PROJECT_ID }}
@@ -61,6 +61,8 @@ jobs:
             app_domain: https://ppc.controleonline.com
           - display_name: Service
             app_domain: https://service.controleonline.com
+          - display_name: Act
+            app_domain: https://act.controleonline.com
           - display_name: Marketing
             app_domain: https://mkt.controleonline.com
     steps:

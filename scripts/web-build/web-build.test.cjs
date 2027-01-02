@@ -19,7 +19,6 @@ function evaluate(source) {
 test('env.local.js carries the same keys the GitHub action wrote', () => {
   const env = evaluate(renderEnvLocal({
     api: 'https://s.controleonline.com',
-    socket: 'wss://wss.s.controleonline.com',
     domain: 'https://staging.controleonline.com',
     zoom: '100',
     vapidKey: 'BPk_-x!"',
@@ -28,7 +27,7 @@ test('env.local.js carries the same keys the GitHub action wrote', () => {
   assert.deepEqual(env, {
     API_ENTRYPOINT: 'https://s.controleonline.com',
     API_PLAYWRIGHT: 'https://s.controleonline.com',
-    SOCKET: 'wss://wss.s.controleonline.com',
+    SOCKET: '',
     DOMAIN: 'https://staging.controleonline.com',
     MANAGER_APP: 'https://app.controleonline.com',
     ZOOM: 100,
@@ -38,24 +37,30 @@ test('env.local.js carries the same keys the GitHub action wrote', () => {
 });
 
 test('APP_TYPE is never written and the sample zoom applies on master', () => {
-  const source = renderEnvLocal({api: 'https://api.controleonline.com', socket: 'wss://api.controleonline.com', domain: 'https://shop.controleonline.com', zoom: '', sample});
+  const source = renderEnvLocal({api: 'https://api.controleonline.com', domain: 'https://shop.controleonline.com', zoom: '', sample});
   assert.doesNotMatch(source, /APP_TYPE:/);
   assert.equal(evaluate(source).ZOOM, 80);
 });
 
 test('empty domain is left out, unsafe values are refused', () => {
-  assert.doesNotMatch(renderEnvLocal({api: 'https://a.b', socket: 'wss://a.b', domain: '', sample}), /DOMAIN:/);
-  assert.throws(() => renderEnvLocal({api: "https://a.b'+x", socket: 'wss://a.b', sample}), /API_ENTRYPOINT/);
-  assert.throws(() => renderEnvLocal({api: 'http://a.b', socket: 'wss://a.b', sample}), /API_ENTRYPOINT/);
-  assert.throws(() => renderEnvLocal({api: 'https://a.b', socket: 'wss://a.b', zoom: '9;x', sample}), /ZOOM/);
+  assert.doesNotMatch(renderEnvLocal({api: 'https://a.b', domain: '', sample}), /DOMAIN:/);
+  assert.throws(() => renderEnvLocal({api: "https://a.b'+x", sample}), /API_ENTRYPOINT/);
+  assert.throws(() => renderEnvLocal({api: 'http://a.b', sample}), /API_ENTRYPOINT/);
+  assert.throws(() => renderEnvLocal({api: 'https://a.b', zoom: '9;x', sample}), /ZOOM/);
+});
+
+test('SOCKET is always empty, whatever the caller passes (app-community#2460)', () => {
+  assert.equal(evaluate(renderEnvLocal({api: 'https://a.b', sample})).SOCKET, '');
+  assert.equal(evaluate(renderEnvLocal({api: 'https://a.b', socket: 'wss://a.b', sample})).SOCKET, '');
+  assert.equal(loadSample().SOCKET, '');
 });
 
 test('the repository sample still loads', () => {
   assert.ok(loadSample().API_ENTRYPOINT);
 });
 
-test('dev and staging targets use the wss.* sockets of the GitHub build', () => {
-  assert.equal(resolveWebTarget({CO_WEB_ENV: 'dev', CO_APP_DOMAIN: 'https://dev.controleonline.com'}).socket, 'wss://wss.d.controleonline.com');
+test('targets carry no socket and follow the GitHub build', () => {
+  assert.equal(resolveWebTarget({CO_WEB_ENV: 'dev', CO_APP_DOMAIN: 'https://dev.controleonline.com'}).socket, undefined);
   assert.equal(resolveWebTarget({CO_WEB_ENV: 'staging', CO_APP_DOMAIN: 'https://staging.controleonline.com/'}).domain, 'https://staging.controleonline.com');
   const master = resolveWebTarget({CO_WEB_ENV: 'master', CO_APP_DOMAIN: 'https://admin.controleonline.com', APP_API_ENTRYPOINT: 'https://x.example'});
   assert.equal(master.api, 'https://x.example');
@@ -93,7 +98,7 @@ test('Pages config body sets build command and site variables', () => {
 });
 
 test('messaging identifiers are written only when the build has them', () => {
-  const base = {api: 'https://a.b', socket: 'wss://a.b', sample};
+  const base = {api: 'https://a.b', sample};
   assert.doesNotMatch(renderEnvLocal(base), /FIREBASE_MESSAGING/);
   const env = evaluate(renderEnvLocal({...base, messaging: {EXPO_PUBLIC_FIREBASE_MESSAGING_API_KEY: "k'1"}}));
   assert.equal(env.EXPO_PUBLIC_FIREBASE_MESSAGING_API_KEY, 'k1');

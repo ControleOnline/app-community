@@ -20,13 +20,14 @@ on:
           - https://pos.controleonline.com
           - https://ppc.controleonline.com
           - https://service.controleonline.com
+          - https://act.controleonline.com
           - https://mkt.controleonline.com
       ref:
         description: Branch or SHA to build (empty = the dispatched ref)
         type: string
         default: ""
       scenario:
-        description: "widget | screen:home | screen:<route path>"
+        description: "widget | health | screen:home | screen:<route path> | tabs:<label>|<label>"
         type: string
         default: widget
       api_environment:
@@ -40,6 +41,13 @@ on:
         description: Reuse the android-emulator-apk artifact of this run instead of building (optional)
         type: string
         default: ""
+      api_level:
+        description: Android version of the emulator (API level)
+        type: choice
+        default: "34"
+        options:
+          - "34"
+          - "36"
   # Self-check when the workflow or its script changes on a task branch.
   push:
     branches:
@@ -90,29 +98,45 @@ jobs:
             pos.*) T=POS; N=PDV ;;
             ppc.*) T=PPC; N=PCP ;;
             service.*) T=SERVICE; N=Service ;;
+            act.*) T=ACT; N=Act ;;
             mkt.*) T=MKT; N=Marketing ;;
             *) T=MANAGER; N=Gestor ;;
           esac
           # The test user lives in staging/dev; production is never a target here.
           case "$API_ENVIRONMENT" in
-            staging) API=https://s.controleonline.com; SOCK=wss://wss.s.controleonline.com; WEB=https://staging.controleonline.com ;;
-            dev) API=https://d.controleonline.com; SOCK=wss://wss.d.controleonline.com; WEB=https://dev.controleonline.com ;;
+            staging) API=https://s.controleonline.com; WEB=https://staging.controleonline.com ;;
+            dev) API=https://d.controleonline.com; WEB=https://dev.controleonline.com ;;
             *) echo "::error::api_environment must be staging or dev"; exit 1 ;;
           esac
           case "$SCENARIO" in
-            widget|screen:*) ;;
-            *) echo "::error::Unknown scenario '$SCENARIO' (widget | screen:home | screen:<route>)"; exit 1 ;;
+            widget|health|screen:*|tabs:*) ;;
+            *) echo "::error::Unknown scenario '$SCENARIO' (widget | screen:home | screen:<route> | tabs:<label>|<label>)"; exit 1 ;;
           esac
+          # The health scenario answers through scripts/android-emulator/health_proxy.py on the runner.
+          APP_API=$API
+          [ "$SCENARIO" != health ] || APP_API=http://10.0.2.2:8099
           {
+            echo "app_api=$APP_API"
             echo "app_type=$T"
             echo "display_name=$N"
             echo "api=$API"
-            echo "socket=$SOCK"
             echo "web=$WEB"
           } >> "$GITHUB_OUTPUT"
           echo "SCREENS_DIR=$RUNNER_TEMP/android-screens" >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/android-screens"
           echo "SHA=$(git rev-parse HEAD 2>/dev/null || echo "$TARGET_REF")" >> "$GITHUB_ENV"
+
+      # Only this throwaway build may talk plain HTTP, to reach the proxy on the runner.
+      - name: Allow the local proxy
+        if: env.APK_RUN_ID == '' && env.SCENARIO == 'health'
+        shell: bash
+        run: |
+          node -e "
+            const fs = require('fs'), app = require('./app.json');
+            const plugin = app.expo.plugins.find(item => Array.isArray(item) && item[0] === 'expo-build-properties');
+            plugin[1].android = {...plugin[1].android, usesCleartextTraffic: true};
+            fs.writeFileSync('./app.json', JSON.stringify(app, null, 2));
+          "
 
       # Same composite action as native-build-checks.yml (template debug signing, no publication).
       # The web domain of the chosen API environment is the tenant (app-domain header) the test user belongs to;
@@ -127,8 +151,7 @@ jobs:
           display_name: ${{ steps.cfg.outputs.display_name }}
           domain: ${{ steps.cfg.outputs.web }}
           manager_app: ${{ steps.cfg.outputs.web }}
-          api_entrypoint: ${{ steps.cfg.outputs.api }}
-          socket: ${{ steps.cfg.outputs.socket }}
+          api_entrypoint: ${{ steps.cfg.outputs.app_api }}
           build_aab: "false"
           build_apk: "true"
           publish_play: "false"
@@ -176,17 +199,19 @@ jobs:
       - name: Python helpers (UI dumps, widget crops)
         run: python3 -m pip install --quiet --user uiautomator2 pillow
 
-      - name: Emulator captures (API 34, x86_64)
+      - name: Emulator captures (x86_64)
         uses: reactivecircus/android-emulator-runner@v2
         env:
           APK_PATH: ${{ runner.temp }}/apk/app-release.apk
           APP_DISPLAY_NAME: ${{ steps.cfg.outputs.display_name }}
           APP_API: ${{ steps.cfg.outputs.api }}
+          API_LEVEL: ${{ inputs.api_level || '34' }}
+          PROXY_API: ${{ steps.cfg.outputs.api }}
           # Test user of the screen smokes (staging/dev). Masked by Actions; the script never prints it.
           SMOKE_ADMIN_USERNAME: ${{ secrets.SMOKE_ADMIN_USERNAME }}
           SMOKE_ADMIN_PASSWORD: ${{ secrets.SMOKE_ADMIN_PASSWORD }}
         with:
-          api-level: 34
+          api-level: ${{ inputs.api_level || '34' }}
           arch: x86_64
           target: google_apis
           profile: pixel_6

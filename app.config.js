@@ -11,6 +11,7 @@ const DEFAULT_PACKAGE_PREFIX =
 const APP_JSON_IDENTITY_SOURCE = 'app-json';
 
 const DEFAULT_DISPLAY_NAMES = {
+  ACT: 'Act',
   ADMIN: 'Admin',
   CHECKOUT: 'Checkout',
   CRM: 'CRM',
@@ -59,6 +60,7 @@ module.exports = () => {
     .toLowerCase();
   const fromDomain = (() => {
     if (domainHost.startsWith('admin.')) return 'ADMIN';
+    if (domainHost.startsWith('act.')) return 'ACT';
     if (domainHost.startsWith('checkout.')) return 'CHECKOUT';
     if (domainHost.startsWith('crm.')) return 'CRM';
     if (domainHost.startsWith('delivery.')) return 'DELIVERY';
@@ -152,6 +154,7 @@ module.exports = () => {
     './withInAppUpdates',
     './withVectorIconsFonts',
     './withDashboardWidget',
+    'newrelic-react-native-agent',
   ];
 
   const plugins = Array.isArray(expo.plugins) ? [...expo.plugins] : [];
@@ -170,6 +173,16 @@ module.exports = () => {
 
     return pluginName !== 'react-native-maps';
   });
+
+  // Health Connect and Bluetooth scales exist only in On Act (app-community#2442); Health Connect needs API 26.
+  if (appType === 'ACT' && !isWeb) {
+    expo.plugins = expo.plugins.map(plugin =>
+      getPluginName(plugin) === 'expo-build-properties'
+        ? [plugin[0], {...plugin[1], android: {...plugin[1]?.android, minSdkVersion: 26}}]
+        : plugin,
+    );
+    expo.plugins.push(['./withActHealth', {privacyUrl: 'https://www.controleonline.com/politica-de-privacidade'}]);
+  }
 
   // ===== FIM DA MODIFICAÇÃO =====
 

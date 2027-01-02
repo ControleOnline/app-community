@@ -6,7 +6,7 @@ function browserEnvSource(source, appType, apiOrigin) {
   const values = {
     APP_TYPE: appType,
     API_ENTRYPOINT: api.href.replace(/\/$/, ''),
-    SOCKET: `${api.protocol === 'https:' ? 'wss:' : 'ws:'}//${api.host}`,
+    SOCKET: '',
   };
   let result = source;
   // Runtime resolves app type by domain; browser fixtures need an explicit type.
@@ -16,7 +16,7 @@ function browserEnvSource(source, appType, apiOrigin) {
     result = result.replace(envObject, match => `${match}\n  APP_TYPE: ${JSON.stringify(appType)},`);
   }
   for (const [name, value] of Object.entries(values)) {
-    const pattern = new RegExp(`${name}:\\s*(?:resolveAppType\\(\\)|['"][^'"]+['"])`);
+    const pattern = new RegExp(`${name}:\\s*(?:resolveAppType\\(\\)|['"][^'"]*['"])`);
     if (!pattern.test(result)) {
       if (name === 'SOCKET') continue;
       throw new Error(`Unable to override browser ${name} in config/env.local.js`);

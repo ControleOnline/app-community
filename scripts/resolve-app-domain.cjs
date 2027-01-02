@@ -1,4 +1,5 @@
 const APP_DOMAIN_NAMESPACES = Object.freeze({
+  ACT: 'act',
   ADMIN: 'admin',
   CHECKOUT: 'checkout',
   CRM: 'crm',

@@ -1,0 +1,87 @@
+package __PACKAGE__.acthealth
+
+import android.content.Context
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import com.facebook.react.ReactApplication
+import com.facebook.react.ReactInstanceEventListener
+import com.facebook.react.bridge.Arguments
+import com.facebook.react.bridge.ReactContext
+import com.facebook.react.jstasks.HeadlessJsTaskConfig
+import com.facebook.react.jstasks.HeadlessJsTaskContext
+import com.facebook.react.jstasks.HeadlessJsTaskEventListener
+import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+
+/** Hourly watch sync: starts the JavaScript task that shares all its code with the "sync now" button. */
+class ActHealthSyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+  companion object {
+    private const val WORK = "act-health-hourly-sync"
+    private const val TASK = "ActHealthSync"
+    private const val TIMEOUT_MS = 120_000L
+
+    fun schedule(context: Context, enabled: Boolean) {
+      val manager = WorkManager.getInstance(context)
+      if (!enabled) {
+        manager.cancelUniqueWork(WORK)
+        return
+      }
+      val request = PeriodicWorkRequestBuilder<ActHealthSyncWorker>(1, TimeUnit.HOURS)
+        .setInitialDelay(1, TimeUnit.HOURS)
+        .setConstraints(
+          Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).setRequiresBatteryNotLow(true).build(),
+        )
+        .build()
+      manager.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.KEEP, request)
+    }
+  }
+
+  override suspend fun doWork(): Result = withContext(Dispatchers.Main) {
+    val finished = withTimeoutOrNull(TIMEOUT_MS) { runTask(reactContext()) }
+    // The next period retries; the readings stay in Health Connect meanwhile.
+    if (finished == true) Result.success() else Result.failure()
+  }
+
+  private suspend fun reactContext(): ReactContext? {
+    val host = (applicationContext as? ReactApplication)?.reactHost ?: return null
+    host.currentReactContext?.let { return it }
+    return suspendCancellableCoroutine { continuation ->
+      host.addReactInstanceEventListener(object : ReactInstanceEventListener {
+        override fun onReactContextInitialized(context: ReactContext) {
+          host.removeReactInstanceEventListener(this)
+          if (continuation.isActive) continuation.resume(context)
+        }
+      })
+      host.start()
+    }
+  }
+
+  private suspend fun runTask(context: ReactContext?): Boolean {
+    if (context == null) return false
+    val tasks = HeadlessJsTaskContext.getInstance(context)
+    return suspendCancellableCoroutine { continuation ->
+      var taskId = -1
+      val listener = object : HeadlessJsTaskEventListener {
+        override fun onHeadlessJsTaskStart(taskId: Int) = Unit
+
+        override fun onHeadlessJsTaskFinish(finishedId: Int) {
+          if (finishedId != taskId) return
+          tasks.removeTaskEventListener(this)
+          if (continuation.isActive) continuation.resume(true)
+        }
+      }
+      tasks.addTaskEventListener(listener)
+      continuation.invokeOnCancellation { tasks.removeTaskEventListener(listener) }
+      taskId = tasks.startTask(HeadlessJsTaskConfig(TASK, Arguments.createMap(), TIMEOUT_MS, true))
+    }
+  }
+}

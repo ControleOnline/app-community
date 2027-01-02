@@ -35,7 +35,7 @@ describe('client apps in the Android deploy matrix', () => {
 
   test('Controle Online entries are unchanged (no client fields)', () => {
     const own = matrix.filter(entry => !entry.client);
-    expect(own).toHaveLength(8);
+    expect(own).toHaveLength(9);
     for (const entry of own) {
       expect(entry.package_name).toBeUndefined();
       expect(entry.brand_repository).toBeUndefined();
